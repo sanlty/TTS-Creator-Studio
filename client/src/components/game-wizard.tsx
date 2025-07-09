@@ -152,6 +152,10 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   const [generating3DModels, setGenerating3DModels] = useState(false);
   const [modelGenerationProgress, setModelGenerationProgress] = useState(0);
   
+  // Individual miniature progress tracking
+  const [miniatureProgress, setMiniatureProgress] = useState<Record<string, number>>({});
+  const [miniatureGenerating, setMiniatureGenerating] = useState<Record<string, boolean>>({});
+  
   // Debug progress changes
   useEffect(() => {
     console.log('Progress value changed to:', modelGenerationProgress + '%');
@@ -766,10 +770,29 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       return response.json();
     },
     onSuccess: (data, miniatureName) => {
+      // Set this miniature as generating
+      setMiniatureGenerating(prev => ({ ...prev, [miniatureName]: true }));
+      setMiniatureProgress(prev => ({ ...prev, [miniatureName]: 0 }));
+      
       toast({
         title: "3D Generation Started",
         description: `3D model generation started for ${miniatureName}. This may take 5-15 minutes.`,
       });
+      
+      // Start progress simulation and polling
+      const startTime = Date.now();
+      const progressInterval = setInterval(() => {
+        const elapsed = Date.now() - startTime;
+        const minutes = elapsed / (1000 * 60);
+        
+        // Simulate progress over 15 minutes
+        const progress = Math.min(95, Math.round((minutes / 15) * 100));
+        setMiniatureProgress(prev => ({ ...prev, [miniatureName]: progress }));
+        
+        if (progress >= 95) {
+          clearInterval(progressInterval);
+        }
+      }, 10000); // Update every 10 seconds
       
       // Start polling for completion
       const pollInterval = setInterval(async () => {
@@ -786,7 +809,11 @@ export default function GameWizard({ initialData }: GameWizardProps) {
               [miniatureName]: statusData.miniature3DModels[miniatureName]
             }));
             
+            setMiniatureGenerating(prev => ({ ...prev, [miniatureName]: false }));
+            setMiniatureProgress(prev => ({ ...prev, [miniatureName]: 100 }));
+            
             clearInterval(pollInterval);
+            clearInterval(progressInterval);
             
             toast({
               title: "3D Model Ready!",
@@ -799,9 +826,16 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       }, 10000); // Poll every 10 seconds
       
       // Stop polling after 20 minutes
-      setTimeout(() => clearInterval(pollInterval), 20 * 60 * 1000);
+      setTimeout(() => {
+        clearInterval(pollInterval);
+        clearInterval(progressInterval);
+        setMiniatureGenerating(prev => ({ ...prev, [miniatureName]: false }));
+      }, 20 * 60 * 1000);
     },
-    onError: (error) => {
+    onError: (error, miniatureName) => {
+      setMiniatureGenerating(prev => ({ ...prev, [miniatureName]: false }));
+      setMiniatureProgress(prev => ({ ...prev, [miniatureName]: 0 }));
+      
       toast({
         title: "Generation Failed",
         description: "Failed to start 3D model generation. Please try again.",
@@ -3088,35 +3122,56 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                   <h4 className="font-medium">Selected Miniatures ({selectedMiniatures.length})</h4>
                   <div className="space-y-2 max-h-48 overflow-y-auto">
                     {selectedMiniatures.map(miniatureName => (
-                      <div key={miniatureName} className="flex items-center justify-between bg-navy rounded p-3">
-                        <div className="flex items-center gap-3">
-                          {miniatureArtwork[miniatureName] && (
-                            <img 
-                              src={miniatureArtwork[miniatureName]} 
-                              alt={miniatureName}
-                              className="w-12 h-12 object-cover rounded"
-                            />
-                          )}
-                          <span className="text-sm">{miniatureName}</span>
+                      <div key={miniatureName} className="bg-navy rounded p-3 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            {miniatureArtwork[miniatureName] && (
+                              <img 
+                                src={miniatureArtwork[miniatureName]} 
+                                alt={miniatureName}
+                                className="w-12 h-12 object-cover rounded"
+                              />
+                            )}
+                            <span className="text-sm">{miniatureName}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {miniature3DModels[miniatureName] ? (
+                              <span className="text-green-400 text-xs">✓ 3D Model Ready</span>
+                            ) : (
+                              <Button
+                                size="sm"
+                                onClick={() => generateIndividual3DModel(miniatureName)}
+                                disabled={!miniatureArtwork[miniatureName] || miniatureGenerating[miniatureName]}
+                                className="btn-primary-sm text-xs h-6 px-2"
+                              >
+                                {miniatureGenerating[miniatureName] ? (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                ) : (
+                                  "Generate 3D"
+                                )}
+                              </Button>
+                            )}
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          {miniature3DModels[miniatureName] ? (
-                            <span className="text-green-400 text-xs">✓ 3D Model Ready</span>
-                          ) : (
-                            <Button
-                              size="sm"
-                              onClick={() => generateIndividual3DModel(miniatureName)}
-                              disabled={!miniatureArtwork[miniatureName] || generateIndividual3DMutation.isPending}
-                              className="btn-primary-sm text-xs h-6 px-2"
-                            >
-                              {generateIndividual3DMutation.isPending ? (
-                                <Loader2 className="h-3 w-3 animate-spin" />
-                              ) : (
-                                "Generate 3D"
-                              )}
-                            </Button>
-                          )}
-                        </div>
+                        
+                        {/* Individual Progress Bar */}
+                        {miniatureGenerating[miniatureName] && (
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-xs">
+                              <span className="text-text-secondary">Generating 3D Model...</span>
+                              <span className="text-accent-teal">{miniatureProgress[miniatureName] || 0}%</span>
+                            </div>
+                            <div className="w-full bg-navy-light rounded-full h-2">
+                              <div 
+                                className="bg-accent-teal h-2 rounded-full transition-all duration-300"
+                                style={{ width: `${miniatureProgress[miniatureName] || 0}%` }}
+                              />
+                            </div>
+                            <div className="text-xs text-text-secondary text-center">
+                              This may take 5-15 minutes
+                            </div>
+                          </div>
+                        )}
                       </div>
                     ))}
                     {selectedMiniatures.length === 0 && (
@@ -3163,275 +3218,15 @@ export default function GameWizard({ initialData }: GameWizardProps) {
               </div>
               
               <div className="space-y-3">
-                <Button
-                  onClick={start3DModelGeneration}
-                  disabled={generating3DModels || generate3DModelsMutation.isPending || restoringGeneration || selectedMiniatures.length === 0}
-                  className="btn-primary w-full"
-                >
-                  {restoringGeneration ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Restoring Generation...
-                    </>
-                  ) : generating3DModels || generate3DModelsMutation.isPending ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Generating 3D Miniatures... (This may take 5-15 minutes)
-                    </>
-                  ) : (
-                    <>
-                      <Crown className="mr-2 h-4 w-4" />
-                      Generate 3D Miniatures
-                    </>
-                  )}
-                </Button>
+                <div className="bg-navy-light rounded-lg p-4 text-center">
+                  <h4 className="font-medium mb-2">Individual 3D Generation</h4>
+                  <p className="text-sm text-text-secondary">
+                    Each miniature can be converted to 3D individually. Click "Generate 3D" on any miniature above to start the process.
+                  </p>
+                </div>
                 
-                {/* Force Check Completed Models Button */}
-                <Button
-                  onClick={() => {
-                    // Force check for completed models
-                    console.log('Force checking for completed 3D models');
-                    console.log('Current state before check:');
-                    console.log('- miniature3DModels keys:', Object.keys(miniature3DModels));
-                    console.log('- map3DModels keys:', Object.keys(map3DModels));
-                    console.log('- selectedMiniatures:', selectedMiniatures);
-                    console.log('- selectedMaps:', selectedMaps);
-                    
-                    if (currentProjectId) {
-                      fetch(`/api/ai/3d-generation-status/${currentProjectId}`)
-                        .then(res => res.json())
-                        .then(data => {
-                          console.log('Force check result:', data);
-                          console.log('- Server miniature3DModels keys:', data.miniature3DModels ? Object.keys(data.miniature3DModels) : 'none');
-                          console.log('- Server map3DModels keys:', data.map3DModels ? Object.keys(data.map3DModels) : 'none');
-                          console.log('- Server miniature3DModels data:', data.miniature3DModels);
-                          console.log('- Server map3DModels data:', data.map3DModels);
-                          
-                          if (data.completed && (data.miniature3DModels || data.map3DModels)) {
-                            setMiniature3DModels(data.miniature3DModels || {});
-                            setMap3DModels(data.map3DModels || {});
-                            setGenerating3DModels(false);
-                            setModelGenerationProgress(100);
-                            
-                            // Clear localStorage
-                            localStorage.removeItem(`3d-generation-${currentProjectId}`);
-                            localStorage.removeItem(`3d-generation-start-${currentProjectId}`);
-                            localStorage.removeItem(`3d-generation-progress-${currentProjectId}`);
-                            
-                            const totalModels = Object.keys(data.miniature3DModels || {}).length + Object.keys(data.map3DModels || {}).length;
-                            
-                            toast({
-                              title: "🎉 3D Models Found!",
-                              description: `Found ${totalModels} completed 3D models. Scroll down to view them.`,
-                              duration: 6000,
-                            });
-                            
-                            // Scroll to models
-                            setTimeout(() => {
-                              const modelsSection = document.querySelector('[data-3d-models-section]');
-                              if (modelsSection) {
-                                modelsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                              }
-                            }, 1000);
-                          } else {
-                            toast({
-                              title: "No Completed Models",
-                              description: "3D models are still being generated or haven't been started yet.",
-                            });
-                          }
-                        })
-                        .catch(err => {
-                          console.error('Error checking models:', err);
-                          toast({
-                            title: "Check Failed",
-                            description: "Unable to check model status. Please try again.",
-                            variant: "destructive",
-                          });
-                        });
-                    }
-                  }}
-                  variant="outline"
-                  className="w-full text-sm"
-                >
-                  <RefreshCw className="mr-2 h-4 w-4" />
-                  Check for Completed Models
-                </Button>
-                
-                {/* Clear All 3D Models Button */}
-                {(Object.keys(miniature3DModels).length > 0 || Object.keys(map3DModels).length > 0) && (
-                  <Button
-                    onClick={async () => {
-                      if (!currentProjectId) return;
-                      
-                      try {
-                        const response = await fetch(`/api/ai/clear-3d-models/${currentProjectId}`, {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json' }
-                        });
-                        
-                        if (response.ok) {
-                          // Force clear all 3D model state
-                          setMiniature3DModels({});
-                          setMap3DModels({});
-                          setGenerating3DModels(false);
-                          setModelGenerationProgress(0);
-                          setModelGenerationStartTime(null);
-                          
-                          // Clear localStorage progress data
-                          if (currentProjectId) {
-                            localStorage.removeItem(`3d-generation-progress-${currentProjectId}`);
-                            localStorage.removeItem(`3d-generation-start-${currentProjectId}`);
-                          }
-                          
-                          // Force project save to clear any cached data
-                          if (currentProjectId) {
-                            await apiRequest(`/api/projects/${currentProjectId}`, {
-                              method: "PATCH",
-                              body: JSON.stringify({
-                                data: {
-                                  ...concept,
-                                  ...generatedContent,
-                                  selectedCards,
-                                  selectedMiniatures,
-                                  selectedMaps,
-                                  cardArtwork,
-                                  miniatureArtwork,
-                                  mapArtwork,
-                                  cardFrames,
-                                  miniature3DModels: {},
-                                  map3DModels: {},
-                                  currentStep,
-                                  editableStory,
-                                  generatedScript,
-                                  editableScript,
-                                  editableCardDescriptions
-                                }
-                              })
-                            });
-                          }
-                          
-                          toast({
-                            title: "Models Cleared",
-                            description: "All 3D models have been removed from the project.",
-                          });
-                        } else {
-                          throw new Error('Failed to clear models');
-                        }
-                      } catch (error) {
-                        console.error('Clear error:', error);
-                        toast({
-                          title: "Clear Failed",
-                          description: "Unable to clear 3D models. Please try again.",
-                          variant: "destructive",
-                        });
-                      }
-                    }}
-                    variant="outline"
-                    className="w-full text-sm bg-red-900/20 border-red-500/20 hover:bg-red-900/30 text-red-300"
-                  >
-                    <X className="mr-2 h-4 w-4" />
-                    Clear All 3D Models
-                  </Button>
-                )}
+
               </div>
-                
-                {(generating3DModels || generate3DModelsMutation.isPending) && (
-                  <div className="bg-amber-900/20 border border-amber-500/20 rounded-lg p-4">
-                    <h4 className="text-amber-400 font-medium mb-2">3D Model Generation in Progress</h4>
-                    <p className="text-amber-300/80 text-sm mb-3">
-                      3D model generation typically takes 5-15 minutes per model. Please be patient or you can skip this step to continue.
-                    </p>
-                    
-                    {/* Progress Bar */}
-                    <div className="mb-4">
-                      <div className="flex justify-between items-center mb-2">
-                        <span className="text-sm text-amber-300">Progress: {Math.round(modelGenerationProgress)}%</span>
-                        <span className="text-sm text-amber-300">
-                          {(() => {
-                            // Use modelGenerationStartTime or fallback to localStorage
-                            let startTime = modelGenerationStartTime;
-                            if (!startTime && currentProjectId) {
-                              const storedStartTime = localStorage.getItem(`3d-generation-start-${currentProjectId}`);
-                              startTime = storedStartTime ? parseInt(storedStartTime) : null;
-                            }
-                            
-                            if (startTime) {
-                              const elapsed = Date.now() - startTime;
-                              return `${Math.floor(elapsed / 60000)}m ${Math.floor((elapsed % 60000) / 1000)}s`;
-                            }
-                            return '0s';
-                          })()}
-                        </span>
-                      </div>
-                      <Progress value={modelGenerationProgress} className="w-full" />
-                      <div className="text-xs text-amber-300/60 mt-1">
-                        Estimated time: 5-15 minutes total
-                      </div>
-                    </div>
-                    
-                    <Button
-                      onClick={async () => {
-                        // Force cancel all 3D generation
-                        setGenerating3DModels(false);
-                        setModelGenerationProgress(0);
-                        setModelGenerationStartTime(null);
-                        generate3DModelsMutation.reset();
-                        
-                        // Clear localStorage completely to prevent restoration and mark as cancelled
-                        if (currentProjectId) {
-                          localStorage.removeItem(`3d-generation-progress-${currentProjectId}`);
-                          localStorage.removeItem(`3d-generation-start-${currentProjectId}`);
-                          localStorage.removeItem(`3d-generation-${currentProjectId}`);
-                          localStorage.setItem(`3d-generation-cancelled-${currentProjectId}`, 'true');
-                        }
-                        
-                        // Also update the project to clear generation state
-                        if (currentProjectId) {
-                          try {
-                            await apiRequest(`/api/projects/${currentProjectId}`, {
-                              method: "PATCH",
-                              body: JSON.stringify({
-                                data: {
-                                  ...concept,
-                                  ...generatedContent,
-                                  selectedCards,
-                                  selectedMiniatures,
-                                  selectedMaps,
-                                  cardArtwork,
-                                  miniatureArtwork,
-                                  mapArtwork,
-                                  cardFrames,
-                                  miniature3DModels,
-                                  map3DModels,
-                                  currentStep,
-                                  editableStory,
-                                  generatedScript,
-                                  editableScript,
-                                  editableCardDescriptions,
-                                  generating3DModels: false,
-                                  modelGenerationProgress: 0,
-                                  modelGenerationStartTime: null
-                                }
-                              })
-                            });
-                          } catch (error) {
-                            console.error('Error saving cancel state:', error);
-                          }
-                        }
-                        
-                        toast({
-                          title: "Generation Cancelled",
-                          description: "3D model generation was cancelled and will not resume when returning to the project.",
-                        });
-                      }}
-                      variant="outline"
-                      size="sm"
-                      className="btn-outline"
-                    >
-                      Cancel Generation
-                    </Button>
-                  </div>
-                )}
               </div>
               
               {(Object.keys(miniature3DModels).length > 0 || Object.keys(map3DModels).length > 0) && (
