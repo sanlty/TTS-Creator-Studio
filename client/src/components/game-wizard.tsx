@@ -234,6 +234,9 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           progress: initialProgress
         });
         
+        // Store the restored progress in localStorage too
+        localStorage.setItem(`3d-generation-progress-${projectId}`, initialProgress.toString());
+        
         // Set all state synchronously in correct order
         setModelGenerationStartTime(startTime);
         setModelGenerationProgress(initialProgress);
@@ -281,6 +284,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
               setModelGenerationProgress(100);
               localStorage.removeItem(`3d-generation-${projectId}`);
               localStorage.removeItem(`3d-generation-start-${projectId}`);
+              localStorage.removeItem(`3d-generation-progress-${projectId}`);
               clearInterval(checkInterval);
               
               toast({
@@ -303,6 +307,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           setModelGenerationStartTime(null);
           localStorage.removeItem(`3d-generation-${projectId}`);
           localStorage.removeItem(`3d-generation-start-${projectId}`);
+          localStorage.removeItem(`3d-generation-progress-${projectId}`);
         }, maxTime - elapsed);
         
         // Store cleanup function
@@ -765,6 +770,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       if (currentProjectId) {
         localStorage.removeItem(`3d-generation-${currentProjectId}`);
         localStorage.removeItem(`3d-generation-start-${currentProjectId}`);
+        localStorage.removeItem(`3d-generation-progress-${currentProjectId}`);
       }
       
       const modelCount = Object.keys(data.miniature3DModels || {}).length + Object.keys(data.map3DModels || {}).length;
@@ -807,6 +813,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       if (currentProjectId) {
         localStorage.removeItem(`3d-generation-${currentProjectId}`);
         localStorage.removeItem(`3d-generation-start-${currentProjectId}`);
+        localStorage.removeItem(`3d-generation-progress-${currentProjectId}`);
       }
       
       toast({
@@ -854,8 +861,14 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         startTime: new Date(startTime).toLocaleTimeString()
       });
       
-      // Only update progress if it's not already set properly (avoid overriding restoration)
-      if (modelGenerationProgress === 0 && initialProgress > 0) {
+      // Check for stored progress from restoration
+      const storedProgress = localStorage.getItem(`3d-generation-progress-${currentProjectId}`);
+      const restoredProgress = storedProgress ? parseFloat(storedProgress) : 0;
+      
+      if (restoredProgress > 0 && modelGenerationProgress < restoredProgress) {
+        console.log('Restoring progress from localStorage:', restoredProgress + '%');
+        setModelGenerationProgress(restoredProgress);
+      } else if (modelGenerationProgress === 0 && initialProgress > 0) {
         console.log('Setting initial progress in tracking effect:', initialProgress);
         setModelGenerationProgress(initialProgress);
       } else if (modelGenerationProgress > 0) {
@@ -1233,6 +1246,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         // Clear localStorage
         localStorage.removeItem(`3d-generation-${currentProjectId}`);
         localStorage.removeItem(`3d-generation-start-${currentProjectId}`);
+        localStorage.removeItem(`3d-generation-progress-${currentProjectId}`);
         
         const modelCount = Object.keys(statusData.miniature3DModels || {}).length + Object.keys(statusData.map3DModels || {}).length;
         
