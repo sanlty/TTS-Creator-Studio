@@ -6,7 +6,7 @@ import multer from "multer";
 import { generateGameContent, generateCardArtwork, generateMiniatureArtwork, generateMapArtwork, refineGameRules, regenerateStory, type GameConcept } from "./openai";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import axios from "axios";
-import { uploadToImgur, uploadGeneratedImageToImgur } from "./imgur";
+import { uploadToSteamCloud, uploadGeneratedImageToSteam } from "./steam";
 import sharp from "sharp";
 
 // Configure multer for file uploads
@@ -191,8 +191,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: 'No image file provided' });
       }
 
-      // Upload to Imgur for TTS compatibility
-      const uploadResult = await uploadToImgur(req.file.buffer);
+      // Upload to Steam Cloud for TTS compatibility  
+      const uploadResult = await uploadToSteamCloud(req.file.buffer, `upload_${Date.now()}.jpg`);
       res.json({ url: uploadResult.url });
     } catch (error) {
       console.error('Image upload error:', error);
@@ -215,8 +215,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .jpeg({ quality: 80 }) // Use JPEG with compression to reduce size
         .toBuffer();
       
-      // Upload to Imgur (with fallback to base64)
-      const uploadResult = await uploadToImgur(croppedBuffer);
+      // Upload to Steam Cloud (with fallback to base64)
+      const uploadResult = await uploadToSteamCloud(croppedBuffer, `cropped_${Date.now()}.jpg`);
       
       res.json({ url: uploadResult.url });
     } catch (error) {
@@ -240,8 +240,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .jpeg({ quality: 80 }) // Use JPEG with compression to reduce size
         .toBuffer();
       
-      // Upload to Imgur (with fallback to base64)
-      const uploadResult = await uploadToImgur(resizedBuffer);
+      // Upload to Steam Cloud (with fallback to base64)
+      const uploadResult = await uploadToSteamCloud(resizedBuffer, `resized_${Date.now()}.jpg`);
       
       res.json({ url: uploadResult.url });
     } catch (error) {
@@ -392,11 +392,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("Card artwork request:", { cardName, cardDescription, theme });
       const artwork = await generateCardArtwork(cardName, cardDescription, theme);
       
-      // Upload generated image to Imgur for TTS compatibility
-      const imgurUrl = await uploadGeneratedImageToImgur(artwork.url);
-      console.log("Card artwork uploaded to Imgur:", imgurUrl);
+      // Upload generated image to Steam Cloud for TTS compatibility
+      const steamUrl = await uploadGeneratedImageToSteam(artwork.url);
+      console.log("Card artwork uploaded to Steam Cloud:", steamUrl);
       
-      res.json({ ...artwork, url: imgurUrl });
+      res.json({ ...artwork, url: steamUrl });
     } catch (error) {
       console.error("Card artwork generation error:", error);
       res.status(500).json({ message: "Failed to generate card artwork" });
@@ -409,11 +409,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("Miniature artwork request:", { miniatureName, miniatureDescription, theme });
       const artwork = await generateMiniatureArtwork(miniatureName, miniatureDescription, theme);
       
-      // Upload generated image to Imgur for TTS compatibility
-      const imgurUrl = await uploadGeneratedImageToImgur(artwork.url);
-      console.log("Miniature artwork uploaded to Imgur:", imgurUrl);
+      // Upload generated image to Steam Cloud for TTS compatibility
+      const steamUrl = await uploadGeneratedImageToSteam(artwork.url);
+      console.log("Miniature artwork uploaded to Steam Cloud:", steamUrl);
       
-      res.json({ ...artwork, url: imgurUrl });
+      res.json({ ...artwork, url: steamUrl });
     } catch (error) {
       console.error("Miniature artwork generation error:", error);
       res.status(500).json({ message: "Failed to generate miniature artwork" });
@@ -426,11 +426,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("Map artwork request:", { mapName, mapDescription, theme });
       const artwork = await generateMapArtwork(mapName, mapDescription, theme);
       
-      // Upload generated image to Imgur for TTS compatibility
-      const imgurUrl = await uploadGeneratedImageToImgur(artwork.url);
-      console.log("Map artwork uploaded to Imgur:", imgurUrl);
+      // Upload generated image to Steam Cloud for TTS compatibility
+      const steamUrl = await uploadGeneratedImageToSteam(artwork.url);
+      console.log("Map artwork uploaded to Steam Cloud:", steamUrl);
       
-      res.json({ ...artwork, url: imgurUrl });
+      res.json({ ...artwork, url: steamUrl });
     } catch (error) {
       console.error("Map artwork generation error:", error);
       res.status(500).json({ message: "Failed to generate map artwork" });
