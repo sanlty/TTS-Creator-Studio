@@ -994,7 +994,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         "ObjectStates": [
           {
             "GUID": "abc123",
-            "Name": "Custom_Model",
+            "Name": "BlockSquare",
             "Transform": {
               "posX": 0.0,
               "posY": 2.0,
@@ -1002,12 +1002,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
               "rotX": 0.0,
               "rotY": 0.0,
               "rotZ": 0.0,
-              "scaleX": 2.0,
-              "scaleY": 2.0,
-              "scaleZ": 2.0
+              "scaleX": 3.0,
+              "scaleY": 3.0,
+              "scaleZ": 3.0
             },
             "Nickname": "Test Block",
-            "Description": "Red test block to verify import",
+            "Description": "Red test block",
             "GMNotes": "",
             "ColorDiffuse": {
               "r": 1.0,
@@ -1026,12 +1026,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
             "GridProjection": false,
             "HideWhenFaceDown": false,
             "Hands": false,
-            "CustomMesh": {
-              "MeshURL": "https://raw.githubusercontent.com/Knils/TTSLibrary/master/Chits/Chit.obj",
-              "DiffuseURL": "https://raw.githubusercontent.com/Knils/TTSLibrary/master/Chits/Chit.jpg",
-              "NormalURL": "",
-              "ColliderURL": ""
+            "LuaScript": "",
+            "LuaScriptState": "",
+            "XmlUI": ""
+          },
+          {
+            "GUID": "def456",
+            "Name": "Die_6",
+            "Transform": {
+              "posX": 3.0,
+              "posY": 2.0,
+              "posZ": 0.0,
+              "rotX": 0.0,
+              "rotY": 0.0,
+              "rotZ": 0.0,
+              "scaleX": 2.0,
+              "scaleY": 2.0,
+              "scaleZ": 2.0
             },
+            "Nickname": "Test Die",
+            "Description": "Blue test die",
+            "GMNotes": "",
+            "ColorDiffuse": {
+              "r": 0.0,
+              "g": 0.0,
+              "b": 1.0
+            },
+            "Locked": false,
+            "Grid": true,
+            "Snap": true,
+            "IgnoreFoW": false,
+            "MeasureMovement": false,
+            "DragSelectable": true,
+            "Autoraise": true,
+            "Sticky": true,
+            "Tooltip": true,
+            "GridProjection": false,
+            "HideWhenFaceDown": false,
+            "Hands": false,
             "LuaScript": "",
             "LuaScriptState": "",
             "XmlUI": ""
