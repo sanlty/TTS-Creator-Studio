@@ -972,13 +972,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         timestamp: new Date().toISOString()
       };
 
-      // Create a basic TTS save file with working structure
+      // Create a working TTS save file with proper lighting and camera
       const ttsSaveFile = {
         SaveName: "Generated Game",
         GameMode: "Tabletop",
         Date: "2024-01-01T00:00:00.000Z",
-        Table: "Table_None",
-        Sky: "Default", 
+        Table: "Table_RPG",
+        Sky: "Sky_Sunset",
         Note: "",
         Rules: "",
         PlayerTurn: "",
@@ -1028,7 +1028,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         ],
         TabStates: {},
-        CameraStates: [],
+        CameraStates: [
+          {
+            Position: {
+              x: 0.0,
+              y: 8.0,
+              z: -8.0
+            },
+            Rotation: {
+              x: 30.0,
+              y: 0.0,
+              z: 0.0
+            },
+            Distance: 10.0,
+            Zoomed: false
+          }
+        ],
         VersionNumber: "14.7.1"
       };
 
