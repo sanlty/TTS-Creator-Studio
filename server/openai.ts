@@ -182,6 +182,43 @@ export async function generateMapArtwork(mapName: string, mapDescription: string
   }
 }
 
+export async function generateCardFrame(cardName: string, cardDescription: string, theme: string, cardType: string): Promise<{ url: string }> {
+  try {
+    const prompt = `Create a professional trading card frame design with the following specifications:
+- Game theme: ${theme}
+- Card type: ${cardType}
+- Card name: "${cardName}"
+- Description: "${cardDescription}"
+
+Design requirements:
+- Professional trading card game frame/border in the style of ${theme}
+- Ornate decorative border appropriate for ${cardType} cards
+- Space for a central image (leave center area transparent/neutral)
+- Elegant typography layout with designated areas for:
+  - Card name at the top
+  - Card description at the bottom
+- Color scheme matching ${theme} theme
+- High-quality, print-ready design
+- Fantasy/sci-fi aesthetic if appropriate to theme
+- Professional game card appearance
+
+Style: High-quality digital art, professional game design, ornate borders, elegant typography, ${theme} color palette`;
+
+    const response = await openai.images.generate({
+      model: "dall-e-3",
+      prompt: prompt,
+      n: 1,
+      size: "1024x1024", 
+      quality: "standard",
+    });
+
+    return { url: response.data[0].url };
+  } catch (error) {
+    console.error("Failed to generate card frame:", error);
+    throw new Error("Failed to generate card frame: " + (error as Error).message);
+  }
+}
+
 export async function regenerateStory(concept: GameConcept, currentStory?: string): Promise<string> {
   try {
     const response = await openai.chat.completions.create({

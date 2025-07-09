@@ -88,6 +88,7 @@ interface GameWizardProps {
     mapArtwork: GeneratedArtwork;
     miniature3DModels?: Generated3DModels;
     map3DModels?: Generated3DModels;
+    cardFrames?: GeneratedArtwork;
     currentStep: number;
     editableStory: string;
     generatedScript?: string;
@@ -145,6 +146,10 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   const [miniature3DModels, setMiniature3DModels] = useState<Generated3DModels>(initialData?.miniature3DModels || {});
   const [map3DModels, setMap3DModels] = useState<Generated3DModels>(initialData?.map3DModels || {});
   const [generating3DModels, setGenerating3DModels] = useState(false);
+  
+  // Card frame state
+  const [cardFrames, setCardFrames] = useState<GeneratedArtwork>(initialData?.cardFrames || {});
+  const [masterFrameUrl, setMasterFrameUrl] = useState<string>('');
   
   // Project tracking state
   const [currentProjectId, setCurrentProjectId] = useState<number | null>(initialData?.projectId || null);
@@ -434,6 +439,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           editableStory, // Include the editable story at top level for easier access
           generatedScript,
           editableScript,
+          cardFrames,
           wizardProgress: {
             conceptComplete: !!generatedContent,
             contentReviewed: currentStep >= 1,
@@ -941,6 +947,50 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     
     setGenerating3DModels(true);
     generate3DModelsMutation.mutate();
+  };
+
+  // Card frame generation mutation
+  const generateCardFrameMutation = useMutation({
+    mutationFn: async ({ cardName, cardDescription, cardType }: { cardName: string; cardDescription: string; cardType: string }) => {
+      const response = await apiRequest("POST", "/api/ai/generate-card-frame", {
+        cardName,
+        cardDescription,
+        theme: concept.theme,
+        cardType
+      });
+      return response.json();
+    },
+    onSuccess: (data, variables) => {
+      const { cardName } = variables;
+      setCardFrames(prev => ({ ...prev, [cardName]: data.url }));
+      toast({
+        title: "Card Frame Generated!",
+        description: `Frame for "${cardName}" has been created.`,
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Frame Generation Failed",
+        description: error.message || "Failed to generate card frame. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Apply master frame to all cards
+  const applyMasterFrameToAll = () => {
+    if (!masterFrameUrl) return;
+    
+    const frameUpdates: GeneratedArtwork = {};
+    selectedCards.forEach(cardName => {
+      frameUpdates[cardName] = masterFrameUrl;
+    });
+    
+    setCardFrames(prev => ({ ...prev, ...frameUpdates }));
+    toast({
+      title: "Master Frame Applied!",
+      description: `Applied the same frame to all ${selectedCards.length} cards.`,
+    });
   };
 
   // Check if assets match rules
@@ -1588,6 +1638,70 @@ export default function GameWizard({ initialData }: GameWizardProps) {
 
                 <TabsContent value="cards" className="mt-6">
                   <div className="space-y-6">
+                    {/* Master Frame Controls */}
+                    <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
+                      <h3 className="font-semibold text-purple-700 mb-3">Card Frame Options</h3>
+                      <div className="space-y-3">
+                        <div className="flex gap-3">
+                          <Button
+                            onClick={() => {
+                              if (selectedCards.length > 0) {
+                                const firstCard = selectedCards[0];
+                                const cardIdea = generatedContent.cardIdeas?.find(c => c.name === firstCard);
+                                if (cardIdea) {
+                                  generateCardFrameMutation.mutate({
+                                    cardName: firstCard,
+                                    cardDescription: cardIdea.description,
+                                    cardType: cardIdea.type
+                                  });
+                                }
+                              }
+                            }}
+                            disabled={generateCardFrameMutation.isPending || selectedCards.length === 0}
+                            className="btn-secondary"
+                          >
+                            {generateCardFrameMutation.isPending ? (
+                              <>
+                                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                Generating...
+                              </>
+                            ) : (
+                              <>
+                                <Wand2 className="h-4 w-4 mr-2" />
+                                Generate Master Frame
+                              </>
+                            )}
+                          </Button>
+                          
+                          {Object.values(cardFrames).length > 0 && (
+                            <Button
+                              onClick={applyMasterFrameToAll}
+                              disabled={!masterFrameUrl}
+                              className="btn-primary"
+                            >
+                              Apply Same Frame to All Cards
+                            </Button>
+                          )}
+                        </div>
+                        
+                        {Object.values(cardFrames).length > 0 && (
+                          <div className="flex gap-2">
+                            <Label className="text-sm">Master Frame:</Label>
+                            <select
+                              value={masterFrameUrl}
+                              onChange={(e) => setMasterFrameUrl(e.target.value)}
+                              className="text-sm border rounded px-2 py-1"
+                            >
+                              <option value="">Select a frame...</option>
+                              {Object.entries(cardFrames).map(([cardName, frameUrl]) => (
+                                <option key={cardName} value={frameUrl}>{cardName} Frame</option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    
                     {generatedContent.componentList?.decks?.map((deck, deckIndex) => (
                       <div key={deckIndex} className="space-y-4">
                         <div className="bg-blue-50 p-3 rounded-lg border border-blue-200">
@@ -1621,20 +1735,55 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                       <ImageIcon className="text-text-secondary" />
                                     </div>
                                   )}
-                                  <div className="flex gap-2">
-                                    <Button
-                                      onClick={() => handleGenerateArtwork('card', deckCard.name, cardIdea.description)}
-                                      disabled={generateArtworkMutation.isPending}
-                                      className="flex-1 btn-secondary text-sm"
-                                    >
-                                      {generateArtworkMutation.isPending ? (
-                                        <Loader2 className="h-4 w-4 animate-spin" />
-                                      ) : cardArtwork[deckCard.name] ? (
-                                        "✓ Generated"
-                                      ) : (
-                                        "Generate Art"
-                                      )}
-                                    </Button>
+                                  <div className="space-y-2">
+                                    <div className="flex gap-2">
+                                      <Button
+                                        onClick={() => handleGenerateArtwork('card', deckCard.name, cardIdea.description)}
+                                        disabled={generateArtworkMutation.isPending}
+                                        className="flex-1 btn-secondary text-sm"
+                                      >
+                                        {generateArtworkMutation.isPending ? (
+                                          <Loader2 className="h-4 w-4 animate-spin" />
+                                        ) : cardArtwork[deckCard.name] ? (
+                                          "✓ Generated"
+                                        ) : (
+                                          "Generate Art"
+                                        )}
+                                      </Button>
+                                      
+                                      <Button
+                                        onClick={() => generateCardFrameMutation.mutate({
+                                          cardName: deckCard.name,
+                                          cardDescription: cardIdea.description,
+                                          cardType: cardIdea.type
+                                        })}
+                                        disabled={generateCardFrameMutation.isPending}
+                                        className="flex-1 btn-secondary text-sm"
+                                      >
+                                        {generateCardFrameMutation.isPending ? (
+                                          <Loader2 className="h-4 w-4 animate-spin" />
+                                        ) : cardFrames[deckCard.name] ? (
+                                          "✓ Frame Ready"
+                                        ) : (
+                                          "Generate Frame"
+                                        )}
+                                      </Button>
+                                    </div>
+                                    
+                                    {/* Frame preview */}
+                                    {cardFrames[deckCard.name] && (
+                                      <div className="text-xs text-center">
+                                        <img 
+                                          src={cardFrames[deckCard.name]} 
+                                          alt={`${deckCard.name} frame`}
+                                          className="w-full aspect-[2/3] object-cover rounded border-2 border-purple-300"
+                                        />
+                                        <p className="text-purple-600 mt-1">Frame ready for overlay</p>
+                                      </div>
+                                    )}
+                                  </div>
+                              
+                                    {/* Edit artwork dialog */}
                               
                                     {cardArtwork[deckCard.name] && (
                                       <Dialog>
@@ -1762,7 +1911,6 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                   </DialogContent>
                                 </Dialog>
                               )}
-                                  </div>
                                 </CardContent>
                               </Card>
                             );

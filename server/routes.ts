@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertProjectSchema, insertScriptTemplateSchema, insertDeckCardSchema, insertMiniatureSchema, insertGameSessionSchema } from "@shared/schema";
 import multer from "multer";
-import { generateGameContent, generateCardArtwork, generateMiniatureArtwork, generateMapArtwork, refineGameRules, regenerateStory, regenerateRules, syncAssetsWithRules, generateTTSScript, type GameConcept } from "./openai";
+import { generateGameContent, generateCardArtwork, generateMiniatureArtwork, generateMapArtwork, generateCardFrame, refineGameRules, regenerateStory, regenerateRules, syncAssetsWithRules, generateTTSScript, type GameConcept } from "./openai";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import axios from "axios";
 import { uploadToSteamCloud, uploadGeneratedImageToSteam, uploadToSteamWorkshop, type WorkshopUploadParams } from "./steam";
@@ -468,6 +468,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Map artwork generation error:", error);
       res.status(500).json({ message: "Failed to generate map artwork" });
+    }
+  });
+
+  app.post("/api/ai/generate-card-frame", async (req, res) => {
+    try {
+      const { cardName, cardDescription, theme, cardType } = req.body;
+      console.log("Card frame request:", { cardName, cardDescription, theme, cardType });
+      const frame = await generateCardFrame(cardName, cardDescription, theme, cardType);
+      
+      // Upload generated frame to Steam Cloud for TTS compatibility
+      const steamUrl = await uploadGeneratedImageToSteam(frame.url);
+      console.log("Card frame uploaded to Steam Cloud:", steamUrl);
+      
+      res.json({ ...frame, url: steamUrl });
+    } catch (error) {
+      console.error("Card frame generation error:", error);
+      res.status(500).json({ message: "Failed to generate card frame" });
     }
   });
 
