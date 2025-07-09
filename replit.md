@@ -248,3 +248,4 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Removed external service recommendations to keep everything integrated in one platform
   - Improved miniature artwork prompts to specifically request full-body characters for better 3D model conversion
   - Enhanced miniature generation with neutral backgrounds and optimal viewing angles for Meshy AI processing
+  - Modified miniature prompts to enforce blank white backgrounds and prevent partial body shots for cleaner 3D processing
