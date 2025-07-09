@@ -93,6 +93,7 @@ interface GameWizardProps {
     miniature3DModels?: Generated3DModels;
     map3DModels?: Generated3DModels;
     cardFrames?: GeneratedArtwork;
+    cardFrameColors?: Record<string, string>;
     currentStep: number;
     editableStory: string;
     generatedScript?: string;
@@ -167,7 +168,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   // Card frame state
   const [cardFrames, setCardFrames] = useState<GeneratedArtwork>(initialData?.cardFrames || {});
   const [masterFrameUrl, setMasterFrameUrl] = useState<string>('');
-  const [frameColor, setFrameColor] = useState<string>('#8B5CF6'); // Default purple
+  const [cardFrameColors, setCardFrameColors] = useState<Record<string, string>>(initialData?.cardFrameColors || {});
   
   // Card finalization state
   const [finalizedCards, setFinalizedCards] = useState<Record<string, boolean>>({});
@@ -765,6 +766,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           generatedScript,
           editableScript,
           cardFrames,
+          cardFrameColors,
           editableCardDescriptions, // Include edited card descriptions
           wizardProgress: {
             conceptComplete: !!generatedContent,
@@ -1589,7 +1591,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         cardDescription,
         theme: concept.theme,
         cardType,
-        frameColor: customFrameColor || frameColor
+        frameColor: customFrameColor || '#8B5CF6'
       });
       return response.json();
     },
@@ -2345,40 +2347,16 @@ export default function GameWizard({ initialData }: GameWizardProps) {
 
                 <TabsContent value="cards" className="mt-6">
                   <div className="space-y-6">
-                    {/* Master Frame Controls */}
+                    {/* Frame Controls Info */}
                     <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
                       <h3 className="font-semibold text-purple-700 mb-3">Card Frame Options</h3>
                       <p className="text-sm text-purple-600 mb-3">
-                        Create customizable border frames with text overlays. Pick a color and see the complete card preview with artwork, frame, name, description, and type.
+                        Create customizable border frames with text overlays. Each card can have its own frame color - use the color picker next to each "Generate Frame" button.
                       </p>
-                      <div className="space-y-3">
-                        <div className="flex items-center gap-3">
-                          <div className="flex items-center gap-2">
-                            <Label className="text-sm">Frame Color:</Label>
-                            <input
-                              type="color"
-                              value={frameColor}
-                              onChange={(e) => setFrameColor(e.target.value)}
-                              className="w-10 h-8 border rounded cursor-pointer"
-                            />
-                          </div>
-                          
-
-                          
-                          {Object.values(cardFrames).length > 0 && (
-                            <Button
-                              onClick={applyMasterFrameToAll}
-                              disabled={!masterFrameUrl}
-                              className="btn-primary"
-                            >
-                              Apply Same Frame to All Cards
-                            </Button>
-                          )}
-                        </div>
-                        
-                        {Object.values(cardFrames).length > 0 && (
+                      {Object.values(cardFrames).length > 0 && (
+                        <div className="space-y-3">
                           <div className="flex gap-2">
-                            <Label className="text-sm">Master Frame:</Label>
+                            <Label className="text-sm">Copy Frame to All Cards:</Label>
                             <select
                               value={masterFrameUrl}
                               onChange={(e) => setMasterFrameUrl(e.target.value)}
@@ -2389,9 +2367,16 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                 <option key={cardName} value={frameUrl}>{cardName} Frame</option>
                               ))}
                             </select>
+                            <Button
+                              onClick={applyMasterFrameToAll}
+                              disabled={!masterFrameUrl}
+                              className="btn-primary"
+                            >
+                              Apply to All Cards
+                            </Button>
                           </div>
-                        )}
-                      </div>
+                        </div>
+                      )}
                     </div>
                     
                     {generatedContent.componentList?.decks?.map((deck, deckIndex) => (
@@ -2577,24 +2562,36 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                         </Dialog>
                                       )}
                                       
-                                      <Button
-                                        onClick={() => generateCardFrameMutation.mutate({
-                                          cardName: deckCard.name,
-                                          cardDescription: cardIdea.description,
-                                          cardType: cardIdea.type,
-                                          frameColor: frameColor
-                                        })}
-                                        disabled={generateCardFrameMutation.isPending}
-                                        className="flex-1 btn-secondary text-sm"
-                                      >
-                                        {generateCardFrameMutation.isPending ? (
-                                          <Loader2 className="h-4 w-4 animate-spin" />
-                                        ) : cardFrames[deckCard.name] ? (
-                                          "✓ Frame Ready"
-                                        ) : (
-                                          "Generate Frame"
-                                        )}
-                                      </Button>
+                                      <div className="flex items-center gap-2">
+                                        <input
+                                          type="color"
+                                          value={cardFrameColors[deckCard.name] || '#8B5CF6'}
+                                          onChange={(e) => setCardFrameColors(prev => ({
+                                            ...prev,
+                                            [deckCard.name]: e.target.value
+                                          }))}
+                                          className="w-8 h-8 border rounded cursor-pointer"
+                                          title="Frame color"
+                                        />
+                                        <Button
+                                          onClick={() => generateCardFrameMutation.mutate({
+                                            cardName: deckCard.name,
+                                            cardDescription: cardIdea.description,
+                                            cardType: cardIdea.type,
+                                            frameColor: cardFrameColors[deckCard.name] || '#8B5CF6'
+                                          })}
+                                          disabled={generateCardFrameMutation.isPending}
+                                          className="flex-1 btn-secondary text-sm"
+                                        >
+                                          {generateCardFrameMutation.isPending ? (
+                                            <Loader2 className="h-4 w-4 animate-spin" />
+                                          ) : cardFrames[deckCard.name] ? (
+                                            "✓ Frame Ready"
+                                          ) : (
+                                            "Generate Frame"
+                                          )}
+                                        </Button>
+                                      </div>
                                     </div>
                                     
                                     {/* Complete card preview with artwork, frame, and description overlay */}
