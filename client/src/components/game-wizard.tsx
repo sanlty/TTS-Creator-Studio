@@ -3775,16 +3775,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                     >
                       Copy Script
                     </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        console.log("Debug script state:", { generatedScript, editableScript });
-                        setEditableScript("-- Test script content\nfunction onLoad()\n    print('Hello TTS!')\nend");
-                      }}
-                    >
-                      Test Script
-                    </Button>
+
                   </div>
                 </div>
               </div>
