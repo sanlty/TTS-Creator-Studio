@@ -1,15 +1,22 @@
 import { 
-  projects, scriptTemplates, deckCards, miniatures, gameSessions,
+  projects, scriptTemplates, deckCards, miniatures, gameSessions, users,
   type Project, type InsertProject,
   type ScriptTemplate, type InsertScriptTemplate,
   type DeckCard, type InsertDeckCard,
   type Miniature, type InsertMiniature,
-  type GameSession, type InsertGameSession
+  type GameSession, type InsertGameSession,
+  type User, type UpsertUser
 } from "@shared/schema";
+import { db } from "./db";
+import { eq, and } from "drizzle-orm";
 
 export interface IStorage {
-  // Projects
-  getProjects(): Promise<Project[]>;
+  // User operations for Replit Auth
+  getUser(id: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
+
+  // Projects (with user filtering)
+  getProjects(userId?: string): Promise<Project[]>;
   getProject(id: number): Promise<Project | undefined>;
   createProject(project: InsertProject): Promise<Project>;
   updateProject(id: number, project: Partial<InsertProject>): Promise<Project | undefined>;
@@ -40,27 +47,38 @@ export interface IStorage {
   deleteGameSession(id: number): Promise<boolean>;
 }
 
-export class MemStorage implements IStorage {
-  private projects: Map<number, Project>;
-  private scriptTemplates: Map<number, ScriptTemplate>;
-  private deckCards: Map<number, DeckCard>;
-  private miniatures: Map<number, Miniature>;
-  private gameSessions: Map<number, GameSession>;
-  private currentId: number;
-
+export class DatabaseStorage implements IStorage {
   constructor() {
-    this.projects = new Map();
-    this.scriptTemplates = new Map();
-    this.deckCards = new Map();
-    this.miniatures = new Map();
-    this.gameSessions = new Map();
-    this.currentId = 1;
-
-    // Initialize with default script templates
+    // Initialize with default script templates if needed
     this.initializeDefaultTemplates();
   }
 
-  private initializeDefaultTemplates() {
+  // User operations for Replit Auth
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
+  }
+
+  private async initializeDefaultTemplates() {
+    // Check if templates already exist
+    const existingTemplates = await db.select().from(scriptTemplates).limit(1);
+    if (existingTemplates.length > 0) return;
+
     const defaultTemplates: InsertScriptTemplate[] = [
       {
         name: "Basic Object Script",
@@ -78,229 +96,152 @@ end
 function onObjectDrop(player_color, dropped_object)
     log("Object dropped by " .. player_color)
 end`,
-        tags: ["basic", "object", "events"]
+        tags: ["basic", "object", "events"],
       },
       {
-        name: "Global Game Setup",
-        description: "Global script for game initialization and management",
+        name: "Global Script Template",
+        description: "Global script with game management functions",
         category: "global",
         code: `function onLoad()
-    -- Game setup
-    print("Game loaded successfully!")
+    -- Global initialization
+    print("Game started")
     setupGame()
 end
 
 function setupGame()
     -- Initialize game state
-    local players = getSeatedPlayers()
-    for _, player_color in ipairs(players) do
-        print("Player seated: " .. player_color)
-    end
 end
 
-function onPlayerTurnStart(player_color, previous_player_color)
-    print("Turn started for: " .. player_color)
-end
-
-function onPlayerTurnEnd(player_color, next_player_color)
-    print("Turn ended for: " .. player_color)
+function onPlayerChangeColor(player_color)
+    log("Player joined: " .. player_color)
 end`,
-        tags: ["global", "setup", "turns"]
+        tags: ["global", "management"],
       },
-      {
-        name: "Custom UI Button",
-        description: "Create interactive UI buttons",
-        category: "ui",
-        code: `function onLoad()
-    createButton({
-        click_function = "buttonClick",
-        function_owner = self,
-        label = "Click Me",
-        position = {0, 0.2, 0},
-        width = 800,
-        height = 400,
-        font_size = 200
-    })
-end
-
-function buttonClick(obj, color, alt_click)
-    print("Button clicked by " .. color)
-    -- Add your button logic here
-end`,
-        tags: ["ui", "button", "interaction"]
-      },
-      {
-        name: "Card Deck Setup",
-        description: "Setup and manage card decks",
-        category: "object",
-        code: `function onLoad()
-    -- Deck setup
-    if self.tag == "Deck" then
-        print("Deck loaded with " .. #self.getObjects() .. " cards")
-    end
-end
-
-function onObjectPickUp(player_color, picked_up_object)
-    if picked_up_object == self then
-        print("Deck picked up by " .. player_color)
-    end
-end
-
-function dealCards(player_color, count)
-    if self.tag == "Deck" then
-        for i = 1, count do
-            local card = self.takeObject()
-            if card then
-                card.deal(1, player_color)
-            end
-        end
-    end
-end`,
-        tags: ["deck", "cards", "dealing"]
-      }
     ];
 
-    defaultTemplates.forEach(template => {
-      this.createScriptTemplate(template);
-    });
+    for (const template of defaultTemplates) {
+      await db.insert(scriptTemplates).values(template);
+    }
   }
 
   // Projects
-  async getProjects(): Promise<Project[]> {
-    return Array.from(this.projects.values());
+  async getProjects(userId?: string): Promise<Project[]> {
+    if (userId) {
+      return await db.select().from(projects).where(eq(projects.userId, userId));
+    }
+    return await db.select().from(projects);
   }
 
   async getProject(id: number): Promise<Project | undefined> {
-    return this.projects.get(id);
+    const [project] = await db.select().from(projects).where(eq(projects.id, id));
+    return project;
   }
 
   async createProject(insertProject: InsertProject): Promise<Project> {
-    const id = this.currentId++;
-    const now = new Date();
-    const project: Project = {
-      ...insertProject,
-      id,
-      createdAt: now,
-      updatedAt: now,
-    };
-    this.projects.set(id, project);
+    const [project] = await db.insert(projects).values(insertProject).returning();
     return project;
   }
 
   async updateProject(id: number, updates: Partial<InsertProject>): Promise<Project | undefined> {
-    const project = this.projects.get(id);
-    if (!project) return undefined;
-
-    const updatedProject: Project = {
-      ...project,
-      ...updates,
-      updatedAt: new Date(),
-    };
-    this.projects.set(id, updatedProject);
-    return updatedProject;
+    const [project] = await db
+      .update(projects)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(projects.id, id))
+      .returning();
+    return project;
   }
 
   async deleteProject(id: number): Promise<boolean> {
-    return this.projects.delete(id);
+    const result = await db.delete(projects).where(eq(projects.id, id));
+    return (result.rowCount ?? 0) > 0;
   }
 
   // Script Templates
   async getScriptTemplates(): Promise<ScriptTemplate[]> {
-    return Array.from(this.scriptTemplates.values());
+    return await db.select().from(scriptTemplates);
   }
 
   async getScriptTemplatesByCategory(category: string): Promise<ScriptTemplate[]> {
-    return Array.from(this.scriptTemplates.values()).filter(t => t.category === category);
+    return await db.select().from(scriptTemplates).where(eq(scriptTemplates.category, category));
   }
 
   async createScriptTemplate(insertTemplate: InsertScriptTemplate): Promise<ScriptTemplate> {
-    const id = this.currentId++;
-    const template: ScriptTemplate = { ...insertTemplate, id };
-    this.scriptTemplates.set(id, template);
+    const [template] = await db.insert(scriptTemplates).values(insertTemplate).returning();
     return template;
   }
 
   // Deck Cards
   async getDeckCards(deckId: number): Promise<DeckCard[]> {
-    return Array.from(this.deckCards.values()).filter(card => card.deckId === deckId);
+    return await db.select().from(deckCards).where(eq(deckCards.deckId, deckId));
   }
 
   async createDeckCard(insertCard: InsertDeckCard): Promise<DeckCard> {
-    const id = this.currentId++;
-    const card: DeckCard = { ...insertCard, id };
-    this.deckCards.set(id, card);
+    const [card] = await db.insert(deckCards).values(insertCard).returning();
     return card;
   }
 
   async deleteDeckCard(id: number): Promise<boolean> {
-    return this.deckCards.delete(id);
+    const result = await db.delete(deckCards).where(eq(deckCards.id, id));
+    return (result.rowCount ?? 0) > 0;
   }
 
   // Miniatures
   async getMiniatures(): Promise<Miniature[]> {
-    return Array.from(this.miniatures.values());
+    return await db.select().from(miniatures);
   }
 
   async getMiniature(id: number): Promise<Miniature | undefined> {
-    return this.miniatures.get(id);
+    const [miniature] = await db.select().from(miniatures).where(eq(miniatures.id, id));
+    return miniature;
   }
 
   async createMiniature(insertMiniature: InsertMiniature): Promise<Miniature> {
-    const id = this.currentId++;
-    const miniature: Miniature = { ...insertMiniature, id };
-    this.miniatures.set(id, miniature);
+    const [miniature] = await db.insert(miniatures).values(insertMiniature).returning();
     return miniature;
   }
 
   async updateMiniature(id: number, updates: Partial<InsertMiniature>): Promise<Miniature | undefined> {
-    const miniature = this.miniatures.get(id);
-    if (!miniature) return undefined;
-
-    const updatedMiniature: Miniature = { ...miniature, ...updates };
-    this.miniatures.set(id, updatedMiniature);
-    return updatedMiniature;
+    const [miniature] = await db
+      .update(miniatures)
+      .set(updates)
+      .where(eq(miniatures.id, id))
+      .returning();
+    return miniature;
   }
 
   async deleteMiniature(id: number): Promise<boolean> {
-    return this.miniatures.delete(id);
+    const result = await db.delete(miniatures).where(eq(miniatures.id, id));
+    return (result.rowCount ?? 0) > 0;
   }
 
   // Game Sessions
   async getGameSessions(): Promise<GameSession[]> {
-    return Array.from(this.gameSessions.values());
+    return await db.select().from(gameSessions);
   }
 
   async getGameSession(id: number): Promise<GameSession | undefined> {
-    return this.gameSessions.get(id);
+    const [session] = await db.select().from(gameSessions).where(eq(gameSessions.id, id));
+    return session;
   }
 
   async createGameSession(insertSession: InsertGameSession): Promise<GameSession> {
-    const id = this.currentId++;
-    const session: GameSession = {
-      ...insertSession,
-      id,
-      lastUpdate: new Date(),
-    };
-    this.gameSessions.set(id, session);
+    const [session] = await db.insert(gameSessions).values(insertSession).returning();
     return session;
   }
 
   async updateGameSession(id: number, updates: Partial<InsertGameSession>): Promise<GameSession | undefined> {
-    const session = this.gameSessions.get(id);
-    if (!session) return undefined;
-
-    const updatedSession: GameSession = {
-      ...session,
-      ...updates,
-      lastUpdate: new Date(),
-    };
-    this.gameSessions.set(id, updatedSession);
-    return updatedSession;
+    const [session] = await db
+      .update(gameSessions)
+      .set({ ...updates, lastUpdate: new Date() })
+      .where(eq(gameSessions.id, id))
+      .returning();
+    return session;
   }
 
   async deleteGameSession(id: number): Promise<boolean> {
-    return this.gameSessions.delete(id);
+    const result = await db.delete(gameSessions).where(eq(gameSessions.id, id));
+    return (result.rowCount ?? 0) > 0;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

@@ -6,14 +6,24 @@ import MiniatureManager from "@/components/miniature-manager";
 import RulesGenerator from "@/components/rules-generator";
 import AsyncTools from "@/components/async-tools";
 import GameWizard from "@/components/game-wizard";
+import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Box, Code, Layers, Crown, BookOpen, Clock, ExternalLink, Play, Rocket, Wand2 } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger,
+  DropdownMenuSeparator 
+} from "@/components/ui/dropdown-menu";
+import { Box, Code, Layers, Crown, BookOpen, Clock, ExternalLink, Play, Rocket, Wand2, LogOut, User, Gamepad2 } from "lucide-react";
 
 type ActiveTool = 'game-wizard' | 'script-generator' | 'deck-builder' | 'miniature-manager' | 'rules-generator' | 'async-tools';
 
 export default function Home() {
   const [activeTool, setActiveTool] = useState<ActiveTool>('game-wizard');
+  const { user } = useAuth();
 
   const tools = [
     {
@@ -121,8 +131,50 @@ export default function Home() {
     }
   };
 
+  const handleLogout = () => {
+    window.location.href = "/api/logout";
+  };
+
   return (
     <div className="min-h-screen bg-navy-dark text-text-primary">
+      {/* User Header */}
+      <header className="border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+        <div className="container mx-auto px-4 py-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <Gamepad2 className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+              <span className="text-xl font-bold text-gray-900 dark:text-white">TTS Creator Studio</span>
+            </div>
+            
+            {user && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage src={user.profileImageUrl || ''} alt={user.firstName || 'User'} />
+                      <AvatarFallback>
+                        {user.firstName ? user.firstName[0] : user.email?.[0] || 'U'}
+                      </AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56" align="end" forceMount>
+                  <DropdownMenuItem className="flex-col items-start">
+                    <div className="text-sm font-medium">{user.firstName} {user.lastName}</div>
+                    <div className="text-xs text-muted-foreground">{user.email}</div>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleLogout}>
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Log out</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
+        </div>
+      </header>
+      
       <Navigation />
       
       {/* Hero Section */}
