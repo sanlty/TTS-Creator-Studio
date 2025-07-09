@@ -920,19 +920,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/export-tts-plugin', async (req, res) => {
     try {
       const {
-        concept,
-        generatedContent,
-        editableRules,
-        editableStory,
-        generatedScript,
-        cardArtwork,
-        miniatureArtwork,
-        mapArtwork,
-        selectedCards,
-        selectedMiniatures,
-        selectedMaps,
-        miniature3DModels,
-        map3DModels
+        concept = {},
+        generatedContent = {},
+        editableRules = "",
+        editableStory = "",
+        generatedScript = "",
+        cardArtwork = {},
+        miniatureArtwork = {},
+        mapArtwork = {},
+        selectedCards = [],
+        selectedMiniatures = [],
+        selectedMaps = [],
+        miniature3DModels = {},
+        map3DModels = {}
       } = req.body;
 
       console.log("Exporting TTS Plugin for:", concept.genre, concept.theme);
@@ -994,22 +994,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
             GUID: "abc123",
             Name: "BlockSquare",
             Transform: {
-              posX: 0,
-              posY: 1,
-              posZ: 0,
-              rotX: 0,
-              rotY: 0,
-              rotZ: 0,
-              scaleX: 1,
-              scaleY: 1,
-              scaleZ: 1
+              posX: 0.0,
+              posY: 1.0,
+              posZ: 0.0,
+              rotX: 0.0,
+              rotY: 0.0,
+              rotZ: 0.0,
+              scaleX: 1.0,
+              scaleY: 1.0,
+              scaleZ: 1.0
             },
             Nickname: "Test Block",
             Description: "",
             ColorDiffuse: {
-              r: 1,
-              g: 0,
-              b: 0
+              r: 1.0,
+              g: 0.0,
+              b: 0.0
             },
             Locked: false,
             Grid: true,
@@ -1020,6 +1020,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             GridProjection: false,
             HideWhenFaceDown: false,
             Hands: false,
+            MaterialIndex: -1,
+            MeshIndex: -1,
             LuaScript: "",
             LuaScriptState: "",
             XmlUI: ""
