@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -93,6 +94,7 @@ interface GameWizardProps {
     editableStory: string;
     generatedScript?: string;
     editableScript?: string;
+    editableCardDescriptions?: Record<string, string>;
     projectId?: number;
   };
 }
@@ -154,9 +156,21 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   
   // Card finalization state
   const [finalizedCards, setFinalizedCards] = useState<Record<string, boolean>>({});
+  const [editableCardDescriptions, setEditableCardDescriptions] = useState<Record<string, string>>(initialData?.editableCardDescriptions || {});
   
   // Project tracking state
   const [currentProjectId, setCurrentProjectId] = useState<number | null>(initialData?.projectId || null);
+
+  // Initialize editable descriptions when content is generated
+  useEffect(() => {
+    if (generatedContent?.cardIdeas) {
+      const descriptions: Record<string, string> = {};
+      generatedContent.cardIdeas.forEach(card => {
+        descriptions[card.name] = card.description;
+      });
+      setEditableCardDescriptions(descriptions);
+    }
+  }, [generatedContent]);
   
   // Save As dialog state
   const [showSaveAsDialog, setShowSaveAsDialog] = useState(false);
@@ -444,6 +458,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           generatedScript,
           editableScript,
           cardFrames,
+          editableCardDescriptions, // Include edited card descriptions
           wizardProgress: {
             conceptComplete: !!generatedContent,
             contentReviewed: currentStep >= 1,
@@ -651,7 +666,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         selectedMiniatures,
         selectedMaps,
         miniature3DModels,
-        map3DModels
+        map3DModels,
+        editableCardDescriptions
       });
       const data = await response.json();
       return data;
@@ -1860,7 +1876,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                               
                                               {/* Description overlay - bottom */}
                                               <div className="absolute bottom-1 left-1 right-1 bg-black bg-opacity-75 text-white text-center py-1 px-2 rounded text-xs leading-tight">
-                                                {cardIdea.description}
+                                                {editableCardDescriptions[deckCard.name] || cardIdea.description}
                                               </div>
                                               
                                               {/* Card type badge - top right */}
@@ -1883,6 +1899,22 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                       </div>
                                     )}
                                     
+                                    {/* Editable description */}
+                                    {cardArtwork[deckCard.name] && cardFrames[deckCard.name] && !finalizedCards[deckCard.name] && (
+                                      <div className="space-y-2">
+                                        <Label className="text-sm">Card Description:</Label>
+                                        <Textarea
+                                          value={editableCardDescriptions[deckCard.name] || cardIdea.description}
+                                          onChange={(e) => setEditableCardDescriptions(prev => ({
+                                            ...prev,
+                                            [deckCard.name]: e.target.value
+                                          }))}
+                                          placeholder="Edit card description..."
+                                          className="text-sm h-20 resize-none"
+                                        />
+                                      </div>
+                                    )}
+                                    
                                     {/* Finalize button */}
                                     {cardArtwork[deckCard.name] && cardFrames[deckCard.name] && (
                                       <Button
@@ -1890,7 +1922,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                           cardName: deckCard.name,
                                           cardArtwork: cardArtwork[deckCard.name],
                                           cardFrame: cardFrames[deckCard.name],
-                                          cardDescription: cardIdea.description,
+                                          cardDescription: editableCardDescriptions[deckCard.name] || cardIdea.description,
                                           cardType: cardIdea.type
                                         })}
                                         disabled={finalizeCardMutation.isPending || finalizedCards[deckCard.name]}
