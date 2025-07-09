@@ -493,60 +493,21 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     },
   });
 
-  // Steam Workshop Upload mutation
+  // Steam Workshop Guide mutation - shows instructions instead of uploading
   const uploadToWorkshopMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("POST", "/api/upload-to-steam-workshop", {
-        concept,
-        generatedContent,
-        editableRules: editableRules || generatedContent?.rules || "",
-        editableStory,
-        generatedScript: editableScript || generatedScript,
-        cardArtwork,
-        miniatureArtwork,
-        mapArtwork,
-        selectedCards,
-        selectedMiniatures,
-        selectedMaps,
-        visibility: 2 // Private by default
-      });
-      const data = await response.json();
-      return data;
+      // Just trigger the guide instead of actual upload
+      return { success: false, showGuide: true };
     },
-    onSuccess: (data) => {
-      if (data.success && data.workshopUrl) {
-        toast({
-          title: "Uploaded to Steam Workshop!",
-          description: "Your game is now available on Steam Workshop. Click to view.",
-        });
-        
-        // Open Steam Workshop page in new tab
-        window.open(data.workshopUrl, '_blank');
-        
-        console.log("Steam Workshop upload successful:", {
-          publishedFileId: data.publishedFileId,
-          workshopUrl: data.workshopUrl
-        });
-      }
-    },
-    onError: (error: any) => {
-      console.error("Steam Workshop upload error:", error);
-      
-      let errorMessage = "Failed to upload to Steam Workshop. Please try again.";
-      
-      if (error.message.includes('Steam API key')) {
-        errorMessage = "Steam API key not configured. Please contact support.";
-      } else if (error.message.includes('413') || error.message.includes('too large')) {
-        errorMessage = "Game data is too large for Steam Workshop. Try reducing image sizes or content.";
-      } else if (error.message.includes('network') || error.message.includes('timeout')) {
-        errorMessage = "Network connection issue. Please check your internet and try again.";
-      }
-      
+    onSuccess: () => {
       toast({
-        title: "Workshop Upload Failed",
-        description: errorMessage,
-        variant: "destructive",
+        title: "Steam Workshop Upload Guide",
+        description: "Steam Workshop uploads require manual steps. Use 'Export TTS Plugin' first, then follow the Steam Workshop upload process.",
+        variant: "default",
       });
+    },
+    onError: () => {
+      // This shouldn't happen for the guide
     },
   });
 
@@ -2365,17 +2326,17 @@ export default function GameWizard({ initialData }: GameWizardProps) {
               </div>
             </div>
 
-            {/* Steam Workshop Info */}
-            <div className="bg-blue-900/30 rounded-lg p-4 border border-blue-600/50">
-              <h4 className="font-medium text-blue-300 mb-2">🎮 Steam Workshop Integration</h4>
+            {/* Manual Upload Instructions */}
+            <div className="bg-amber-900/30 rounded-lg p-4 border border-amber-600/50">
+              <h4 className="font-medium text-amber-300 mb-2">📤 Steam Workshop Sharing</h4>
               <p className="text-sm text-gray-300 mb-2">
-                Upload your complete game directly to Steam Workshop for easy sharing with the TTS community.
+                Export your game files and manually upload to Steam Workshop for sharing with the TTS community.
               </p>
-              <div className="text-xs text-blue-200">
-                • Uploads as private mod by default<br/>
-                • Includes scripts, rules, and asset URLs<br/>
-                • Automatically generates proper TTS mod structure<br/>
-                • Note: Large games may need content optimization
+              <div className="text-xs text-amber-200">
+                • Use "Export TTS Plugin" to download game files<br/>
+                • Upload manually through Steam Workshop<br/>
+                • Direct web uploads not supported by Steam<br/>
+                • Includes all scripts, rules, and asset URLs
               </div>
             </div>
 
@@ -2411,7 +2372,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                 ) : (
                   <Upload className="mr-2 h-4 w-4" />
                 )}
-                Upload to Steam Workshop
+                Workshop Upload Guide
               </Button>
               <Button 
                 onClick={() => {
