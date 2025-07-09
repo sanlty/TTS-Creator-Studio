@@ -112,3 +112,9 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Added automatic project saving after crop/resize operations
   - Implemented Sharp library for actual image processing instead of mock operations
   - Compressed images to reduce storage size while maintaining quality
+- **January 2025**: Integrated Imgur API for Tabletop Simulator compatibility
+  - Added automatic Imgur uploads for all generated and edited images
+  - Implemented fallback to base64 when Imgur client ID is not configured
+  - All AI-generated artwork now uploads to Imgur for direct TTS compatibility
+  - Crop and resize operations automatically upload results to Imgur
+  - User file uploads processed through Imgur integration

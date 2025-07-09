@@ -6,6 +6,7 @@ import multer from "multer";
 import { generateGameContent, generateCardArtwork, generateMiniatureArtwork, generateMapArtwork, refineGameRules, regenerateStory, type GameConcept } from "./openai";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import axios from "axios";
+import { uploadToImgur, uploadGeneratedImageToImgur } from "./imgur";
 import sharp from "sharp";
 
 // Configure multer for file uploads
@@ -184,15 +185,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Game Wizard image upload endpoint
-  app.post('/api/upload-image', upload.single('image'), (req, res) => {
+  app.post('/api/upload-image', upload.single('image'), async (req, res) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: 'No image file provided' });
       }
 
-      // Return the URL for the uploaded image
-      const imageUrl = `/uploads/${req.file.filename}`;
-      res.json({ url: imageUrl });
+      // Upload to Imgur for TTS compatibility
+      const uploadResult = await uploadToImgur(req.file.buffer);
+      res.json({ url: uploadResult.url });
     } catch (error) {
       console.error('Image upload error:', error);
       res.status(500).json({ message: 'Failed to upload image' });
@@ -214,11 +215,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .jpeg({ quality: 80 }) // Use JPEG with compression to reduce size
         .toBuffer();
       
-      // Convert to base64 data URL for immediate use
-      const base64Image = croppedBuffer.toString('base64');
-      const dataUrl = `data:image/jpeg;base64,${base64Image}`;
+      // Upload to Imgur (with fallback to base64)
+      const uploadResult = await uploadToImgur(croppedBuffer);
       
-      res.json({ url: dataUrl });
+      res.json({ url: uploadResult.url });
     } catch (error) {
       console.error('Image crop error:', error);
       res.status(500).json({ message: 'Failed to crop image' });
@@ -240,11 +240,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .jpeg({ quality: 80 }) // Use JPEG with compression to reduce size
         .toBuffer();
       
-      // Convert to base64 data URL for immediate use
-      const base64Image = resizedBuffer.toString('base64');
-      const dataUrl = `data:image/jpeg;base64,${base64Image}`;
+      // Upload to Imgur (with fallback to base64)
+      const uploadResult = await uploadToImgur(resizedBuffer);
       
-      res.json({ url: dataUrl });
+      res.json({ url: uploadResult.url });
     } catch (error) {
       console.error('Image resize error:', error);
       res.status(500).json({ message: 'Failed to resize image' });
@@ -392,8 +391,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { cardName, cardDescription, theme } = req.body;
       console.log("Card artwork request:", { cardName, cardDescription, theme });
       const artwork = await generateCardArtwork(cardName, cardDescription, theme);
-      console.log("Card artwork response:", artwork);
-      res.json(artwork);
+      
+      // Upload generated image to Imgur for TTS compatibility
+      const imgurUrl = await uploadGeneratedImageToImgur(artwork.url);
+      console.log("Card artwork uploaded to Imgur:", imgurUrl);
+      
+      res.json({ ...artwork, url: imgurUrl });
     } catch (error) {
       console.error("Card artwork generation error:", error);
       res.status(500).json({ message: "Failed to generate card artwork" });
@@ -405,8 +408,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { miniatureName, miniatureDescription, theme } = req.body;
       console.log("Miniature artwork request:", { miniatureName, miniatureDescription, theme });
       const artwork = await generateMiniatureArtwork(miniatureName, miniatureDescription, theme);
-      console.log("Miniature artwork response:", artwork);
-      res.json(artwork);
+      
+      // Upload generated image to Imgur for TTS compatibility
+      const imgurUrl = await uploadGeneratedImageToImgur(artwork.url);
+      console.log("Miniature artwork uploaded to Imgur:", imgurUrl);
+      
+      res.json({ ...artwork, url: imgurUrl });
     } catch (error) {
       console.error("Miniature artwork generation error:", error);
       res.status(500).json({ message: "Failed to generate miniature artwork" });
@@ -418,8 +425,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { mapName, mapDescription, theme } = req.body;
       console.log("Map artwork request:", { mapName, mapDescription, theme });
       const artwork = await generateMapArtwork(mapName, mapDescription, theme);
-      console.log("Map artwork response:", artwork);
-      res.json(artwork);
+      
+      // Upload generated image to Imgur for TTS compatibility
+      const imgurUrl = await uploadGeneratedImageToImgur(artwork.url);
+      console.log("Map artwork uploaded to Imgur:", imgurUrl);
+      
+      res.json({ ...artwork, url: imgurUrl });
     } catch (error) {
       console.error("Map artwork generation error:", error);
       res.status(500).json({ message: "Failed to generate map artwork" });

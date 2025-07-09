@@ -1010,7 +1010,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                 Generate AI Artwork
               </CardTitle>
               <p className="text-text-secondary">
-                Create custom artwork for your selected cards, miniatures, and maps
+                Create custom artwork for your selected cards, miniatures, and maps. Images are automatically optimized for Tabletop Simulator compatibility.
               </p>
             </CardHeader>
             <CardContent>
