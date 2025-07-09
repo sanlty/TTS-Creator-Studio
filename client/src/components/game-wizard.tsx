@@ -34,7 +34,8 @@ import {
   Crop,
   RotateCw,
   ArrowRightLeft,
-  Code
+  Code,
+  AlertTriangle
 } from "lucide-react";
 
 interface GameConcept {
@@ -3137,6 +3138,68 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                   <RefreshCw className="mr-2 h-4 w-4" />
                   Check for Completed Models
                 </Button>
+                
+                {/* Recovery Button - only show if we have models but they're missing */}
+                {(Object.keys(miniature3DModels).length > 0 || Object.keys(map3DModels).length > 0) && 
+                 (Object.keys(miniature3DModels).length + Object.keys(map3DModels).length) < (selectedMiniatures.length + selectedMaps.length) && (
+                  <Button
+                    onClick={async () => {
+                      if (!currentProjectId) return;
+                      
+                      const missingMiniatures = selectedMiniatures.filter(name => !miniature3DModels[name]);
+                      const missingMaps = selectedMaps.filter(name => !map3DModels[name]);
+                      
+                      toast({
+                        title: "Checking for Missing Models",
+                        description: `Looking for ${missingMiniatures.length} miniature(s) and ${missingMaps.length} map(s)...`,
+                      });
+                      
+                      // Try to regenerate missing models
+                      try {
+                        const response = await fetch('/api/ai/generate-3d-models', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            projectId: currentProjectId,
+                            selectedMiniatures: missingMiniatures,
+                            selectedMaps: missingMaps,
+                            miniatureArtwork: Object.fromEntries(
+                              missingMiniatures.map(name => [name, miniatureArtwork[name]])
+                            ),
+                            mapArtwork: Object.fromEntries(
+                              missingMaps.map(name => [name, mapArtwork[name]])
+                            )
+                          })
+                        });
+                        
+                        if (response.ok) {
+                          setGenerating3DModels(true);
+                          setModelGenerationProgress(0);
+                          setModelGenerationStartTime(Date.now());
+                          
+                          toast({
+                            title: "Recovery Started",
+                            description: "Regenerating missing 3D models. This may take 5-15 minutes.",
+                          });
+                        } else {
+                          throw new Error('Failed to start recovery');
+                        }
+                      } catch (error) {
+                        console.error('Recovery error:', error);
+                        toast({
+                          title: "Recovery Failed",
+                          description: "Unable to recover missing models. Please try generating again.",
+                          variant: "destructive",
+                        });
+                      }
+                    }}
+                    variant="outline"
+                    className="w-full text-sm bg-amber-900/20 border-amber-500/20 hover:bg-amber-900/30"
+                  >
+                    <AlertTriangle className="mr-2 h-4 w-4" />
+                    Recover Missing Models ({(selectedMiniatures.length + selectedMaps.length) - (Object.keys(miniature3DModels).length + Object.keys(map3DModels).length)} missing)
+                  </Button>
+                )}
               </div>
                 
                 {(generating3DModels || generate3DModelsMutation.isPending) && (

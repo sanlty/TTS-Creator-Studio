@@ -619,13 +619,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Check if 3D models exist in project data
       const projectData = project.data as any;
-      const has3DModels = (projectData.miniature3DModels && Object.keys(projectData.miniature3DModels).length > 0) ||
-                         (projectData.map3DModels && Object.keys(projectData.map3DModels).length > 0);
+      const miniature3DModels = projectData.miniature3DModels || {};
+      const map3DModels = projectData.map3DModels || {};
+      
+      console.log(`Project ${projectId} 3D model status check:`);
+      console.log('- Miniature 3D models:', Object.keys(miniature3DModels));
+      console.log('- Map 3D models:', Object.keys(map3DModels));
+      console.log('- Selected miniatures in project:', projectData.selectedMiniatures || []);
+      console.log('- Selected maps in project:', projectData.selectedMaps || []);
+      
+      const has3DModels = (Object.keys(miniature3DModels).length > 0) || (Object.keys(map3DModels).length > 0);
       
       res.json({
         completed: has3DModels,
-        miniature3DModels: projectData.miniature3DModels || {},
-        map3DModels: projectData.map3DModels || {}
+        miniature3DModels,
+        map3DModels,
+        debug: {
+          selectedMiniatures: projectData.selectedMiniatures || [],
+          selectedMaps: projectData.selectedMaps || [],
+          miniatureModelsCount: Object.keys(miniature3DModels).length,
+          mapModelsCount: Object.keys(map3DModels).length
+        }
       });
     } catch (error) {
       console.error("3D generation status check error:", error);
