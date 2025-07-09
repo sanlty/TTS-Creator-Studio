@@ -2347,37 +2347,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
 
                 <TabsContent value="cards" className="mt-6">
                   <div className="space-y-6">
-                    {/* Frame Controls Info */}
-                    <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
-                      <h3 className="font-semibold text-purple-700 mb-3">Card Frame Options</h3>
-                      <p className="text-sm text-purple-600 mb-3">
-                        Create customizable border frames with text overlays. Each card can have its own frame color - use the color picker next to each "Generate Frame" button.
-                      </p>
-                      {Object.values(cardFrames).length > 0 && (
-                        <div className="space-y-3">
-                          <div className="flex gap-2">
-                            <Label className="text-sm">Copy Frame to All Cards:</Label>
-                            <select
-                              value={masterFrameUrl}
-                              onChange={(e) => setMasterFrameUrl(e.target.value)}
-                              className="text-sm border rounded px-2 py-1"
-                            >
-                              <option value="">Select a frame...</option>
-                              {Object.entries(cardFrames).map(([cardName, frameUrl]) => (
-                                <option key={cardName} value={frameUrl}>{cardName} Frame</option>
-                              ))}
-                            </select>
-                            <Button
-                              onClick={applyMasterFrameToAll}
-                              disabled={!masterFrameUrl}
-                              className="btn-primary"
-                            >
-                              Apply to All Cards
-                            </Button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
+
                     
                     {generatedContent.componentList?.decks?.map((deck, deckIndex) => (
                       <div key={deckIndex} className="space-y-4">
