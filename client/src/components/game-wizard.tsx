@@ -3139,65 +3139,45 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                   Check for Completed Models
                 </Button>
                 
-                {/* Recovery Button - only show if we have models but they're missing */}
-                {(Object.keys(miniature3DModels).length > 0 || Object.keys(map3DModels).length > 0) && 
-                 (Object.keys(miniature3DModels).length + Object.keys(map3DModels).length) < (selectedMiniatures.length + selectedMaps.length) && (
+                {/* Clear All 3D Models Button */}
+                {(Object.keys(miniature3DModels).length > 0 || Object.keys(map3DModels).length > 0) && (
                   <Button
                     onClick={async () => {
                       if (!currentProjectId) return;
                       
-                      const missingMiniatures = selectedMiniatures.filter(name => !miniature3DModels[name]);
-                      const missingMaps = selectedMaps.filter(name => !map3DModels[name]);
-                      
-                      toast({
-                        title: "Checking for Missing Models",
-                        description: `Looking for ${missingMiniatures.length} miniature(s) and ${missingMaps.length} map(s)...`,
-                      });
-                      
-                      // Try to regenerate missing models
                       try {
-                        const response = await fetch('/api/ai/generate-3d-models', {
+                        const response = await fetch(`/api/ai/clear-3d-models/${currentProjectId}`, {
                           method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({
-                            projectId: currentProjectId,
-                            selectedMiniatures: missingMiniatures,
-                            selectedMaps: missingMaps,
-                            miniatureArtwork: Object.fromEntries(
-                              missingMiniatures.map(name => [name, miniatureArtwork[name]])
-                            ),
-                            mapArtwork: Object.fromEntries(
-                              missingMaps.map(name => [name, mapArtwork[name]])
-                            )
-                          })
+                          headers: { 'Content-Type': 'application/json' }
                         });
                         
                         if (response.ok) {
-                          setGenerating3DModels(true);
+                          setMiniature3DModels({});
+                          setMap3DModels({});
+                          setGenerating3DModels(false);
                           setModelGenerationProgress(0);
-                          setModelGenerationStartTime(Date.now());
                           
                           toast({
-                            title: "Recovery Started",
-                            description: "Regenerating missing 3D models. This may take 5-15 minutes.",
+                            title: "Models Cleared",
+                            description: "All 3D models have been removed from the project.",
                           });
                         } else {
-                          throw new Error('Failed to start recovery');
+                          throw new Error('Failed to clear models');
                         }
                       } catch (error) {
-                        console.error('Recovery error:', error);
+                        console.error('Clear error:', error);
                         toast({
-                          title: "Recovery Failed",
-                          description: "Unable to recover missing models. Please try generating again.",
+                          title: "Clear Failed",
+                          description: "Unable to clear 3D models. Please try again.",
                           variant: "destructive",
                         });
                       }
                     }}
                     variant="outline"
-                    className="w-full text-sm bg-amber-900/20 border-amber-500/20 hover:bg-amber-900/30"
+                    className="w-full text-sm bg-red-900/20 border-red-500/20 hover:bg-red-900/30 text-red-300"
                   >
-                    <AlertTriangle className="mr-2 h-4 w-4" />
-                    Recover Missing Models ({(selectedMiniatures.length + selectedMaps.length) - (Object.keys(miniature3DModels).length + Object.keys(map3DModels).length)} missing)
+                    <X className="mr-2 h-4 w-4" />
+                    Clear All 3D Models
                   </Button>
                 )}
               </div>

@@ -218,3 +218,11 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Enhanced progress tracking to continuously protect against backwards progress using Math.max()
   - Added robust restoration system that maintains correct progress percentage during scrolling and navigation
   - Progress bar and time display now work reliably across all user interactions and component re-renders
+- **January 2025**: Resolved 3D model display issues with intelligent name mapping and duplicate prevention
+  - Fixed critical issue where only 2 out of 7 generated 3D models were displaying due to name mismatches
+  - Implemented fuzzy name matching to automatically map stored models to selected miniature names
+  - Added duplicate detection system to prevent regenerating existing models during recovery attempts
+  - Enhanced GLB file validation with proper magic number checking and binary format verification
+  - Improved 3D model viewer with blob URL handling for better cross-origin file loading
+  - Added comprehensive debugging and recovery tools for troubleshooting model visibility issues
+  - System now correctly displays all generated models with proper name associations

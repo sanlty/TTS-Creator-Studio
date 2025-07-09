@@ -148,40 +148,62 @@ export async function generateMultiple3DModelsWithSaving(request: Generate3DMode
   const miniature3DModels = projectData.miniature3DModels || {};
   const map3DModels = projectData.map3DModels || {};
   
-  // Generate miniatures one by one, saving each completion
+  // Generate miniatures one by one, saving each completion with exact names
   for (const miniatureId of request.selectedMiniatures) {
     const imageUrl = request.miniatureArtwork[miniatureId];
     if (imageUrl && !miniature3DModels[miniatureId]) {
       try {
         console.log(`Starting 3D generation for miniature: ${miniatureId}`);
         const objUrl = await generateImageTo3D(imageUrl, 'miniature');
+        // Use the exact miniatureId as the key to ensure name consistency
         miniature3DModels[miniatureId] = objUrl;
         
-        // Save progress immediately
+        // Get fresh project data to avoid overwriting other concurrent updates
+        const currentProject = await storage.getProject(projectId);
+        const currentData = currentProject?.data as any || {};
+        
+        // Save progress immediately with exact name
         await storage.updateProject(projectId, {
-          data: { ...projectData, miniature3DModels }
+          data: { 
+            ...currentData, 
+            miniature3DModels: { 
+              ...(currentData.miniature3DModels || {}), 
+              [miniatureId]: objUrl 
+            }
+          }
         });
-        console.log(`Saved 3D model for miniature: ${miniatureId}`);
+        console.log(`Saved 3D model for miniature: ${miniatureId} -> ${objUrl}`);
       } catch (error: any) {
         console.error(`Failed to generate 3D model for miniature ${miniatureId}:`, error);
       }
     }
   }
   
-  // Generate maps one by one, saving each completion
+  // Generate maps one by one, saving each completion with exact names
   for (const mapId of request.selectedMaps) {
     const imageUrl = request.mapArtwork[mapId];
     if (imageUrl && !map3DModels[mapId]) {
       try {
         console.log(`Starting 3D generation for map: ${mapId}`);
         const objUrl = await generateImageTo3D(imageUrl, 'map');
+        // Use the exact mapId as the key to ensure name consistency
         map3DModels[mapId] = objUrl;
         
-        // Save progress immediately
+        // Get fresh project data to avoid overwriting other concurrent updates
+        const currentProject = await storage.getProject(projectId);
+        const currentData = currentProject?.data as any || {};
+        
+        // Save progress immediately with exact name
         await storage.updateProject(projectId, {
-          data: { ...projectData, miniature3DModels, map3DModels }
+          data: { 
+            ...currentData, 
+            map3DModels: { 
+              ...(currentData.map3DModels || {}), 
+              [mapId]: objUrl 
+            }
+          }
         });
-        console.log(`Saved 3D model for map: ${mapId}`);
+        console.log(`Saved 3D model for map: ${mapId} -> ${objUrl}`);
       } catch (error: any) {
         console.error(`Failed to generate 3D model for map ${mapId}:`, error);
       }

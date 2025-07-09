@@ -677,54 +677,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('- Selected miniatures in project:', projectData.selectedMiniatures || []);
       console.log('- Selected maps in project:', projectData.selectedMaps || []);
       
-      // Check for name mismatches and try to fix them
+      // Don't do automatic name mapping - just return the exact stored models
+      // Users should regenerate missing models properly instead of mapping incorrect ones
       const selectedMiniatures = projectData.selectedMiniatures || [];
       const selectedMaps = projectData.selectedMaps || [];
       
-      // Create a mapping for similar names (fuzzy matching)
-      const fixedMiniatureModels = { ...miniature3DModels };
-      const fixedMapModels = { ...map3DModels };
+      console.log('Not applying name mapping - returning only exact matches');
+      console.log('Missing miniatures:', selectedMiniatures.filter((name: string) => !miniature3DModels[name]));
+      console.log('Missing maps:', selectedMaps.filter((name: string) => !map3DModels[name]));
       
-      // Try to match existing models with selected items
-      for (const selectedName of selectedMiniatures) {
-        if (!fixedMiniatureModels[selectedName]) {
-          // Look for similar names in existing models
-          const matchingModel = Object.keys(miniature3DModels).find(modelName => 
-            modelName.toLowerCase().includes(selectedName.toLowerCase().split(' ')[0]) ||
-            selectedName.toLowerCase().includes(modelName.toLowerCase().split(' ')[0])
-          );
-          
-          if (matchingModel && miniature3DModels[matchingModel]) {
-            fixedMiniatureModels[selectedName] = miniature3DModels[matchingModel];
-            console.log(`Mapped model "${matchingModel}" to "${selectedName}"`);
-          }
-        }
-      }
-      
-      for (const selectedName of selectedMaps) {
-        if (!fixedMapModels[selectedName]) {
-          const matchingModel = Object.keys(map3DModels).find(modelName => 
-            modelName.toLowerCase().includes(selectedName.toLowerCase().split(' ')[0]) ||
-            selectedName.toLowerCase().includes(modelName.toLowerCase().split(' ')[0])
-          );
-          
-          if (matchingModel && map3DModels[matchingModel]) {
-            fixedMapModels[selectedName] = map3DModels[matchingModel];
-            console.log(`Mapped model "${matchingModel}" to "${selectedName}"`);
-          }
-        }
-      }
-      
-      // Update project if we found matches
-      if (Object.keys(fixedMiniatureModels).length > Object.keys(miniature3DModels).length ||
-          Object.keys(fixedMapModels).length > Object.keys(map3DModels).length) {
-        
-        await storage.updateProject(projectId, {
-          data: { ...projectData, miniature3DModels: fixedMiniatureModels, map3DModels: fixedMapModels }
-        });
-        
-        console.log('Updated project with fixed model mappings');
-      }
+      const fixedMiniatureModels = miniature3DModels;
+      const fixedMapModels = map3DModels;
       
       const has3DModels = (Object.keys(fixedMiniatureModels).length > 0) || (Object.keys(fixedMapModels).length > 0);
       
@@ -778,6 +741,108 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error adding completed 3D models:", error);
       res.status(500).json({ error: "Failed to add completed 3D models" });
+    }
+  });
+
+  // Clear all 3D models from a project
+  app.post("/api/ai/clear-3d-models/:projectId", isAuthenticated, async (req: any, res) => {
+    try {
+      const projectId = parseInt(req.params.projectId);
+      const userId = req.user.claims.sub;
+      const project = await storage.getProject(projectId);
+      
+      if (!project || project.userId !== userId) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+      
+      const projectData = project.data as any;
+      
+      // Clear all 3D models
+      const updatedData = {
+        ...projectData,
+        miniature3DModels: {},
+        map3DModels: {}
+      };
+      
+      await storage.updateProject(projectId, { data: updatedData });
+      
+      console.log(`Cleared all 3D models from project ${projectId}`);
+      
+      res.json({
+        success: true,
+        message: "All 3D models cleared from project"
+      });
+    } catch (error) {
+      console.error("Error clearing 3D models:", error);
+      res.status(500).json({ error: "Failed to clear 3D models" });
+    }
+  });
+
+  // Clean up duplicate model mappings
+  app.post("/api/ai/cleanup-model-mappings/:projectId", isAuthenticated, async (req: any, res) => {
+    try {
+      const projectId = parseInt(req.params.projectId);
+      const userId = req.user.claims.sub;
+      const project = await storage.getProject(projectId);
+      
+      if (!project || project.userId !== userId) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+      
+      const projectData = project.data as any;
+      const currentMiniatureModels = projectData.miniature3DModels || {};
+      const currentMapModels = projectData.map3DModels || {};
+      
+      // Remove duplicate URL mappings - keep only unique models
+      const uniqueModels: { [key: string]: string } = {};
+      const cleanedMiniatureModels: { [key: string]: string } = {};
+      const cleanedMapModels: { [key: string]: string } = {};
+      
+      // Process miniature models
+      for (const [name, url] of Object.entries(currentMiniatureModels)) {
+        if (!uniqueModels[url as string]) {
+          uniqueModels[url as string] = name;
+          cleanedMiniatureModels[name] = url as string;
+        } else {
+          console.log(`Removed duplicate mapping: ${name} -> ${url} (original: ${uniqueModels[url as string]})`);
+        }
+      }
+      
+      // Process map models
+      for (const [name, url] of Object.entries(currentMapModels)) {
+        if (!uniqueModels[url as string]) {
+          uniqueModels[url as string] = name;
+          cleanedMapModels[name] = url as string;
+        } else {
+          console.log(`Removed duplicate mapping: ${name} -> ${url} (original: ${uniqueModels[url as string]})`);
+        }
+      }
+      
+      // Update project with cleaned data
+      const updatedData = {
+        ...projectData,
+        miniature3DModels: cleanedMiniatureModels,
+        map3DModels: cleanedMapModels
+      };
+      
+      await storage.updateProject(projectId, { data: updatedData });
+      
+      console.log(`Cleaned up project ${projectId}:`);
+      console.log(`- Miniature models: ${Object.keys(currentMiniatureModels).length} -> ${Object.keys(cleanedMiniatureModels).length}`);
+      console.log(`- Map models: ${Object.keys(currentMapModels).length} -> ${Object.keys(cleanedMapModels).length}`);
+      
+      res.json({
+        success: true,
+        miniature3DModels: cleanedMiniatureModels,
+        map3DModels: cleanedMapModels,
+        removed: {
+          miniatures: Object.keys(currentMiniatureModels).length - Object.keys(cleanedMiniatureModels).length,
+          maps: Object.keys(currentMapModels).length - Object.keys(cleanedMapModels).length
+        }
+      });
+    } catch (error) {
+      console.error("Error cleaning up model mappings:", error);
+      res.status(500).json({ error: "Failed to clean up model mappings" });
     }
   });
 
