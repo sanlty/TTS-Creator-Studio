@@ -7,6 +7,7 @@ TTS Creator Studio is a comprehensive web application designed for creating and 
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+Image editing interface: Prefers intuitive click-and-drag controls over numerical inputs.
 
 ## System Architecture
 
@@ -38,6 +39,7 @@ Preferred communication style: Simple, everyday language.
 3. **Miniature Manager**: Image editing and metadata management for custom miniatures
 4. **Rules Generator**: Template-based rule creation with export capabilities
 5. **Async Tools**: Turn tracking and game state management for asynchronous gameplay
+6. **Game Wizard**: AI-powered complete game generation with intuitive drag-and-drop image editing
 
 ### Database Schema
 - **projects**: Main project storage with flexible JSON data field
@@ -93,3 +95,14 @@ Preferred communication style: Simple, everyday language.
 - Environment variable support
 
 The application follows a monorepo structure with shared TypeScript types and schemas, enabling type safety across the full stack while maintaining clear separation of concerns between frontend and backend code.
+
+## Recent Changes
+
+- **January 2025**: Fixed project deletion and save progress functionality
+  - Corrected API request format for project deletion
+  - Added project ID tracking to prevent duplicate project creation
+  - Implemented proper project updates instead of creating new entries
+- **January 2025**: Enhanced image editing with drag-and-drop functionality
+  - Replaced numerical crop/resize inputs with intuitive click-and-drag interface
+  - Added visual crop selection overlay with real-time feedback
+  - Improved user experience with crosshair cursor and selection display

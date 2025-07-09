@@ -124,7 +124,13 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   } | null>(null);
   const [cropSettings, setCropSettings] = useState({ x: 0, y: 0, width: 100, height: 100 });
   const [resizeSettings, setResizeSettings] = useState({ width: 512, height: 512 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const [cropBox, setCropBox] = useState({ x: 0, y: 0, width: 100, height: 100 });
+  const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const generateGameMutation = useMutation({
     mutationFn: async (concept: GameConcept) => {
@@ -356,16 +362,65 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     }
   };
 
+  const handleImageLoad = (event: React.SyntheticEvent<HTMLImageElement>) => {
+    const img = event.currentTarget;
+    setImageSize({ width: img.naturalWidth, height: img.naturalHeight });
+    // Initialize crop box to center quarter of image
+    setCropBox({
+      x: img.naturalWidth * 0.25,
+      y: img.naturalHeight * 0.25,
+      width: img.naturalWidth * 0.5,
+      height: img.naturalHeight * 0.5
+    });
+  };
+
+  const handleMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!imageRef.current) return;
+    
+    const rect = imageRef.current.getBoundingClientRect();
+    const scaleX = imageSize.width / rect.width;
+    const scaleY = imageSize.height / rect.height;
+    
+    const x = (event.clientX - rect.left) * scaleX;
+    const y = (event.clientY - rect.top) * scaleY;
+    
+    setIsDragging(true);
+    setDragStart({ x, y });
+    setCropBox({ x, y, width: 0, height: 0 });
+  };
+
+  const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!isDragging || !imageRef.current) return;
+    
+    const rect = imageRef.current.getBoundingClientRect();
+    const scaleX = imageSize.width / rect.width;
+    const scaleY = imageSize.height / rect.height;
+    
+    const currentX = (event.clientX - rect.left) * scaleX;
+    const currentY = (event.clientY - rect.top) * scaleY;
+    
+    setCropBox({
+      x: Math.min(dragStart.x, currentX),
+      y: Math.min(dragStart.y, currentY),
+      width: Math.abs(currentX - dragStart.x),
+      height: Math.abs(currentY - dragStart.y)
+    });
+  };
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
+  };
+
   const handleCropImage = async () => {
-    if (!editingImage) return;
+    if (!editingImage || !cropBox.width || !cropBox.height) return;
     
     try {
       const response = await apiRequest("POST", "/api/crop-image", {
         imageUrl: editingImage.currentUrl,
-        x: cropSettings.x,
-        y: cropSettings.y,
-        width: cropSettings.width,
-        height: cropSettings.height,
+        x: Math.round(cropBox.x),
+        y: Math.round(cropBox.y),
+        width: Math.round(cropBox.width),
+        height: Math.round(cropBox.height)
       });
       
       const data = await response.json();
@@ -987,17 +1042,39 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                     </DialogHeader>
                                     
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                      {/* Image Preview */}
                                       <div className="space-y-4">
-                                        <div className="aspect-[2/3] bg-navy-light rounded border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden">
-                                          <img 
-                                            src={cardArtwork[cardName]} 
-                                            alt={card.name}
-                                            className="w-full h-full object-cover"
-                                          />
+                                        <div className="space-y-2">
+                                          <Label>Click and drag to select crop area</Label>
+                                          <div 
+                                            className="relative aspect-[2/3] bg-navy-light rounded border-2 border-dashed border-gray-300 overflow-hidden cursor-crosshair"
+                                            onMouseDown={handleMouseDown}
+                                            onMouseMove={handleMouseMove}
+                                            onMouseUp={handleMouseUp}
+                                            onMouseLeave={handleMouseUp}
+                                          >
+                                            <img 
+                                              ref={imageRef}
+                                              src={cardArtwork[cardName]} 
+                                              alt={card.name}
+                                              className="w-full h-full object-cover"
+                                              onLoad={handleImageLoad}
+                                              draggable={false}
+                                            />
+                                            {/* Crop selection overlay */}
+                                            {imageRef.current && cropBox.width > 0 && cropBox.height > 0 && (
+                                              <div
+                                                className="absolute border-2 border-blue-500 bg-blue-500 bg-opacity-20 pointer-events-none"
+                                                style={{
+                                                  left: `${(cropBox.x / imageSize.width) * 100}%`,
+                                                  top: `${(cropBox.y / imageSize.height) * 100}%`,
+                                                  width: `${(cropBox.width / imageSize.width) * 100}%`,
+                                                  height: `${(cropBox.height / imageSize.height) * 100}%`
+                                                }}
+                                              />
+                                            )}
+                                          </div>
                                         </div>
                                         
-                                        {/* Upload New Image */}
                                         <div className="space-y-2">
                                           <Label>Upload New Image</Label>
                                           <input
@@ -1018,54 +1095,18 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                         </div>
                                       </div>
                                       
-                                      {/* Editing Controls */}
                                       <div className="space-y-6">
-                                        {/* Crop Controls */}
                                         <div className="space-y-3">
-                                          <Label className="text-lg font-semibold">Crop Settings</Label>
-                                          <div className="grid grid-cols-2 gap-3">
-                                            <div>
-                                              <Label className="text-sm">X Position</Label>
-                                              <Input
-                                                type="number"
-                                                value={cropSettings.x}
-                                                onChange={(e) => setCropSettings(prev => ({ ...prev, x: parseInt(e.target.value) || 0 }))}
-                                                min="0"
-                                                max="100"
-                                              />
-                                            </div>
-                                            <div>
-                                              <Label className="text-sm">Y Position</Label>
-                                              <Input
-                                                type="number"
-                                                value={cropSettings.y}
-                                                onChange={(e) => setCropSettings(prev => ({ ...prev, y: parseInt(e.target.value) || 0 }))}
-                                                min="0"
-                                                max="100"
-                                              />
-                                            </div>
-                                            <div>
-                                              <Label className="text-sm">Width</Label>
-                                              <Input
-                                                type="number"
-                                                value={cropSettings.width}
-                                                onChange={(e) => setCropSettings(prev => ({ ...prev, width: parseInt(e.target.value) || 100 }))}
-                                                min="1"
-                                                max="100"
-                                              />
-                                            </div>
-                                            <div>
-                                              <Label className="text-sm">Height</Label>
-                                              <Input
-                                                type="number"
-                                                value={cropSettings.height}
-                                                onChange={(e) => setCropSettings(prev => ({ ...prev, height: parseInt(e.target.value) || 100 }))}
-                                                min="1"
-                                                max="100"
-                                              />
-                                            </div>
+                                          <Label className="text-lg font-semibold">Crop Selection</Label>
+                                          <div className="text-sm text-gray-600 space-y-1">
+                                            <p>Selected area: {Math.round(cropBox.width)} × {Math.round(cropBox.height)} pixels</p>
+                                            <p>Position: ({Math.round(cropBox.x)}, {Math.round(cropBox.y)})</p>
                                           </div>
-                                          <Button onClick={handleCropImage} className="w-full">
+                                          <Button 
+                                            onClick={handleCropImage} 
+                                            className="w-full"
+                                            disabled={!cropBox.width || !cropBox.height}
+                                          >
                                             <Crop className="h-4 w-4 mr-2" />
                                             Apply Crop
                                           </Button>
@@ -1172,12 +1213,36 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                     
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                       <div className="space-y-4">
-                                        <div className="aspect-square bg-navy-light rounded border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden">
-                                          <img 
-                                            src={miniatureArtwork[miniatureName]} 
-                                            alt={miniature.name}
-                                            className="w-full h-full object-cover"
-                                          />
+                                        <div className="space-y-2">
+                                          <Label>Click and drag to select crop area</Label>
+                                          <div 
+                                            className="relative aspect-square bg-navy-light rounded border-2 border-dashed border-gray-300 overflow-hidden cursor-crosshair"
+                                            onMouseDown={handleMouseDown}
+                                            onMouseMove={handleMouseMove}
+                                            onMouseUp={handleMouseUp}
+                                            onMouseLeave={handleMouseUp}
+                                          >
+                                            <img 
+                                              ref={imageRef}
+                                              src={miniatureArtwork[miniatureName]} 
+                                              alt={miniature.name}
+                                              className="w-full h-full object-cover"
+                                              onLoad={handleImageLoad}
+                                              draggable={false}
+                                            />
+                                            {/* Crop selection overlay */}
+                                            {imageRef.current && cropBox.width > 0 && cropBox.height > 0 && (
+                                              <div
+                                                className="absolute border-2 border-blue-500 bg-blue-500 bg-opacity-20 pointer-events-none"
+                                                style={{
+                                                  left: `${(cropBox.x / imageSize.width) * 100}%`,
+                                                  top: `${(cropBox.y / imageSize.height) * 100}%`,
+                                                  width: `${(cropBox.width / imageSize.width) * 100}%`,
+                                                  height: `${(cropBox.height / imageSize.height) * 100}%`
+                                                }}
+                                              />
+                                            )}
+                                          </div>
                                         </div>
                                         
                                         <div className="space-y-2">
@@ -1202,50 +1267,16 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                       
                                       <div className="space-y-6">
                                         <div className="space-y-3">
-                                          <Label className="text-lg font-semibold">Crop Settings</Label>
-                                          <div className="grid grid-cols-2 gap-3">
-                                            <div>
-                                              <Label className="text-sm">X Position</Label>
-                                              <Input
-                                                type="number"
-                                                value={cropSettings.x}
-                                                onChange={(e) => setCropSettings(prev => ({ ...prev, x: parseInt(e.target.value) || 0 }))}
-                                                min="0"
-                                                max="100"
-                                              />
-                                            </div>
-                                            <div>
-                                              <Label className="text-sm">Y Position</Label>
-                                              <Input
-                                                type="number"
-                                                value={cropSettings.y}
-                                                onChange={(e) => setCropSettings(prev => ({ ...prev, y: parseInt(e.target.value) || 0 }))}
-                                                min="0"
-                                                max="100"
-                                              />
-                                            </div>
-                                            <div>
-                                              <Label className="text-sm">Width</Label>
-                                              <Input
-                                                type="number"
-                                                value={cropSettings.width}
-                                                onChange={(e) => setCropSettings(prev => ({ ...prev, width: parseInt(e.target.value) || 100 }))}
-                                                min="1"
-                                                max="100"
-                                              />
-                                            </div>
-                                            <div>
-                                              <Label className="text-sm">Height</Label>
-                                              <Input
-                                                type="number"
-                                                value={cropSettings.height}
-                                                onChange={(e) => setCropSettings(prev => ({ ...prev, height: parseInt(e.target.value) || 100 }))}
-                                                min="1"
-                                                max="100"
-                                              />
-                                            </div>
+                                          <Label className="text-lg font-semibold">Crop Selection</Label>
+                                          <div className="text-sm text-gray-600 space-y-1">
+                                            <p>Selected area: {Math.round(cropBox.width)} × {Math.round(cropBox.height)} pixels</p>
+                                            <p>Position: ({Math.round(cropBox.x)}, {Math.round(cropBox.y)})</p>
                                           </div>
-                                          <Button onClick={handleCropImage} className="w-full">
+                                          <Button 
+                                            onClick={handleCropImage} 
+                                            className="w-full"
+                                            disabled={!cropBox.width || !cropBox.height}
+                                          >
                                             <Crop className="h-4 w-4 mr-2" />
                                             Apply Crop
                                           </Button>
@@ -1347,12 +1378,36 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                   
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div className="space-y-4">
-                                      <div className="aspect-square bg-navy-light rounded border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden">
-                                        <img 
-                                          src={mapArtwork[map.name]} 
-                                          alt={map.name}
-                                          className="w-full h-full object-cover"
-                                        />
+                                      <div className="space-y-2">
+                                        <Label>Click and drag to select crop area</Label>
+                                        <div 
+                                          className="relative aspect-square bg-navy-light rounded border-2 border-dashed border-gray-300 overflow-hidden cursor-crosshair"
+                                          onMouseDown={handleMouseDown}
+                                          onMouseMove={handleMouseMove}
+                                          onMouseUp={handleMouseUp}
+                                          onMouseLeave={handleMouseUp}
+                                        >
+                                          <img 
+                                            ref={imageRef}
+                                            src={mapArtwork[map.name]} 
+                                            alt={map.name}
+                                            className="w-full h-full object-cover"
+                                            onLoad={handleImageLoad}
+                                            draggable={false}
+                                          />
+                                          {/* Crop selection overlay */}
+                                          {imageRef.current && cropBox.width > 0 && cropBox.height > 0 && (
+                                            <div
+                                              className="absolute border-2 border-blue-500 bg-blue-500 bg-opacity-20 pointer-events-none"
+                                              style={{
+                                                left: `${(cropBox.x / imageSize.width) * 100}%`,
+                                                top: `${(cropBox.y / imageSize.height) * 100}%`,
+                                                width: `${(cropBox.width / imageSize.width) * 100}%`,
+                                                height: `${(cropBox.height / imageSize.height) * 100}%`
+                                              }}
+                                            />
+                                          )}
+                                        </div>
                                       </div>
                                       
                                       <div className="space-y-2">
@@ -1377,50 +1432,16 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                     
                                     <div className="space-y-6">
                                       <div className="space-y-3">
-                                        <Label className="text-lg font-semibold">Crop Settings</Label>
-                                        <div className="grid grid-cols-2 gap-3">
-                                          <div>
-                                            <Label className="text-sm">X Position</Label>
-                                            <Input
-                                              type="number"
-                                              value={cropSettings.x}
-                                              onChange={(e) => setCropSettings(prev => ({ ...prev, x: parseInt(e.target.value) || 0 }))}
-                                              min="0"
-                                              max="100"
-                                            />
-                                          </div>
-                                          <div>
-                                            <Label className="text-sm">Y Position</Label>
-                                            <Input
-                                              type="number"
-                                              value={cropSettings.y}
-                                              onChange={(e) => setCropSettings(prev => ({ ...prev, y: parseInt(e.target.value) || 0 }))}
-                                              min="0"
-                                              max="100"
-                                            />
-                                          </div>
-                                          <div>
-                                            <Label className="text-sm">Width</Label>
-                                            <Input
-                                              type="number"
-                                              value={cropSettings.width}
-                                              onChange={(e) => setCropSettings(prev => ({ ...prev, width: parseInt(e.target.value) || 100 }))}
-                                              min="1"
-                                              max="100"
-                                            />
-                                          </div>
-                                          <div>
-                                            <Label className="text-sm">Height</Label>
-                                            <Input
-                                              type="number"
-                                              value={cropSettings.height}
-                                              onChange={(e) => setCropSettings(prev => ({ ...prev, height: parseInt(e.target.value) || 100 }))}
-                                              min="1"
-                                              max="100"
-                                            />
-                                          </div>
+                                        <Label className="text-lg font-semibold">Crop Selection</Label>
+                                        <div className="text-sm text-gray-600 space-y-1">
+                                          <p>Selected area: {Math.round(cropBox.width)} × {Math.round(cropBox.height)} pixels</p>
+                                          <p>Position: ({Math.round(cropBox.x)}, {Math.round(cropBox.y)})</p>
                                         </div>
-                                        <Button onClick={handleCropImage} className="w-full">
+                                        <Button 
+                                          onClick={handleCropImage} 
+                                          className="w-full"
+                                          disabled={!cropBox.width || !cropBox.height}
+                                        >
                                           <Crop className="h-4 w-4 mr-2" />
                                           Apply Crop
                                         </Button>
