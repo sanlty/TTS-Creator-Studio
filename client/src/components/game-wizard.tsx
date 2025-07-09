@@ -1397,12 +1397,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                         )}
                       </div>
                     </div>
-                    <div className="mb-4 p-2 bg-gray-100 text-xs">
-                      <p>Debug - editableStory length: {editableStory?.length || 0}</p>
-                      <p>Debug - generatedContent.story length: {generatedContent?.story?.length || 0}</p>
-                      <p>Debug - Generated content keys: {generatedContent ? Object.keys(generatedContent).join(", ") : "none"}</p>
-                      <p>Debug - Raw story preview: {generatedContent?.story?.substring(0, 100) || "none"}</p>
-                    </div>
+
                     {isEditingStory ? (
                       <Textarea
                         value={editableStory || generatedContent?.story || ""}
