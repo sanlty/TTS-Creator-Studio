@@ -1,0 +1,279 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { insertProjectSchema, insertScriptTemplateSchema, insertDeckCardSchema, insertMiniatureSchema, insertGameSessionSchema } from "@shared/schema";
+import multer from "multer";
+
+// Configure multer for file uploads
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB limit
+  },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed'));
+    }
+  }
+});
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Projects
+  app.get("/api/projects", async (req, res) => {
+    try {
+      const projects = await storage.getProjects();
+      res.json(projects);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch projects" });
+    }
+  });
+
+  app.get("/api/projects/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const project = await storage.getProject(id);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      res.json(project);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch project" });
+    }
+  });
+
+  app.post("/api/projects", async (req, res) => {
+    try {
+      const data = insertProjectSchema.parse(req.body);
+      const project = await storage.createProject(data);
+      res.status(201).json(project);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid project data" });
+    }
+  });
+
+  app.put("/api/projects/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const data = insertProjectSchema.partial().parse(req.body);
+      const project = await storage.updateProject(id, data);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      res.json(project);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid project data" });
+    }
+  });
+
+  app.delete("/api/projects/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteProject(id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete project" });
+    }
+  });
+
+  // Script Templates
+  app.get("/api/script-templates", async (req, res) => {
+    try {
+      const category = req.query.category as string;
+      const templates = category 
+        ? await storage.getScriptTemplatesByCategory(category)
+        : await storage.getScriptTemplates();
+      res.json(templates);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch script templates" });
+    }
+  });
+
+  app.post("/api/script-templates", async (req, res) => {
+    try {
+      const data = insertScriptTemplateSchema.parse(req.body);
+      const template = await storage.createScriptTemplate(data);
+      res.status(201).json(template);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid template data" });
+    }
+  });
+
+  // Deck Cards
+  app.get("/api/deck-cards/:deckId", async (req, res) => {
+    try {
+      const deckId = parseInt(req.params.deckId);
+      const cards = await storage.getDeckCards(deckId);
+      res.json(cards);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch deck cards" });
+    }
+  });
+
+  app.post("/api/deck-cards", async (req, res) => {
+    try {
+      const data = insertDeckCardSchema.parse(req.body);
+      const card = await storage.createDeckCard(data);
+      res.status(201).json(card);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid card data" });
+    }
+  });
+
+  app.delete("/api/deck-cards/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteDeckCard(id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Card not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete card" });
+    }
+  });
+
+  // Image Upload
+  app.post("/api/upload", upload.single('image'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No image file provided" });
+      }
+
+      // In a real application, you would upload to Imgur or another service
+      // For now, we'll return a mock URL
+      const mockUrl = `https://example.com/images/${Date.now()}_${req.file.originalname}`;
+      
+      res.json({ url: mockUrl });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to upload image" });
+    }
+  });
+
+  // Miniatures
+  app.get("/api/miniatures", async (req, res) => {
+    try {
+      const miniatures = await storage.getMiniatures();
+      res.json(miniatures);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch miniatures" });
+    }
+  });
+
+  app.get("/api/miniatures/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const miniature = await storage.getMiniature(id);
+      if (!miniature) {
+        return res.status(404).json({ message: "Miniature not found" });
+      }
+      res.json(miniature);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch miniature" });
+    }
+  });
+
+  app.post("/api/miniatures", async (req, res) => {
+    try {
+      const data = insertMiniatureSchema.parse(req.body);
+      const miniature = await storage.createMiniature(data);
+      res.status(201).json(miniature);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid miniature data" });
+    }
+  });
+
+  app.put("/api/miniatures/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const data = insertMiniatureSchema.partial().parse(req.body);
+      const miniature = await storage.updateMiniature(id, data);
+      if (!miniature) {
+        return res.status(404).json({ message: "Miniature not found" });
+      }
+      res.json(miniature);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid miniature data" });
+    }
+  });
+
+  app.delete("/api/miniatures/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteMiniature(id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Miniature not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete miniature" });
+    }
+  });
+
+  // Game Sessions
+  app.get("/api/game-sessions", async (req, res) => {
+    try {
+      const sessions = await storage.getGameSessions();
+      res.json(sessions);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch game sessions" });
+    }
+  });
+
+  app.get("/api/game-sessions/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const session = await storage.getGameSession(id);
+      if (!session) {
+        return res.status(404).json({ message: "Game session not found" });
+      }
+      res.json(session);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch game session" });
+    }
+  });
+
+  app.post("/api/game-sessions", async (req, res) => {
+    try {
+      const data = insertGameSessionSchema.parse(req.body);
+      const session = await storage.createGameSession(data);
+      res.status(201).json(session);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid session data" });
+    }
+  });
+
+  app.put("/api/game-sessions/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const data = insertGameSessionSchema.partial().parse(req.body);
+      const session = await storage.updateGameSession(id, data);
+      if (!session) {
+        return res.status(404).json({ message: "Game session not found" });
+      }
+      res.json(session);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid session data" });
+    }
+  });
+
+  app.delete("/api/game-sessions/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteGameSession(id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Game session not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete session" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

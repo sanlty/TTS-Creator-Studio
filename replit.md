@@ -1,0 +1,95 @@
+# TTS Creator Studio
+
+## Overview
+
+TTS Creator Studio is a comprehensive web application designed for creating and managing Tabletop Simulator (TTS) content. It provides a suite of tools for script generation, deck building, miniature management, rules creation, and asynchronous game management. The application features a modern React frontend with a Node.js/Express backend, utilizing PostgreSQL for data persistence through Drizzle ORM.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React 18 with TypeScript
+- **Routing**: Wouter for lightweight client-side routing
+- **State Management**: TanStack Query (React Query) for server state management
+- **UI Framework**: shadcn/ui components built on Radix UI primitives
+- **Styling**: Tailwind CSS with custom CSS variables for theming
+- **Build Tool**: Vite for fast development and optimized builds
+
+### Backend Architecture
+- **Runtime**: Node.js with TypeScript (ESM modules)
+- **Framework**: Express.js for REST API endpoints
+- **Database ORM**: Drizzle ORM with PostgreSQL dialect
+- **File Handling**: Multer for image uploads (5MB limit, image files only)
+- **Session Management**: PostgreSQL-based session storage using connect-pg-simple
+
+### Development Setup
+- **Bundling**: ESBuild for server-side code bundling
+- **Development Server**: Vite dev server with HMR integration
+- **Database Provider**: Neon Database (@neondatabase/serverless)
+
+## Key Components
+
+### Tool Modules
+1. **Script Generator**: Lua script templates and code generation for TTS objects
+2. **Deck Builder**: Card deck creation with image processing and layout management
+3. **Miniature Manager**: Image editing and metadata management for custom miniatures
+4. **Rules Generator**: Template-based rule creation with export capabilities
+5. **Async Tools**: Turn tracking and game state management for asynchronous gameplay
+
+### Database Schema
+- **projects**: Main project storage with flexible JSON data field
+- **scriptTemplates**: Reusable Lua script templates organized by category
+- **deckCards**: Card management with image URLs and positioning
+- **miniatures**: Miniature metadata with tags and type classification
+- **gameSessions**: Game state tracking with player management and turn order
+
+### API Layer
+- RESTful endpoints for all CRUD operations
+- File upload handling for images
+- Comprehensive error handling and logging
+- Request/response middleware for debugging
+
+## Data Flow
+
+1. **Client Requests**: React components use TanStack Query for data fetching
+2. **API Processing**: Express routes handle business logic and validation
+3. **Data Persistence**: Drizzle ORM manages PostgreSQL interactions
+4. **File Storage**: Multer processes image uploads with validation
+5. **Real-time Updates**: Query invalidation provides reactive UI updates
+
+## External Dependencies
+
+### Core Technologies
+- **Database**: PostgreSQL (configured for Neon Database)
+- **Image Processing**: Client-side image handling with file validation
+- **UI Components**: Extensive Radix UI component library
+- **Validation**: Zod schemas for type-safe data validation
+- **Date Handling**: date-fns for date manipulation
+
+### Development Tools
+- **TypeScript**: Full type safety across frontend and backend
+- **ESLint/Prettier**: Code quality and formatting (implied by setup)
+- **Replit Integration**: Custom plugins for development environment
+
+## Deployment Strategy
+
+### Build Process
+1. **Frontend Build**: Vite builds React application to `dist/public`
+2. **Backend Bundle**: ESBuild compiles server code to `dist/index.js`
+3. **Database Migration**: Drizzle Kit handles schema migrations
+
+### Environment Configuration
+- **Development**: NODE_ENV=development with Vite dev server integration
+- **Production**: NODE_ENV=production with static file serving
+- **Database**: DATABASE_URL environment variable required
+
+### Hosting Requirements
+- Node.js runtime environment
+- PostgreSQL database access
+- Static file serving capability
+- Environment variable support
+
+The application follows a monorepo structure with shared TypeScript types and schemas, enabling type safety across the full stack while maintaining clear separation of concerns between frontend and backend code.
