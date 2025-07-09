@@ -78,9 +78,30 @@
     color: var(--text-primary) !important;
   }
   
-  /* Ensure all text is visible */
+  /* Ensure all text is visible with high contrast */
   p, span, div, h1, h2, h3, h4, h5, h6, label {
     color: var(--foreground);
+  }
+  
+  /* High contrast text for readability */
+  .text-content, .story-content, .rules-content {
+    color: hsl(210, 40%, 95%) !important;
+    line-height: 1.6;
+  }
+  
+  /* Specific styling for story and rules sections */
+  .story-section, .rules-section {
+    background-color: hsl(240, 14%, 20%) !important;
+    color: hsl(210, 40%, 95%) !important;
+    border: 1px solid hsl(240, 14%, 30%);
+    padding: 1rem;
+    border-radius: 0.5rem;
+  }
+  
+  .story-section p, .rules-section p, 
+  .story-section div, .rules-section div,
+  .story-section span, .rules-section span {
+    color: hsl(210, 40%, 95%) !important;
   }
   
   /* Override any white text on dark backgrounds */

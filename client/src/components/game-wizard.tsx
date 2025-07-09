@@ -1332,7 +1332,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                 </TabsList>
 
                 <TabsContent value="story" className="mt-6">
-                  <div className="bg-white text-navy-dark rounded-lg p-6">
+                  <div className="story-section">
                     <div className="flex items-center justify-between mb-4">
                       <h3 className="text-xl font-bold">Game Story & Theme</h3>
                       <div className="flex items-center space-x-2">
@@ -1410,11 +1410,11 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                           console.log("Textarea onChange:", e.target.value);
                           setEditableStory(e.target.value);
                         }}
-                        className="min-h-48 w-full text-navy-dark"
+                        className="min-h-48 w-full text-content bg-navy-medium border-gray-600"
                         placeholder="Edit your game story..."
                       />
                     ) : (
-                      <div className="whitespace-pre-line">
+                      <div className="whitespace-pre-line story-content">
                         {editableStory || generatedContent?.story || "No story content available"}
                       </div>
                     )}
@@ -1422,7 +1422,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                 </TabsContent>
 
                 <TabsContent value="rules" className="mt-6">
-                  <div className="bg-white text-navy-dark rounded-lg p-6">
+                  <div className="rules-section">
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center space-x-4">
                         <h3 className="text-xl font-bold">Game Rules</h3>
@@ -1522,35 +1522,35 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                       <Textarea
                         value={editableRules || generatedContent?.rules || ""}
                         onChange={(e) => setEditableRules(e.target.value)}
-                        className="min-h-48 w-full text-navy-dark"
+                        className="min-h-48 w-full text-content bg-navy-medium border-gray-600"
                         placeholder="Edit your game rules..."
                       />
                     ) : (
                       <div className="space-y-6">
-                        <div className="whitespace-pre-line">
+                        <div className="whitespace-pre-line rules-content">
                           {editableRules || generatedContent?.rules || "No rules content available"}
                         </div>
                         
                         {/* Component List Display */}
                         {generatedContent?.componentList && (
-                          <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                            <h4 className="font-semibold mb-3 text-gray-700">Required Components:</h4>
+                          <div className="bg-navy-light p-4 rounded-lg border border-gray-600">
+                            <h4 className="font-semibold mb-3 text-foreground">Required Components:</h4>
                             <div className="grid grid-cols-1 gap-4">
                               {generatedContent.componentList.decks && generatedContent.componentList.decks.length > 0 && (
                                 <div>
-                                  <h5 className="font-medium text-sm text-gray-600 mb-2">Card Decks</h5>
+                                  <h5 className="font-medium text-sm text-muted-foreground mb-2">Card Decks</h5>
                                   <div className="space-y-3">
                                     {generatedContent.componentList.decks.map((deck, deckIndex) => (
-                                      <div key={deckIndex} className="bg-blue-50 p-3 rounded border border-blue-200">
-                                        <h6 className="font-medium text-blue-700 mb-2">{deck.deckName}</h6>
-                                        <ul className="text-sm text-gray-700 space-y-1">
+                                      <div key={deckIndex} className="bg-navy-medium p-3 rounded border border-gray-600">
+                                        <h6 className="font-medium text-accent-teal mb-2">{deck.deckName}</h6>
+                                        <ul className="text-sm text-foreground space-y-1">
                                           {deck.cards.map((card, cardIndex) => (
                                             <li key={cardIndex} className="flex items-center justify-between">
                                               <div className="flex items-center space-x-2">
                                                 <span className="w-1 h-1 bg-blue-500 rounded-full"></span>
                                                 <span>{card.name}</span>
                                               </div>
-                                              <span className="text-xs bg-blue-100 px-2 py-1 rounded">x{card.quantity}</span>
+                                              <span className="text-xs bg-accent-teal text-navy-dark px-2 py-1 rounded">x{card.quantity}</span>
                                             </li>
                                           ))}
                                         </ul>
@@ -1564,8 +1564,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                               
                               {generatedContent.componentList.miniatures && generatedContent.componentList.miniatures.length > 0 && (
                                 <div>
-                                  <h5 className="font-medium text-sm text-gray-600 mb-2">Miniatures ({generatedContent.componentList.miniatures.length})</h5>
-                                  <ul className="text-sm text-gray-700 space-y-1">
+                                  <h5 className="font-medium text-sm text-muted-foreground mb-2">Miniatures ({generatedContent.componentList.miniatures.length})</h5>
+                                  <ul className="text-sm text-foreground space-y-1">
                                     {generatedContent.componentList.miniatures.map((miniature, index) => (
                                       <li key={index} className="flex items-center space-x-2">
                                         <span className="w-1 h-1 bg-green-500 rounded-full"></span>
@@ -1578,8 +1578,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                               
                               {generatedContent.componentList.maps && generatedContent.componentList.maps.length > 0 && (
                                 <div>
-                                  <h5 className="font-medium text-sm text-gray-600 mb-2">Maps ({generatedContent.componentList.maps.length})</h5>
-                                  <ul className="text-sm text-gray-700 space-y-1">
+                                  <h5 className="font-medium text-sm text-muted-foreground mb-2">Maps ({generatedContent.componentList.maps.length})</h5>
+                                  <ul className="text-sm text-foreground space-y-1">
                                     {generatedContent.componentList.maps.map((map, index) => (
                                       <li key={index} className="flex items-center space-x-2">
                                         <span className="w-1 h-1 bg-purple-500 rounded-full"></span>
