@@ -492,6 +492,113 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // TTS Plugin Export
+  app.post('/api/export-tts-plugin', async (req, res) => {
+    try {
+      const {
+        concept,
+        generatedContent,
+        editableRules,
+        editableStory,
+        generatedScript,
+        cardArtwork,
+        miniatureArtwork,
+        mapArtwork,
+        selectedCards,
+        selectedMiniatures,
+        selectedMaps
+      } = req.body;
+
+      console.log("Exporting TTS Plugin for:", concept.genre, concept.theme);
+
+      // Create plugin package with all game data
+      const pluginData = {
+        gameInfo: {
+          name: `${concept.genre} - ${concept.theme}`,
+          description: concept.description,
+          playerCount: concept.playerCount,
+          duration: concept.duration,
+          complexity: concept.complexity,
+          genre: concept.genre,
+          theme: concept.theme,
+          mechanics: concept.mechanics
+        },
+        rules: editableRules,
+        story: editableStory,
+        script: generatedScript,
+        components: {
+          cards: selectedCards.map((cardName: string) => ({
+            name: cardName,
+            artwork: cardArtwork[cardName] || null,
+            details: generatedContent?.cardIdeas?.find((card: any) => card.name === cardName)
+          })),
+          miniatures: selectedMiniatures.map((miniatureName: string) => ({
+            name: miniatureName,
+            artwork: miniatureArtwork[miniatureName] || null,
+            details: generatedContent?.miniatureIdeas?.find((mini: any) => mini.name === miniatureName)
+          })),
+          maps: selectedMaps.map((mapName: string) => ({
+            name: mapName,
+            artwork: mapArtwork[mapName] || null,
+            details: generatedContent?.mapIdeas?.find((map: any) => map.name === mapName)
+          }))
+        },
+        timestamp: new Date().toISOString()
+      };
+
+      // Create a comprehensive TTS package
+      const ttsPackage = {
+        // Main game data file
+        gameData: pluginData,
+        
+        // Separate script file for easy TTS integration
+        globalScript: generatedScript,
+        
+        // Rules document
+        rulesDocument: `# ${pluginData.gameInfo.name}\n\n## Game Overview\n${concept.description}\n\n**Players:** ${concept.playerCount}\n**Duration:** ${concept.duration}\n**Complexity:** ${concept.complexity}\n\n## Story\n${editableStory}\n\n## Rules\n${editableRules}\n\n## Components\n### Cards (${selectedCards.length})\n${selectedCards.map((name: string) => `- ${name}`).join('\n')}\n\n### Miniatures (${selectedMiniatures.length})\n${selectedMiniatures.map((name: string) => `- ${name}`).join('\n')}\n\n### Maps (${selectedMaps.length})\n${selectedMaps.map((name: string) => `- ${name}`).join('\n')}`,
+        
+        // Installation instructions
+        installationGuide: `# TTS Installation Guide for ${pluginData.gameInfo.name}\n\n## Quick Setup\n1. Open Tabletop Simulator\n2. Create or join a game\n3. Press ~ to open the scripting console\n4. Copy and paste the Global Script content\n5. Press Play to execute the script\n\n## Components Setup\n- All card artwork URLs are included in the game data\n- Miniature models can be spawned using the provided URLs\n- Map backgrounds can be loaded as custom tables\n\n## Script Features\n- Automated game setup\n- Turn management\n- Card mechanics\n- Victory condition checking\n- Player UI elements\n\n## Support\nThis game was generated using TTS Creator Studio with AI assistance.`,
+        
+        // Component URLs for easy access
+        assetUrls: {
+          cards: cardArtwork,
+          miniatures: miniatureArtwork,
+          maps: mapArtwork
+        }
+      };
+
+      // Create downloadable package as structured JSON
+      const packageJson = JSON.stringify(ttsPackage, null, 2);
+      
+      // Create base64 data URL for download
+      const packageBuffer = Buffer.from(packageJson, 'utf8');
+      const base64Data = packageBuffer.toString('base64');
+      const dataUrl = `data:application/json;base64,${base64Data}`;
+
+      res.json({
+        success: true,
+        downloadUrl: dataUrl,
+        filename: `${concept.genre.replace(/\s+/g, '_')}_${concept.theme.replace(/\s+/g, '_')}_TTS_Complete.json`,
+        size: packageJson.length,
+        componentCount: {
+          cards: selectedCards.length,
+          miniatures: selectedMiniatures.length,
+          maps: selectedMaps.length,
+          totalAssets: Object.keys(cardArtwork).length + Object.keys(miniatureArtwork).length + Object.keys(mapArtwork).length
+        }
+      });
+
+    } catch (error: any) {
+      console.error("TTS Plugin export error:", error);
+      res.status(500).json({ 
+        success: false, 
+        message: "Failed to export TTS plugin",
+        error: error?.message || "Unknown error"
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

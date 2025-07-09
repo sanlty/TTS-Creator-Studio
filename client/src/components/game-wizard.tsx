@@ -493,6 +493,56 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     },
   });
 
+  // TTS Plugin Export mutation
+  const exportTTSPluginMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/export-tts-plugin", {
+        concept,
+        generatedContent,
+        editableRules: editableRules || generatedContent?.rules || "",
+        editableStory,
+        generatedScript: editableScript || generatedScript,
+        cardArtwork,
+        miniatureArtwork,
+        mapArtwork,
+        selectedCards,
+        selectedMiniatures,
+        selectedMaps
+      });
+      const data = await response.json();
+      return data;
+    },
+    onSuccess: (data) => {
+      if (data.downloadUrl) {
+        // Create a temporary link to download the plugin
+        const link = document.createElement('a');
+        link.href = data.downloadUrl;
+        link.download = data.filename || `${concept.genre}_${concept.theme}_TTS_Complete.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        toast({
+          title: "TTS Plugin Exported!",
+          description: `Complete game package downloaded with ${data.componentCount?.totalAssets || 0} assets and full Lua script.`,
+        });
+
+        console.log("TTS Plugin export successful:", {
+          filename: data.filename,
+          size: data.size,
+          components: data.componentCount
+        });
+      }
+    },
+    onError: () => {
+      toast({
+        title: "Export Failed",
+        description: "Failed to export TTS plugin. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   // Image upload mutation
   const uploadImageMutation = useMutation({
     mutationFn: async (file: File) => {
@@ -2219,6 +2269,45 @@ export default function GameWizard({ initialData }: GameWizardProps) {
               </div>
             </div>
 
+            {/* Export preview */}
+            <div className="bg-navy rounded-lg p-4 border border-gray-600">
+              <h4 className="font-medium mb-3">TTS Plugin Package Contents</h4>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <div className="text-blue-400 font-medium">Game Data</div>
+                  <div className="text-gray-300">
+                    • Complete game information<br/>
+                    • Rules and story content<br/>
+                    • Component specifications
+                  </div>
+                </div>
+                <div>
+                  <div className="text-green-400 font-medium">TTS Integration</div>
+                  <div className="text-gray-300">
+                    • Global Lua script ({(editableScript || generatedScript) ? `${Math.round((editableScript || generatedScript).length / 1000)}k` : '0'} characters)<br/>
+                    • Installation guide<br/>
+                    • Asset URL mappings
+                  </div>
+                </div>
+                <div>
+                  <div className="text-purple-400 font-medium">Artwork Assets</div>
+                  <div className="text-gray-300">
+                    • {Object.keys(cardArtwork).length} card images<br/>
+                    • {Object.keys(miniatureArtwork).length} miniature images<br/>
+                    • {Object.keys(mapArtwork).length} map images
+                  </div>
+                </div>
+                <div>
+                  <div className="text-orange-400 font-medium">Documentation</div>
+                  <div className="text-gray-300">
+                    • Complete rules document<br/>
+                    • Setup instructions<br/>
+                    • Component list ({selectedCards.length + selectedMiniatures.length + selectedMaps.length} items)
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div className="flex flex-wrap gap-4">
               <Button 
                 onClick={() => saveProjectMutation.mutate()}
@@ -2228,9 +2317,18 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                 <Save className="mr-2 h-4 w-4" />
                 Save to Projects
               </Button>
-              <Button variant="outline" className="btn-outline">
-                <Download className="mr-2 h-4 w-4" />
-                Export TTS Files
+              <Button 
+                onClick={() => exportTTSPluginMutation.mutate()}
+                disabled={exportTTSPluginMutation.isPending}
+                variant="outline" 
+                className="btn-outline"
+              >
+                {exportTTSPluginMutation.isPending ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Download className="mr-2 h-4 w-4" />
+                )}
+                Export TTS Plugin
               </Button>
               <Button 
                 onClick={() => {

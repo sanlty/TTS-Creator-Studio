@@ -140,3 +140,11 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Copy-to-clipboard functionality for easy script integration into Tabletop Simulator
   - Progress tracking updated to 5-step workflow with script generation completion indicator
   - Complete automation of game mechanics described in rules into executable TTS scripts
+- **January 2025**: Implemented comprehensive TTS plugin export system for complete game packaging
+  - Single-click export button downloads complete TTS plugin package as structured JSON
+  - Package includes game data, rules document, installation guide, and all asset URLs
+  - Separate global script file for easy copy-paste into Tabletop Simulator
+  - Organized component mapping with artwork URLs for cards, miniatures, and maps
+  - Export preview shows package contents including script size and asset counts
+  - Complete documentation with setup instructions and TTS integration guide
+  - Proper filename formatting and download success feedback with component statistics
