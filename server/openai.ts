@@ -184,24 +184,24 @@ export async function generateMapArtwork(mapName: string, mapDescription: string
 
 export async function generateCardFrame(cardName: string, cardDescription: string, theme: string, cardType: string): Promise<{ url: string }> {
   try {
-    const prompt = `Create a THIN transparent border frame for a ${theme}-themed ${cardType} trading card.
+    const prompt = `Design a decorative border frame for a ${theme}-themed ${cardType} trading card - BORDER ONLY.
 
-CRITICAL REQUIREMENTS:
-- MINIMAL THIN BORDER: Only a very thin decorative border around the outer edge (5-10% of total image)
-- MAXIMUM TRANSPARENCY: 85-90% of the center must be completely transparent/empty 
-- NO BACKGROUND: Absolutely no background, patterns, or fill in the center area
-- SIMPLE DESIGN: Clean, elegant thin border only
+CRITICAL: Generate ONLY the border/frame edge with a completely empty center:
+- Imagine a picture frame with the center completely cut out
+- Create only the thin decorative border around the perimeter
+- The center rectangle should be completely empty/transparent
+- No artwork, no background, no patterns in the center area
+- Think "donut shape" - border around the edge, empty hole in middle
 
-Design specifications:
-- Game theme: ${theme}
+Frame specifications:
+- Theme: ${theme} aesthetic
 - Card type: ${cardType}
-- THIN decorative border matching ${theme} aesthetic
-- Minimal elegant design - think picture frame edge only
-- Color scheme: ${theme} colors for border only
-- Portrait card proportions
-- Clean professional overlay
+- Thin ornate border (10% of image width maximum)
+- Empty transparent center (90% of image)
+- Portrait card dimensions
+- Professional decorative frame design
 
-Create ONLY a thin decorative border around the perimeter with maximum transparent space in the center for artwork overlay. The border should be as thin as possible while still being decorative.`;
+Create a hollow frame border with completely transparent center - like looking through an empty window frame.`;
 
     const response = await openai.images.generate({
       model: "dall-e-3",
