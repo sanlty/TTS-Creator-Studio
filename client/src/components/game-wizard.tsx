@@ -421,8 +421,8 @@ export default function GameWizard() {
                 <TabsList className="grid w-full grid-cols-4">
                   <TabsTrigger value="story">Story</TabsTrigger>
                   <TabsTrigger value="rules">Rules</TabsTrigger>
-                  <TabsTrigger value="cards">Cards ({generatedContent.cardIdeas.length})</TabsTrigger>
-                  <TabsTrigger value="miniatures">Miniatures ({generatedContent.miniatureIdeas.length})</TabsTrigger>
+                  <TabsTrigger value="cards">Cards ({generatedContent.cardIdeas?.length || 0})</TabsTrigger>
+                  <TabsTrigger value="miniatures">Miniatures ({generatedContent.miniatureIdeas?.length || 0})</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="story" className="mt-6">
@@ -441,7 +441,7 @@ export default function GameWizard() {
 
                 <TabsContent value="cards" className="mt-6">
                   <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {generatedContent.cardIdeas.map((card, index) => (
+                    {(generatedContent.cardIdeas || []).map((card, index) => (
                       <Card key={index} className={`navy-card border cursor-pointer transition-all ${
                         selectedCards.includes(card.name) ? 'border-accent-teal' : ''
                       }`} onClick={() => handleCardSelection(card.name)}>
@@ -462,7 +462,7 @@ export default function GameWizard() {
 
                 <TabsContent value="miniatures" className="mt-6">
                   <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {generatedContent.miniatureIdeas.map((miniature, index) => (
+                    {(generatedContent.miniatureIdeas || []).map((miniature, index) => (
                       <Card key={index} className={`navy-card border cursor-pointer transition-all ${
                         selectedMiniatures.includes(miniature.name) ? 'border-accent-teal' : ''
                       }`} onClick={() => handleMiniatureSelection(miniature.name)}>
@@ -519,13 +519,13 @@ export default function GameWizard() {
                 <TabsList className="grid w-full grid-cols-3">
                   <TabsTrigger value="cards">Cards ({selectedCards.length})</TabsTrigger>
                   <TabsTrigger value="miniatures">Miniatures ({selectedMiniatures.length})</TabsTrigger>
-                  <TabsTrigger value="maps">Maps ({generatedContent.mapIdeas.length})</TabsTrigger>
+                  <TabsTrigger value="maps">Maps ({generatedContent.mapIdeas?.length || 0})</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="cards" className="mt-6">
                   <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {selectedCards.map(cardName => {
-                      const card = generatedContent.cardIdeas.find(c => c.name === cardName);
+                      const card = (generatedContent.cardIdeas || []).find(c => c.name === cardName);
                       if (!card) return null;
                       
                       return (
@@ -560,7 +560,7 @@ export default function GameWizard() {
                 <TabsContent value="miniatures" className="mt-6">
                   <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {selectedMiniatures.map(miniatureName => {
-                      const miniature = generatedContent.miniatureIdeas.find(m => m.name === miniatureName);
+                      const miniature = (generatedContent.miniatureIdeas || []).find(m => m.name === miniatureName);
                       if (!miniature) return null;
                       
                       return (
@@ -594,7 +594,7 @@ export default function GameWizard() {
 
                 <TabsContent value="maps" className="mt-6">
                   <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {generatedContent.mapIdeas.map((map, index) => (
+                    {(generatedContent.mapIdeas || []).map((map, index) => (
                       <Card key={index} className="navy-card border">
                         <CardContent className="p-4">
                           <h4 className="font-semibold mb-2">{map.name}</h4>
@@ -664,7 +664,7 @@ export default function GameWizard() {
                 <div>
                   <p><strong>Selected Cards:</strong> {selectedCards.length}</p>
                   <p><strong>Selected Miniatures:</strong> {selectedMiniatures.length}</p>
-                  <p><strong>Map Designs:</strong> {generatedContent?.mapIdeas.length || 0}</p>
+                  <p><strong>Map Designs:</strong> {generatedContent?.mapIdeas?.length || 0}</p>
                   <p><strong>Artwork Generated:</strong> {Object.keys(cardArtwork).length + Object.keys(miniatureArtwork).length + Object.keys(mapArtwork).length}</p>
                 </div>
               </div>
