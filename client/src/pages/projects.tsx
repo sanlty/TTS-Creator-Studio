@@ -85,9 +85,7 @@ export default function Projects() {
 
   const deleteProjectMutation = useMutation({
     mutationFn: async (id: number) => {
-      await apiRequest(`/api/projects/${id}`, {
-        method: 'DELETE',
-      });
+      await apiRequest("DELETE", `/api/projects/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
@@ -107,10 +105,7 @@ export default function Projects() {
 
   const updateProjectMutation = useMutation({
     mutationFn: async ({ id, updates }: { id: number; updates: Partial<Project> }) => {
-      const response = await apiRequest(`/api/projects/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify(updates),
-      });
+      const response = await apiRequest("PUT", `/api/projects/${id}`, updates);
       return response.json();
     },
     onSuccess: () => {
@@ -192,7 +187,10 @@ export default function Projects() {
               Back to Projects
             </Button>
           </div>
-          <GameWizard initialData={resumingProject.data} />
+          <GameWizard initialData={{
+            ...resumingProject.data,
+            projectId: resumingProject.id
+          }} />
         </div>
       </div>
     );

@@ -82,6 +82,7 @@ interface GameWizardProps {
     mapArtwork: GeneratedArtwork;
     currentStep: number;
     editableStory: string;
+    projectId?: number;
   };
 }
 
@@ -111,6 +112,9 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   const [selectedCards, setSelectedCards] = useState<string[]>(initialData?.selectedCards || []);
   const [selectedMiniatures, setSelectedMiniatures] = useState<string[]>(initialData?.selectedMiniatures || []);
   const [selectedMaps, setSelectedMaps] = useState<string[]>(initialData?.selectedMaps || []);
+  
+  // Project tracking state
+  const [currentProjectId, setCurrentProjectId] = useState<number | null>(initialData?.projectId || null);
   
   // Image editing state
   const [editingImage, setEditingImage] = useState<{
@@ -265,10 +269,20 @@ export default function GameWizard({ initialData }: GameWizardProps) {
             contentReviewed: currentStep >= 1,
             artworkGenerated: currentStep >= 2,
             gameFinalized: finalSave
-          }
+          },
+          projectId: currentProjectId
         }
       };
-      return apiRequest("POST", "/api/projects", projectData);
+      
+      // If we have a project ID, update existing project; otherwise create new
+      if (currentProjectId) {
+        return apiRequest("PUT", `/api/projects/${currentProjectId}`, projectData);
+      } else {
+        const response = await apiRequest("POST", "/api/projects", projectData);
+        const newProject = await response.json();
+        setCurrentProjectId(newProject.id);
+        return newProject;
+      }
     },
     onSuccess: (_, finalSave) => {
       toast({
