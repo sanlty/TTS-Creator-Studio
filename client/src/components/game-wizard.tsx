@@ -2300,11 +2300,12 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                   </div>
                 </div>
                 <div>
-                  <div className="text-green-400 font-medium">TTS Integration</div>
+                  <div className="text-green-400 font-medium">TTS Save File</div>
                   <div className="text-gray-300">
-                    • Global Lua script ({(editableScript || generatedScript) ? `${Math.round((editableScript || generatedScript).length / 1000)}k` : '0'} characters)<br/>
-                    • Steam Workshop upload ready<br/>
-                    • Installation guide included
+                    • Complete TTS save file format<br/>
+                    • Import directly into Tabletop Simulator<br/>
+                    • Includes all objects, scripts, and artwork<br/>
+                    • Ready-to-play game setup
                   </div>
                 </div>
                 <div>
@@ -2333,10 +2334,10 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                 Export your game files and manually upload to Steam Workshop for sharing with the TTS community.
               </p>
               <div className="text-xs text-amber-200">
-                • Use "Export TTS Plugin" to download game files<br/>
-                • Upload manually through Steam Workshop<br/>
-                • Direct web uploads not supported by Steam<br/>
-                • Includes all scripts, rules, and asset URLs
+                • Use "Download TTS Save File" to get your game<br/>
+                • Import directly: Games → Saved Games → Import<br/>
+                • Upload to Workshop manually through Steam client<br/>
+                • Includes complete TTS save with all objects
               </div>
             </div>
 
@@ -2360,7 +2361,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                 ) : (
                   <Download className="mr-2 h-4 w-4" />
                 )}
-                Export TTS Plugin
+                Download TTS Save File
               </Button>
               <Button 
                 onClick={() => uploadToWorkshopMutation.mutate()}
