@@ -73,7 +73,7 @@ export async function generateImageTo3D(imageUrl: string, modelType: 'miniature'
 }
 
 async function pollForCompletion(taskId: string): Promise<string> {
-  const maxAttempts = 60; // 5 minutes max (5 second intervals)
+  const maxAttempts = 180; // 15 minutes max (5 second intervals)
   let attempts = 0;
 
   while (attempts < maxAttempts) {
@@ -101,7 +101,9 @@ async function pollForCompletion(taskId: string): Promise<string> {
       }
 
       // Still in progress, wait and try again
-      console.log(`3D generation status: ${result.status}, waiting...`);
+      if (attempts % 12 === 0) { // Log every minute instead of every 5 seconds
+        console.log(`3D generation status: ${result.status}, waiting... (${Math.floor(attempts * 5 / 60)} minutes elapsed)`);
+      }
       await new Promise(resolve => setTimeout(resolve, 5000)); // Wait 5 seconds
       attempts++;
 
@@ -113,7 +115,7 @@ async function pollForCompletion(taskId: string): Promise<string> {
     }
   }
 
-  throw new Error('3D model generation timed out after 5 minutes');
+  throw new Error('3D model generation timed out after 15 minutes');
 }
 
 export interface Generate3DModelsRequest {

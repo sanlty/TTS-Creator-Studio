@@ -184,3 +184,12 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Added theme provider for consistent dark mode application
   - Applied dark theme to HTML element for immediate dark mode
   - Enhanced button and input styling for better visibility
+- **January 2025**: Integrated Meshy AI 3D model generation into Game Wizard workflow
+  - Added Step 3: "Generate 3D Models" converting 2D artwork to 3D models using Meshy API
+  - Implemented comprehensive error handling for API limitations and timeout scenarios
+  - Added user-friendly progress indicators and cancellation options for long-running 3D generation
+  - Extended timeout to 15 minutes server-side and 10 minutes client-side for realistic 3D processing
+  - Enhanced TTS export to include 3D model URLs for superior Tabletop Simulator compatibility
+  - Added "Skip 3D Models" button for optional workflow completion
+  - Updated project saving to preserve 3D model data across sessions
+  - Improved user experience with clear status messages and realistic time expectations

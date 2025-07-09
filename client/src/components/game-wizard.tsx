@@ -552,7 +552,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     },
   });
 
-  // 3D Model Generation mutation
+  // 3D Model Generation mutation with timeout handling
   const generate3DModelsMutation = useMutation({
     mutationFn: async () => {
       const request = {
@@ -561,8 +561,15 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         selectedMiniatures,
         selectedMaps
       };
-      const response = await apiRequest("POST", "/api/ai/generate-3d-models", request);
-      return response.json();
+      
+      // Set a client-side timeout of 10 minutes for better UX
+      const timeoutPromise = new Promise((_, reject) => {
+        setTimeout(() => reject(new Error('3D model generation is taking longer than expected. You can skip this step and continue.')), 600000); // 10 minutes
+      });
+      
+      const apiPromise = apiRequest("POST", "/api/ai/generate-3d-models", request).then(res => res.json());
+      
+      return Promise.race([apiPromise, timeoutPromise]);
     },
     onSuccess: (data) => {
       setMiniature3DModels(data.miniature3DModels || {});
@@ -593,8 +600,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     onError: (error) => {
       setGenerating3DModels(false);
       toast({
-        title: "3D Model Generation Failed",
-        description: error.message || "Failed to generate 3D models. Please try again.",
+        title: "3D Model Generation Issue",
+        description: error.message || "3D model generation is taking longer than expected. You can skip this step and continue with your game.",
         variant: "destructive",
       });
     },
@@ -2236,23 +2243,49 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                 </ul>
               </div>
               
-              <Button
-                onClick={start3DModelGeneration}
-                disabled={generating3DModels || generate3DModelsMutation.isPending || (selectedMiniatures.length === 0 && selectedMaps.length === 0)}
-                className="btn-primary w-full"
-              >
-                {generating3DModels || generate3DModelsMutation.isPending ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Generating 3D Models...
-                  </>
-                ) : (
-                  <>
-                    <Crown className="mr-2 h-4 w-4" />
-                    Generate 3D Models
-                  </>
+              <div className="space-y-3">
+                <Button
+                  onClick={start3DModelGeneration}
+                  disabled={generating3DModels || generate3DModelsMutation.isPending || (selectedMiniatures.length === 0 && selectedMaps.length === 0)}
+                  className="btn-primary w-full"
+                >
+                  {generating3DModels || generate3DModelsMutation.isPending ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Generating 3D Models... (This may take 5-15 minutes)
+                    </>
+                  ) : (
+                    <>
+                      <Crown className="mr-2 h-4 w-4" />
+                      Generate 3D Models
+                    </>
+                  )}
+                </Button>
+                
+                {(generating3DModels || generate3DModelsMutation.isPending) && (
+                  <div className="bg-amber-900/20 border border-amber-500/20 rounded-lg p-4">
+                    <h4 className="text-amber-400 font-medium mb-2">3D Model Generation in Progress</h4>
+                    <p className="text-amber-300/80 text-sm mb-3">
+                      3D model generation typically takes 5-15 minutes per model. Please be patient or you can skip this step to continue.
+                    </p>
+                    <Button
+                      onClick={() => {
+                        setGenerating3DModels(false);
+                        generate3DModelsMutation.reset();
+                        toast({
+                          title: "Generation Cancelled",
+                          description: "3D model generation was cancelled. You can skip this step to continue.",
+                        });
+                      }}
+                      variant="outline"
+                      size="sm"
+                      className="btn-outline"
+                    >
+                      Cancel Generation
+                    </Button>
+                  </div>
                 )}
-              </Button>
+              </div>
               
               {(Object.keys(miniature3DModels).length > 0 || Object.keys(map3DModels).length > 0) && (
                 <div className="bg-green-900/20 border border-green-500/20 rounded-lg p-4">
