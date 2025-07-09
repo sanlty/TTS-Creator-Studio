@@ -585,7 +585,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("3D model generation request:", {
         projectId,
         miniatures: request.selectedMiniatures.length,
-        maps: request.selectedMaps.length
+        maps: `${request.selectedMaps.length} (will remain 2D - no 3D conversion)`
       });
       
       // Check if models already exist to prevent duplicates
@@ -621,7 +621,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           )
         };
         
-        console.log(`Filtered generation request: ${filteredMiniatures.length} miniatures, ${filteredMaps.length} maps`);
+        console.log(`Filtered generation request: ${filteredMiniatures.length} miniatures for 3D conversion, ${filteredMaps.length} maps (will remain 2D)`);
         
         // Start async generation but don't wait for completion
         generateMultiple3DModelsWithSaving(filteredRequest, projectId, userId).catch((error: any) => {

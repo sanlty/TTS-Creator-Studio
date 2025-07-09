@@ -249,3 +249,7 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Improved miniature artwork prompts to specifically request full-body characters for better 3D model conversion
   - Enhanced miniature generation with neutral backgrounds and optimal viewing angles for Meshy AI processing
   - Modified miniature prompts to enforce blank white backgrounds and prevent partial body shots for cleaner 3D processing
+- **January 2025**: Clarified console logging to show that 3D generation correctly processes only miniatures, not maps
+  - Updated console logs to explicitly show maps remain as 2D tactical battle maps
+  - Console now displays "maps: X (will remain 2D - no 3D conversion)" to prevent user confusion
+  - 3D generation system correctly processes only selected miniatures while skipping maps entirely
