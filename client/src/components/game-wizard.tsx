@@ -3366,19 +3366,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                     )}
                     Save Progress
                   </Button>
-                  <Button 
-                    onClick={() => {
-                      // Show a helpful message about individual generation
-                      toast({
-                        title: "Artwork Generation Tip",
-                        description: "For best results, generate artwork individually using the 'Generate Art' buttons on each item.",
-                      });
-                    }}
-                    variant="outline"
-                    className="btn-outline"
-                  >
-                    💡 Generation Tips
-                  </Button>
+
                   <Button 
                     onClick={() => setCurrentStep(3)}
                     className="btn-primary"
