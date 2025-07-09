@@ -5,6 +5,8 @@ import { insertProjectSchema, insertScriptTemplateSchema, insertDeckCardSchema, 
 import multer from "multer";
 import { generateGameContent, generateCardArtwork, generateMiniatureArtwork, generateMapArtwork, refineGameRules, regenerateStory, type GameConcept } from "./openai";
 import { setupAuth, isAuthenticated } from "./replitAuth";
+import axios from "axios";
+import sharp from "sharp";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -197,38 +199,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Image crop endpoint (simplified - for now returns original URL)
+  // Image crop endpoint
   app.post('/api/crop-image', async (req, res) => {
     try {
       const { imageUrl, x, y, width, height } = req.body;
-      
-      // For now, we'll return the original URL
-      // In a real implementation, you'd use a library like Sharp to crop the image
       console.log('Crop request:', { imageUrl, x, y, width, height });
       
-      // Simulate processing time
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      const response = await axios.get(imageUrl, { responseType: 'arraybuffer' });
+      const imageBuffer = Buffer.from(response.data);
       
-      res.json({ url: imageUrl });
+      // Crop the image
+      const croppedBuffer = await sharp(imageBuffer)
+        .extract({ left: Math.round(x), top: Math.round(y), width: Math.round(width), height: Math.round(height) })
+        .png()
+        .toBuffer();
+      
+      // Convert to base64 data URL for immediate use
+      const base64Image = croppedBuffer.toString('base64');
+      const dataUrl = `data:image/png;base64,${base64Image}`;
+      
+      res.json({ url: dataUrl });
     } catch (error) {
       console.error('Image crop error:', error);
       res.status(500).json({ message: 'Failed to crop image' });
     }
   });
 
-  // Image resize endpoint (simplified - for now returns original URL)
+  // Image resize endpoint
   app.post('/api/resize-image', async (req, res) => {
     try {
       const { imageUrl, width, height } = req.body;
-      
-      // For now, we'll return the original URL
-      // In a real implementation, you'd use a library like Sharp to resize the image
       console.log('Resize request:', { imageUrl, width, height });
       
-      // Simulate processing time
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      const response = await axios.get(imageUrl, { responseType: 'arraybuffer' });
+      const imageBuffer = Buffer.from(response.data);
       
-      res.json({ url: imageUrl });
+      // Resize the image
+      const resizedBuffer = await sharp(imageBuffer)
+        .resize(Math.round(width), Math.round(height))
+        .png()
+        .toBuffer();
+      
+      // Convert to base64 data URL for immediate use
+      const base64Image = resizedBuffer.toString('base64');
+      const dataUrl = `data:image/png;base64,${base64Image}`;
+      
+      res.json({ url: dataUrl });
     } catch (error) {
       console.error('Image resize error:', error);
       res.status(500).json({ message: 'Failed to resize image' });
