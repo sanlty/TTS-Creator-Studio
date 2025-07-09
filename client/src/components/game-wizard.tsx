@@ -3741,13 +3741,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                     placeholder="Generated TTS Lua script will appear here..."
                     readOnly={!isEditingScript}
                   />
-                  <div className="text-xs text-gray-400 mt-2">
-                    Debug: Script length: {(editableScript || generatedScript || "").length} characters
-                    <br />
-                    Has generatedScript: {!!generatedScript} | Has editableScript: {!!editableScript}
-                    <br />
-                    Generated preview: {generatedScript ? generatedScript.substring(0, 50) + "..." : "none"}
-                  </div>
+
                   <div className="flex gap-2 mt-3">
                     <Button
                       variant="outline"
