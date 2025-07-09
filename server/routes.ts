@@ -972,77 +972,89 @@ export async function registerRoutes(app: Express): Promise<Server> {
         timestamp: new Date().toISOString()
       };
 
-      // Create a working TTS save file with proper lighting and camera
+      // Create a working TTS save file using official TTS format
       const ttsSaveFile = {
-        SaveName: "Generated Game",
-        GameMode: "Tabletop",
-        Date: "2024-01-01T00:00:00.000Z",
-        Table: "Table_RPG",
-        Sky: "Sky_Sunset",
-        Note: "",
-        Rules: "",
-        PlayerTurn: "",
-        LuaScript: "",
-        LuaScriptState: "",
-        XmlUI: "",
-        CustomUIAssets: [],
-        DecalPallet: [],
-        Decals: [],
-        VectorLines: [],
-        ObjectStates: [
+        "SaveName": "Generated Game", 
+        "GameMode": "None",
+        "Date": "1/1/2024 12:00:00 AM",
+        "Table": "Table_RPG",
+        "Sky": "Sky_Sunset", 
+        "Note": "",
+        "Rules": "",
+        "PlayerTurn": "",
+        "Grid": {
+          "Type": 0,
+          "Lines": false,
+          "Snapping": false,
+          "Offset": false,
+          "xSize": 2.0,
+          "ySize": 2.0
+        },
+        "DrawImage": "",
+        "ObjectStates": [
           {
-            GUID: "abc123",
-            Name: "Die_6",
-            Transform: {
-              posX: 0.0,
-              posY: 2.0,
-              posZ: 0.0,
-              rotX: 0.0,
-              rotY: 0.0,
-              rotZ: 0.0,
-              scaleX: 3.0,
-              scaleY: 3.0,
-              scaleZ: 3.0
+            "GUID": "abc123",
+            "Name": "Custom_Model",
+            "Transform": {
+              "posX": 0.0,
+              "posY": 2.0,
+              "posZ": 0.0,
+              "rotX": 0.0,
+              "rotY": 0.0,
+              "rotZ": 0.0,
+              "scaleX": 2.0,
+              "scaleY": 2.0,
+              "scaleZ": 2.0
             },
-            Nickname: "Test Die",
-            Description: "Test object to verify TTS import works",
-            ColorDiffuse: {
-              r: 1.0,
-              g: 0.0,
-              b: 0.0
+            "Nickname": "Test Block",
+            "Description": "Red test block to verify import",
+            "GMNotes": "",
+            "ColorDiffuse": {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 0.0
             },
-            Locked: false,
-            Grid: true,
-            Snap: true,
-            Autoraise: true,
-            Sticky: true,
-            Tooltip: true,
-            GridProjection: false,
-            HideWhenFaceDown: false,
-            Hands: false,
-            LuaScript: "",
-            LuaScriptState: "",
-            XmlUI: ""
+            "Locked": false,
+            "Grid": true,
+            "Snap": true,
+            "IgnoreFoW": false,
+            "MeasureMovement": false,
+            "DragSelectable": true,
+            "Autoraise": true,
+            "Sticky": true,
+            "Tooltip": true,
+            "GridProjection": false,
+            "HideWhenFaceDown": false,
+            "Hands": false,
+            "CustomMesh": {
+              "MeshURL": "https://raw.githubusercontent.com/Knils/TTSLibrary/master/Chits/Chit.obj",
+              "DiffuseURL": "https://raw.githubusercontent.com/Knils/TTSLibrary/master/Chits/Chit.jpg",
+              "NormalURL": "",
+              "ColliderURL": ""
+            },
+            "LuaScript": "",
+            "LuaScriptState": "",
+            "XmlUI": ""
           }
         ],
-        TabStates: {},
-        CameraStates: [
+        "TabStates": {},
+        "CameraStates": [
           {
-            Position: {
-              x: 0.0,
-              y: 8.0,
-              z: -8.0
+            "Position": {
+              "x": 0.0,
+              "y": 8.0,
+              "z": -8.0
             },
-            Rotation: {
-              x: 30.0,
-              y: 0.0,
-              z: 0.0
+            "Rotation": {
+              "x": 30.0,
+              "y": 0.0,
+              "z": 0.0
             },
-            Distance: 10.0,
-            Zoomed: false
+            "Distance": 10.0,
+            "Zoomed": false
           }
         ],
-        VersionNumber: "14.7.1"
+        "VersionNumber": ""
       };
 
       // Create a comprehensive package with both save file and documentation
