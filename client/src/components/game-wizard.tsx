@@ -91,6 +91,19 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   const [currentStep, setCurrentStep] = useState(initialData?.currentStep || 0);
   const [generationProgress, setGenerationProgress] = useState(0);
   
+  // Debug initial data loading
+  if (initialData) {
+    console.log("GameWizard loading with initial data:", {
+      hasCardArtwork: !!initialData.cardArtwork,
+      cardArtworkKeys: Object.keys(initialData.cardArtwork || {}),
+      cardArtworkValues: Object.values(initialData.cardArtwork || {}),
+      hasMiniatureArtwork: !!initialData.miniatureArtwork,
+      miniatureArtworkKeys: Object.keys(initialData.miniatureArtwork || {}),
+      hasMapArtwork: !!initialData.mapArtwork,
+      mapArtworkKeys: Object.keys(initialData.mapArtwork || {}),
+    });
+  }
+  
   // Form state - initialize from props if available
   const [concept, setConcept] = useState<GameConcept>(initialData?.concept || {
     genre: "",
@@ -270,6 +283,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           miniatureArtwork,
           mapArtwork,
           currentStep,
+          editableStory, // Include the editable story at top level for easier access
           wizardProgress: {
             conceptComplete: !!generatedContent,
             contentReviewed: currentStep >= 1,
@@ -279,6 +293,12 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           projectId: currentProjectId
         }
       };
+      
+      console.log("Saving project data with artwork:", {
+        cardArtwork,
+        miniatureArtwork,
+        mapArtwork
+      });
       
       // If we have a project ID, update existing project; otherwise create new
       if (currentProjectId) {
