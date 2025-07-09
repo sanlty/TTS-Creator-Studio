@@ -575,7 +575,74 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // 3D Model Generation
+  // Individual 3D Model Generation for a single miniature
+  app.post("/api/ai/generate-3d-model", isAuthenticated, async (req: any, res) => {
+    try {
+      const { miniatureName, miniatureImageUrl, projectId } = req.body;
+      const userId = req.user.claims.sub;
+      
+      if (!miniatureName || !miniatureImageUrl || !projectId) {
+        return res.status(400).json({ message: "Missing required fields: miniatureName, miniatureImageUrl, projectId" });
+      }
+      
+      console.log(`Individual 3D model generation request for miniature: ${miniatureName}`);
+      
+      // Check if model already exists
+      const project = await storage.getProject(projectId);
+      if (!project || project.userId !== userId) {
+        return res.status(404).json({ message: "Project not found or access denied" });
+      }
+      
+      const projectData = project.data as any;
+      const existingMiniatureModels = projectData.miniature3DModels || {};
+      
+      if (existingMiniatureModels[miniatureName]) {
+        return res.json({
+          status: 'already_exists',
+          message: `3D model for ${miniatureName} already exists`,
+          modelUrl: existingMiniatureModels[miniatureName]
+        });
+      }
+      
+      // Start individual 3D generation
+      const { generateImageTo3D } = await import('./meshy');
+      
+      // Generate 3D model
+      generateImageTo3D(miniatureImageUrl, 'miniature')
+        .then(async (modelUrl) => {
+          // Save the completed model
+          const currentProject = await storage.getProject(projectId);
+          const currentData = currentProject?.data as any || {};
+          
+          await storage.updateProject(projectId, {
+            data: { 
+              ...currentData, 
+              miniature3DModels: { 
+                ...(currentData.miniature3DModels || {}), 
+                [miniatureName]: modelUrl 
+              }
+            }
+          });
+          
+          console.log(`Individual 3D model completed for: ${miniatureName} -> ${modelUrl}`);
+        })
+        .catch((error) => {
+          console.error(`Individual 3D model generation failed for ${miniatureName}:`, error);
+        });
+      
+      // Return immediately
+      res.json({ 
+        status: 'started',
+        message: `3D model generation started for ${miniatureName}`,
+        miniatureName
+      });
+    } catch (error) {
+      console.error("Individual 3D model generation error:", error);
+      res.status(500).json({ message: "Failed to start individual 3D model generation" });
+    }
+  });
+
+  // 3D Model Generation (bulk - kept for compatibility)
   app.post("/api/ai/generate-3d-models", isAuthenticated, async (req: any, res) => {
     try {
       const request: Generate3DModelsRequest = req.body;

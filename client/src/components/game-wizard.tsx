@@ -751,6 +751,65 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   });
 
   // 3D Model Generation mutation with timeout handling
+  const generateIndividual3DMutation = useMutation({
+    mutationFn: async (miniatureName: string) => {
+      if (!currentProjectId || !miniatureArtwork[miniatureName]) {
+        throw new Error("Missing project ID or miniature artwork");
+      }
+      
+      const response = await apiRequest("POST", "/api/ai/generate-3d-model", {
+        miniatureName,
+        miniatureImageUrl: miniatureArtwork[miniatureName],
+        projectId: currentProjectId
+      });
+      
+      return response.json();
+    },
+    onSuccess: (data, miniatureName) => {
+      toast({
+        title: "3D Generation Started",
+        description: `3D model generation started for ${miniatureName}. This may take 5-15 minutes.`,
+      });
+      
+      // Start polling for completion
+      const pollInterval = setInterval(async () => {
+        if (!currentProjectId) return;
+        
+        try {
+          const response = await apiRequest("GET", `/api/ai/3d-generation-status/${currentProjectId}`);
+          const statusData = await response.json();
+          
+          if (statusData.miniature3DModels[miniatureName]) {
+            // Model is ready
+            setMiniature3DModels(prev => ({
+              ...prev,
+              [miniatureName]: statusData.miniature3DModels[miniatureName]
+            }));
+            
+            clearInterval(pollInterval);
+            
+            toast({
+              title: "3D Model Ready!",
+              description: `3D model for ${miniatureName} has been generated successfully.`,
+            });
+          }
+        } catch (error) {
+          console.error("Error polling 3D status:", error);
+        }
+      }, 10000); // Poll every 10 seconds
+      
+      // Stop polling after 20 minutes
+      setTimeout(() => clearInterval(pollInterval), 20 * 60 * 1000);
+    },
+    onError: (error) => {
+      toast({
+        title: "Generation Failed",
+        description: "Failed to start 3D model generation. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const generate3DModelsMutation = useMutation({
     mutationFn: async () => {
       const request = {
@@ -1232,6 +1291,10 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         ? prev.filter(m => m !== mapName)
         : [...prev, mapName]
     );
+  };
+
+  const generateIndividual3DModel = (miniatureName: string) => {
+    generateIndividual3DMutation.mutate(miniatureName);
   };
 
   // Function to check generation status
@@ -3036,11 +3099,22 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                           )}
                           <span className="text-sm">{miniatureName}</span>
                         </div>
-                        <div className="text-xs">
+                        <div className="flex items-center gap-2">
                           {miniature3DModels[miniatureName] ? (
-                            <span className="text-green-400">✓ 3D Model Ready</span>
+                            <span className="text-green-400 text-xs">✓ 3D Model Ready</span>
                           ) : (
-                            <span className="text-text-secondary">No 3D model</span>
+                            <Button
+                              size="sm"
+                              onClick={() => generateIndividual3DModel(miniatureName)}
+                              disabled={!miniatureArtwork[miniatureName] || generateIndividual3DMutation.isPending}
+                              className="btn-primary-sm text-xs h-6 px-2"
+                            >
+                              {generateIndividual3DMutation.isPending ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                "Generate 3D"
+                              )}
+                            </Button>
                           )}
                         </div>
                       </div>

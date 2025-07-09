@@ -240,6 +240,21 @@
     background-color: #059669;
     color: white !important;
   }
+  
+  .btn-primary-sm {
+    background-color: var(--accent-teal);
+    color: var(--navy-dark) !important;
+    border: none;
+    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.375rem;
+    font-weight: 600;
+  }
+  
+  .btn-primary-sm:hover {
+    opacity: 0.8;
+    color: var(--navy-dark) !important;
+  }
 }
 
 @layer utilities {
