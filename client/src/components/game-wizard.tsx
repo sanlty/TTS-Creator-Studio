@@ -3664,16 +3664,12 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                   Save Progress
                 </Button>
                 <Button 
-                  onClick={() => saveProjectMutation.mutate(true)}
+                  onClick={() => setCurrentStep(5)}
                   disabled={saveProjectMutation.isPending}
                   className="btn-primary"
                 >
-                  {saveProjectMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  ) : (
-                    <Save className="h-4 w-4 mr-2" />
-                  )}
-                  Complete & Save Game
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Finalize Game
                 </Button>
               </div>
             </div>
