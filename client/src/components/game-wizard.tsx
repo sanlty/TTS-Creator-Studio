@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import ModelViewer from './model-viewer';
 import { 
   Wand2, 
   Sparkles, 
@@ -168,6 +169,9 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   
   // Project tracking state
   const [currentProjectId, setCurrentProjectId] = useState<number | null>(initialData?.projectId || null);
+  
+  // Model viewer state
+  const [selectedModel, setSelectedModel] = useState<{ name: string; url: string } | null>(null);
 
   // Debug component initialization
   useEffect(() => {
@@ -3208,7 +3212,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                               {/* Enhanced Model Preview */}
                               <div 
                                 className="aspect-square bg-gradient-to-br from-green-900/20 to-green-800/20 flex items-center justify-center relative group cursor-pointer"
-                                onClick={() => window.open(url, '_blank')}
+                                onClick={() => setSelectedModel({ name, url })}
                               >
                                 {miniatureArtwork[name] ? (
                                   <img 
@@ -3295,7 +3299,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                               {/* Enhanced Model Preview */}
                               <div 
                                 className="aspect-video bg-gradient-to-br from-green-900/20 to-green-800/20 flex items-center justify-center relative group cursor-pointer"
-                                onClick={() => window.open(url, '_blank')}
+                                onClick={() => setSelectedModel({ name, url })}
                               >
                                 {mapArtwork[name] ? (
                                   <img 
@@ -4195,6 +4199,14 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           </div>
         </DialogContent>
       </Dialog>
+      
+      {/* 3D Model Viewer Modal */}
+      <ModelViewer
+        modelUrl={selectedModel?.url || ''}
+        modelName={selectedModel?.name || ''}
+        isOpen={!!selectedModel}
+        onClose={() => setSelectedModel(null)}
+      />
     </div>
   );
 }
