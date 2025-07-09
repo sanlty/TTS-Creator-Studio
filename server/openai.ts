@@ -345,17 +345,24 @@ export async function generateTTSScript(gameRules: string, components: Generated
       messages: [
         {
           role: "system",
-          content: `You are an expert Tabletop Simulator Lua scripting developer. Generate comprehensive Lua scripts that automate the game mechanics described in the rules. 
+          content: `You are an expert Tabletop Simulator Lua scripting developer. Generate ONLY valid Lua syntax - no JavaScript, TypeScript, or other language syntax.
+
+CRITICAL: Only use Lua syntax. Common mistakes to avoid:
+- Use "==" for equality, not "==="
+- Use "~=" for not equal, not "!="
+- Use "and" and "or", not "&&" and "||"
+- Use "not" for negation, not "!"
+- Do not use "const", "let", "var", "function", "is", "typeof"
+- Use Lua table syntax: {key = value}, not {key: value}
 
 Create scripts that handle:
 - Game setup and component spawning
 - Turn management and player actions
 - Card mechanics and deck management
-- Miniature movement and combat
 - Victory condition checking
 - UI elements for game state
 
-Use proper TTS Lua API functions and follow best practices for TTS scripting.`
+Use proper TTS Lua API functions like getObjectFromGUID(), spawnObject(), Player[], etc.`
         },
         {
           role: "user",
@@ -388,7 +395,28 @@ Make the script modular, well-commented, and production-ready for Tabletop Simul
       ]
     });
 
-    return response.choices[0].message.content || "-- Failed to generate script";
+    let script = response.choices[0].message.content || "-- Failed to generate script";
+    
+    // Fix common JavaScript/TypeScript syntax that might leak into Lua
+    script = script
+      .replace(/\bconst\s+/g, 'local ')
+      .replace(/\blet\s+/g, 'local ')
+      .replace(/\bvar\s+/g, 'local ')
+      .replace(/\bfunction\s+([a-zA-Z_]\w*)\s*\(/g, 'function $1(')
+      .replace(/===/g, '==')
+      .replace(/!==/g, '~=')
+      .replace(/!=/g, '~=')
+      .replace(/&&/g, ' and ')
+      .replace(/\|\|/g, ' or ')
+      .replace(/\bis\b/g, '==')
+      .replace(/\btypeof\b/g, 'type')
+      .replace(/\bnull\b/g, 'nil')
+      .replace(/\bundefined\b/g, 'nil')
+      .replace(/(\w+):\s*([^,}]+)/g, '$1 = $2')  // Convert object syntax {key: value} to {key = value}
+      .replace(/\bfalse\b/g, 'false')
+      .replace(/\btrue\b/g, 'true');
+    
+    return script;
   } catch (error) {
     console.error("Failed to generate TTS script:", error);
     throw new Error("Failed to generate TTS script: " + (error as Error).message);

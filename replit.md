@@ -165,3 +165,9 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Updated UI from "Export TTS Plugin" to "Download TTS Save File" for clarity
   - Save files now import directly via Games → Saved Games → Import in Tabletop Simulator
   - Resolved all object reference errors that prevented TTS from loading generated games
+- **January 2025**: Fixed Lua script syntax errors causing TTS script load failures
+  - Enhanced AI prompt to explicitly prevent JavaScript/TypeScript syntax in Lua scripts
+  - Added comprehensive syntax validation and auto-correction for generated scripts
+  - Fixed common syntax errors: "is" → "==", "const/let/var" → "local", "&&/||" → "and/or"
+  - Added proper Lua table syntax conversion and null handling
+  - Scripts now load without syntax errors in Tabletop Simulator console
