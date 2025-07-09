@@ -485,6 +485,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/finalize-card", isAuthenticated, async (req, res) => {
+    try {
+      const { cardName, cardArtwork, cardFrame, cardDescription, cardType, theme } = req.body;
+      console.log("Card finalization request:", { cardName, cardType, theme });
+      
+      // Upload artwork to Steam Cloud if it's not already uploaded
+      let steamArtworkUrl = cardArtwork;
+      if (!cardArtwork.includes('steamusercontent.com')) {
+        steamArtworkUrl = await uploadGeneratedImageToSteam(cardArtwork);
+      }
+      
+      // Create finalized card data
+      const finalizedCard = {
+        name: cardName,
+        description: cardDescription,
+        type: cardType,
+        theme: theme,
+        artworkUrl: steamArtworkUrl,
+        frameData: cardFrame,
+        finalizedAt: new Date().toISOString()
+      };
+      
+      console.log('Card finalized:', finalizedCard);
+      
+      res.json({ 
+        success: true, 
+        finalizedCard,
+        steamUrl: steamArtworkUrl 
+      });
+    } catch (error) {
+      console.error('Card finalization error:', error);
+      res.status(500).json({ message: 'Failed to finalize card' });
+    }
+  });
+
   app.post("/api/ai/refine-rules", async (req, res) => {
     try {
       const { currentRules, feedback } = req.body;

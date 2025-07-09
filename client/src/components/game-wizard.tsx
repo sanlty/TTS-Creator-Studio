@@ -152,6 +152,9 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   const [masterFrameUrl, setMasterFrameUrl] = useState<string>('');
   const [frameColor, setFrameColor] = useState<string>('#8B5CF6'); // Default purple
   
+  // Card finalization state
+  const [finalizedCards, setFinalizedCards] = useState<Record<string, boolean>>({});
+  
   // Project tracking state
   const [currentProjectId, setCurrentProjectId] = useState<number | null>(initialData?.projectId || null);
   
@@ -974,6 +977,42 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       toast({
         title: "Frame Generation Failed",
         description: error.message || "Failed to generate card frame. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Card finalization mutation
+  const finalizeCardMutation = useMutation({
+    mutationFn: async ({ cardName, cardArtwork, cardFrame, cardDescription, cardType }: { 
+      cardName: string; 
+      cardArtwork: string; 
+      cardFrame: string; 
+      cardDescription: string; 
+      cardType: string; 
+    }) => {
+      const response = await apiRequest("POST", "/api/finalize-card", {
+        cardName,
+        cardArtwork,
+        cardFrame,
+        cardDescription,
+        cardType,
+        theme: concept.theme
+      });
+      return response.json();
+    },
+    onSuccess: (data, variables) => {
+      const { cardName } = variables;
+      setFinalizedCards(prev => ({ ...prev, [cardName]: true }));
+      toast({
+        title: "Card Finalized!",
+        description: `"${cardName}" has been saved and uploaded to Steam Cloud.`,
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Finalization Failed",
+        description: error.message || "Failed to finalize card. Please try again.",
         variant: "destructive",
       });
     },
@@ -1842,6 +1881,42 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                           </div>
                                         )}
                                       </div>
+                                    )}
+                                    
+                                    {/* Finalize button */}
+                                    {cardArtwork[deckCard.name] && cardFrames[deckCard.name] && (
+                                      <Button
+                                        onClick={() => finalizeCardMutation.mutate({
+                                          cardName: deckCard.name,
+                                          cardArtwork: cardArtwork[deckCard.name],
+                                          cardFrame: cardFrames[deckCard.name],
+                                          cardDescription: cardIdea.description,
+                                          cardType: cardIdea.type
+                                        })}
+                                        disabled={finalizeCardMutation.isPending || finalizedCards[deckCard.name]}
+                                        className={`w-full text-sm ${
+                                          finalizedCards[deckCard.name] 
+                                            ? 'btn-success' 
+                                            : 'btn-primary'
+                                        }`}
+                                      >
+                                        {finalizeCardMutation.isPending ? (
+                                          <>
+                                            <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                            Finalizing...
+                                          </>
+                                        ) : finalizedCards[deckCard.name] ? (
+                                          <>
+                                            <Check className="h-4 w-4 mr-2" />
+                                            Finalized & Saved
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Upload className="h-4 w-4 mr-2" />
+                                            Finalize Card
+                                          </>
+                                        )}
+                                      </Button>
                                     )}
                                   </div>
                               

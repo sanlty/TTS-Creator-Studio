@@ -208,6 +208,17 @@
     background-color: var(--accent-teal);
     color: var(--navy-dark) !important;
   }
+  
+  .btn-success {
+    background-color: #10b981;
+    color: white !important;
+    border: none;
+  }
+  
+  .btn-success:hover {
+    background-color: #059669;
+    color: white !important;
+  }
 }
 
 @layer utilities {
