@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertProjectSchema, insertScriptTemplateSchema, insertDeckCardSchema, insertMiniatureSchema, insertGameSessionSchema } from "@shared/schema";
 import multer from "multer";
+import { generateGameContent, generateCardArtwork, generateMiniatureArtwork, generateMapArtwork, refineGameRules, type GameConcept } from "./openai";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -271,6 +272,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ message: "Failed to delete session" });
+    }
+  });
+
+  // AI Game Creation Wizard Routes
+  app.post("/api/ai/generate-game", async (req, res) => {
+    try {
+      const concept: GameConcept = req.body;
+      const content = await generateGameContent(concept);
+      res.json(content);
+    } catch (error) {
+      console.error("AI generation error:", error);
+      res.status(500).json({ message: "Failed to generate game content" });
+    }
+  });
+
+  app.post("/api/ai/generate-card-art", async (req, res) => {
+    try {
+      const { cardName, cardDescription, theme } = req.body;
+      const artwork = await generateCardArtwork(cardName, cardDescription, theme);
+      res.json(artwork);
+    } catch (error) {
+      console.error("Card artwork generation error:", error);
+      res.status(500).json({ message: "Failed to generate card artwork" });
+    }
+  });
+
+  app.post("/api/ai/generate-miniature-art", async (req, res) => {
+    try {
+      const { miniatureName, miniatureDescription, theme } = req.body;
+      const artwork = await generateMiniatureArtwork(miniatureName, miniatureDescription, theme);
+      res.json(artwork);
+    } catch (error) {
+      console.error("Miniature artwork generation error:", error);
+      res.status(500).json({ message: "Failed to generate miniature artwork" });
+    }
+  });
+
+  app.post("/api/ai/generate-map-art", async (req, res) => {
+    try {
+      const { mapName, mapDescription, theme } = req.body;
+      const artwork = await generateMapArtwork(mapName, mapDescription, theme);
+      res.json(artwork);
+    } catch (error) {
+      console.error("Map artwork generation error:", error);
+      res.status(500).json({ message: "Failed to generate map artwork" });
+    }
+  });
+
+  app.post("/api/ai/refine-rules", async (req, res) => {
+    try {
+      const { currentRules, feedback } = req.body;
+      const refinedRules = await refineGameRules(currentRules, feedback);
+      res.json({ rules: refinedRules });
+    } catch (error) {
+      console.error("Rules refinement error:", error);
+      res.status(500).json({ message: "Failed to refine game rules" });
     }
   });
 

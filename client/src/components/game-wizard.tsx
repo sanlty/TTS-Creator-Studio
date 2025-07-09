@@ -1,0 +1,712 @@
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { 
+  Wand2, 
+  Sparkles, 
+  FileText, 
+  Image as ImageIcon, 
+  Users, 
+  Crown, 
+  Map, 
+  Save, 
+  Download,
+  RefreshCw,
+  CheckCircle,
+  Loader2
+} from "lucide-react";
+
+interface GameConcept {
+  genre: string;
+  theme: string;
+  mechanics: string[];
+  playerCount: string;
+  duration: string;
+  complexity: string;
+  description: string;
+}
+
+interface GeneratedContent {
+  rules: string;
+  story: string;
+  cardIdeas: Array<{
+    name: string;
+    type: string;
+    description: string;
+    mechanics: string;
+  }>;
+  miniatureIdeas: Array<{
+    name: string;
+    type: string;
+    description: string;
+    role: string;
+  }>;
+  mapIdeas: Array<{
+    name: string;
+    type: string;
+    description: string;
+    features: string[];
+  }>;
+}
+
+interface GeneratedArtwork {
+  [key: string]: string; // id -> url mapping
+}
+
+export default function GameWizard() {
+  const { toast } = useToast();
+  const [currentStep, setCurrentStep] = useState(0);
+  const [generationProgress, setGenerationProgress] = useState(0);
+  
+  // Form state
+  const [concept, setConcept] = useState<GameConcept>({
+    genre: "",
+    theme: "",
+    mechanics: [],
+    playerCount: "",
+    duration: "",
+    complexity: "",
+    description: ""
+  });
+  
+  // Generated content state
+  const [generatedContent, setGeneratedContent] = useState<GeneratedContent | null>(null);
+  const [cardArtwork, setCardArtwork] = useState<GeneratedArtwork>({});
+  const [miniatureArtwork, setMiniatureArtwork] = useState<GeneratedArtwork>({});
+  const [mapArtwork, setMapArtwork] = useState<GeneratedArtwork>({});
+  const [selectedCards, setSelectedCards] = useState<string[]>([]);
+  const [selectedMiniatures, setSelectedMiniatures] = useState<string[]>([]);
+  const [selectedMaps, setSelectedMaps] = useState<string[]>([]);
+
+  const generateGameMutation = useMutation({
+    mutationFn: async (concept: GameConcept) => {
+      return apiRequest("POST", "/api/ai/generate-game", concept);
+    },
+    onSuccess: (data) => {
+      setGeneratedContent(data);
+      setCurrentStep(1);
+      toast({
+        title: "Game Content Generated!",
+        description: "Your game concept has been developed with AI assistance.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Generation Failed",
+        description: "Failed to generate game content. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const generateArtworkMutation = useMutation({
+    mutationFn: async ({ type, name, description, theme }: { type: string; name: string; description: string; theme: string }) => {
+      const endpoint = type === 'card' ? '/api/ai/generate-card-art' : 
+                     type === 'miniature' ? '/api/ai/generate-miniature-art' : 
+                     '/api/ai/generate-map-art';
+      
+      const body = type === 'card' ? { cardName: name, cardDescription: description, theme } :
+                   type === 'miniature' ? { miniatureName: name, miniatureDescription: description, theme } :
+                   { mapName: name, mapDescription: description, theme };
+      
+      return apiRequest("POST", endpoint, body);
+    },
+    onSuccess: (data, variables) => {
+      const { type, name } = variables;
+      if (type === 'card') {
+        setCardArtwork(prev => ({ ...prev, [name]: data.url }));
+      } else if (type === 'miniature') {
+        setMiniatureArtwork(prev => ({ ...prev, [name]: data.url }));
+      } else {
+        setMapArtwork(prev => ({ ...prev, [name]: data.url }));
+      }
+    },
+  });
+
+  const saveProjectMutation = useMutation({
+    mutationFn: async () => {
+      const projectData = {
+        name: `${concept.genre} Game - ${concept.theme}`,
+        description: concept.description,
+        type: "wizard-generated",
+        data: {
+          concept,
+          generatedContent,
+          selectedCards,
+          selectedMiniatures,
+          selectedMaps,
+          cardArtwork,
+          miniatureArtwork,
+          mapArtwork
+        }
+      };
+      return apiRequest("POST", "/api/projects", projectData);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Project Saved!",
+        description: "Your generated game has been saved to your projects.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+    },
+  });
+
+  const handleMechanicToggle = (mechanic: string) => {
+    setConcept(prev => ({
+      ...prev,
+      mechanics: prev.mechanics.includes(mechanic)
+        ? prev.mechanics.filter(m => m !== mechanic)
+        : [...prev.mechanics, mechanic]
+    }));
+  };
+
+  const handleGenerateGame = () => {
+    if (!concept.genre || !concept.theme || !concept.description) {
+      toast({
+        title: "Missing Information",
+        description: "Please fill in all required fields before generating.",
+        variant: "destructive",
+      });
+      return;
+    }
+    generateGameMutation.mutate(concept);
+  };
+
+  const handleGenerateArtwork = (type: string, name: string, description: string) => {
+    generateArtworkMutation.mutate({ 
+      type, 
+      name, 
+      description, 
+      theme: concept.theme 
+    });
+  };
+
+  const handleCardSelection = (cardName: string) => {
+    setSelectedCards(prev => 
+      prev.includes(cardName) 
+        ? prev.filter(c => c !== cardName)
+        : [...prev, cardName]
+    );
+  };
+
+  const handleMiniatureSelection = (miniatureName: string) => {
+    setSelectedMiniatures(prev => 
+      prev.includes(miniatureName) 
+        ? prev.filter(m => m !== miniatureName)
+        : [...prev, miniatureName]
+    );
+  };
+
+  const handleMapSelection = (mapName: string) => {
+    setSelectedMaps(prev => 
+      prev.includes(mapName) 
+        ? prev.filter(m => m !== mapName)
+        : [...prev, mapName]
+    );
+  };
+
+  const genres = [
+    "Fantasy", "Sci-Fi", "Horror", "Mystery", "Adventure", "Strategy", 
+    "Social Deduction", "Cooperative", "Economic", "War", "Racing", "Party"
+  ];
+
+  const mechanics = [
+    "Deck Building", "Area Control", "Hand Management", "Tile Placement",
+    "Resource Management", "Worker Placement", "Dice Rolling", "Set Collection",
+    "Engine Building", "Drafting", "Bluffing", "Auction", "Cooperative Play"
+  ];
+
+  const steps = [
+    { title: "Game Concept", icon: Wand2 },
+    { title: "Review Content", icon: FileText },
+    { title: "Generate Artwork", icon: ImageIcon },
+    { title: "Finalize Game", icon: CheckCircle }
+  ];
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-8">
+      {/* Progress Header */}
+      <Card className="navy-card border rounded-xl">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-2xl bg-gradient-to-r from-accent-teal to-accent-red bg-clip-text text-transparent">
+                AI Game Creation Wizard
+              </CardTitle>
+              <p className="text-text-secondary mt-2">
+                Transform your game idea into a complete TTS experience with AI assistance
+              </p>
+            </div>
+            <Sparkles className="text-accent-teal text-3xl" />
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between mb-4">
+            {steps.map((step, index) => (
+              <div key={index} className="flex items-center">
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                  index <= currentStep ? 'bg-accent-teal text-navy-dark' : 'bg-navy-light text-text-secondary'
+                }`}>
+                  <step.icon className="h-5 w-5" />
+                </div>
+                {index < steps.length - 1 && (
+                  <div className={`w-16 h-1 mx-2 ${
+                    index < currentStep ? 'bg-accent-teal' : 'bg-navy-light'
+                  }`}></div>
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="text-center">
+            <p className="text-sm text-text-secondary">
+              Step {currentStep + 1} of {steps.length}: {steps[currentStep].title}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Step Content */}
+      {currentStep === 0 && (
+        <Card className="navy-card border rounded-xl">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Wand2 className="text-accent-teal" />
+              Define Your Game Concept
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="grid md:grid-cols-2 gap-6">
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">Genre *</label>
+                  <Select value={concept.genre} onValueChange={(value) => setConcept(prev => ({ ...prev, genre: value }))}>
+                    <SelectTrigger className="navy-input">
+                      <SelectValue placeholder="Select game genre" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {genres.map(genre => (
+                        <SelectItem key={genre} value={genre}>{genre}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Theme *</label>
+                  <Input
+                    placeholder="e.g., Medieval kingdoms, Space exploration, Zombie apocalypse"
+                    value={concept.theme}
+                    onChange={(e) => setConcept(prev => ({ ...prev, theme: e.target.value }))}
+                    className="navy-input"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Player Count</label>
+                  <Select value={concept.playerCount} onValueChange={(value) => setConcept(prev => ({ ...prev, playerCount: value }))}>
+                    <SelectTrigger className="navy-input">
+                      <SelectValue placeholder="Number of players" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="1-2">1-2 Players</SelectItem>
+                      <SelectItem value="2-4">2-4 Players</SelectItem>
+                      <SelectItem value="3-6">3-6 Players</SelectItem>
+                      <SelectItem value="4-8">4-8 Players</SelectItem>
+                      <SelectItem value="6+">6+ Players</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Game Duration</label>
+                  <Select value={concept.duration} onValueChange={(value) => setConcept(prev => ({ ...prev, duration: value }))}>
+                    <SelectTrigger className="navy-input">
+                      <SelectValue placeholder="Expected play time" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="15-30 mins">15-30 minutes</SelectItem>
+                      <SelectItem value="30-60 mins">30-60 minutes</SelectItem>
+                      <SelectItem value="60-90 mins">60-90 minutes</SelectItem>
+                      <SelectItem value="90+ mins">90+ minutes</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Complexity</label>
+                  <Select value={concept.complexity} onValueChange={(value) => setConcept(prev => ({ ...prev, complexity: value }))}>
+                    <SelectTrigger className="navy-input">
+                      <SelectValue placeholder="Game complexity" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Light">Light (Easy to learn)</SelectItem>
+                      <SelectItem value="Medium">Medium (Moderate complexity)</SelectItem>
+                      <SelectItem value="Heavy">Heavy (Complex strategy)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">Game Mechanics</label>
+                  <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto">
+                    {mechanics.map(mechanic => (
+                      <div key={mechanic} className="flex items-center space-x-2">
+                        <Checkbox
+                          checked={concept.mechanics.includes(mechanic)}
+                          onCheckedChange={() => handleMechanicToggle(mechanic)}
+                        />
+                        <label className="text-sm">{mechanic}</label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Game Description *</label>
+                  <Textarea
+                    placeholder="Describe your game idea, what makes it unique, target audience, key features..."
+                    value={concept.description}
+                    onChange={(e) => setConcept(prev => ({ ...prev, description: e.target.value }))}
+                    className="navy-input min-h-32"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <Button 
+                onClick={handleGenerateGame}
+                disabled={generateGameMutation.isPending}
+                className="btn-primary px-8 py-3"
+              >
+                {generateGameMutation.isPending ? (
+                  <>
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    Generating Game...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="mr-2 h-5 w-5" />
+                    Generate Game with AI
+                  </>
+                )}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {currentStep === 1 && generatedContent && (
+        <div className="space-y-6">
+          <Card className="navy-card border rounded-xl">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="text-accent-teal" />
+                Generated Game Content
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Tabs defaultValue="story" className="w-full">
+                <TabsList className="grid w-full grid-cols-4">
+                  <TabsTrigger value="story">Story</TabsTrigger>
+                  <TabsTrigger value="rules">Rules</TabsTrigger>
+                  <TabsTrigger value="cards">Cards ({generatedContent.cardIdeas.length})</TabsTrigger>
+                  <TabsTrigger value="miniatures">Miniatures ({generatedContent.miniatureIdeas.length})</TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="story" className="mt-6">
+                  <div className="bg-white text-navy-dark rounded-lg p-6">
+                    <h3 className="text-xl font-bold mb-4">Game Story & Theme</h3>
+                    <div className="whitespace-pre-line">{generatedContent.story}</div>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="rules" className="mt-6">
+                  <div className="bg-white text-navy-dark rounded-lg p-6">
+                    <h3 className="text-xl font-bold mb-4">Game Rules</h3>
+                    <div className="whitespace-pre-line">{generatedContent.rules}</div>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="cards" className="mt-6">
+                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {generatedContent.cardIdeas.map((card, index) => (
+                      <Card key={index} className={`navy-card border cursor-pointer transition-all ${
+                        selectedCards.includes(card.name) ? 'border-accent-teal' : ''
+                      }`} onClick={() => handleCardSelection(card.name)}>
+                        <CardContent className="p-4">
+                          <div className="flex items-center justify-between mb-2">
+                            <h4 className="font-semibold">{card.name}</h4>
+                            <span className="text-xs bg-accent-teal text-navy-dark px-2 py-1 rounded">
+                              {card.type}
+                            </span>
+                          </div>
+                          <p className="text-sm text-text-secondary mb-2">{card.description}</p>
+                          <p className="text-xs text-accent-teal">{card.mechanics}</p>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="miniatures" className="mt-6">
+                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {generatedContent.miniatureIdeas.map((miniature, index) => (
+                      <Card key={index} className={`navy-card border cursor-pointer transition-all ${
+                        selectedMiniatures.includes(miniature.name) ? 'border-accent-teal' : ''
+                      }`} onClick={() => handleMiniatureSelection(miniature.name)}>
+                        <CardContent className="p-4">
+                          <div className="flex items-center justify-between mb-2">
+                            <h4 className="font-semibold">{miniature.name}</h4>
+                            <span className="text-xs bg-accent-red text-white px-2 py-1 rounded">
+                              {miniature.type}
+                            </span>
+                          </div>
+                          <p className="text-sm text-text-secondary mb-2">{miniature.description}</p>
+                          <p className="text-xs text-accent-teal">{miniature.role}</p>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </TabsContent>
+              </Tabs>
+
+              <div className="flex justify-between mt-6">
+                <Button 
+                  onClick={() => setCurrentStep(0)}
+                  variant="outline"
+                  className="btn-outline"
+                >
+                  Back to Concept
+                </Button>
+                <Button 
+                  onClick={() => setCurrentStep(2)}
+                  className="btn-primary"
+                >
+                  Generate Artwork
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {currentStep === 2 && generatedContent && (
+        <div className="space-y-6">
+          <Card className="navy-card border rounded-xl">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <ImageIcon className="text-accent-teal" />
+                Generate AI Artwork
+              </CardTitle>
+              <p className="text-text-secondary">
+                Create custom artwork for your selected cards, miniatures, and maps
+              </p>
+            </CardHeader>
+            <CardContent>
+              <Tabs defaultValue="cards" className="w-full">
+                <TabsList className="grid w-full grid-cols-3">
+                  <TabsTrigger value="cards">Cards ({selectedCards.length})</TabsTrigger>
+                  <TabsTrigger value="miniatures">Miniatures ({selectedMiniatures.length})</TabsTrigger>
+                  <TabsTrigger value="maps">Maps ({generatedContent.mapIdeas.length})</TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="cards" className="mt-6">
+                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {selectedCards.map(cardName => {
+                      const card = generatedContent.cardIdeas.find(c => c.name === cardName);
+                      if (!card) return null;
+                      
+                      return (
+                        <Card key={cardName} className="navy-card border">
+                          <CardContent className="p-4">
+                            <h4 className="font-semibold mb-2">{card.name}</h4>
+                            {cardArtwork[cardName] ? (
+                              <img 
+                                src={cardArtwork[cardName]} 
+                                alt={card.name}
+                                className="w-full aspect-[2/3] object-cover rounded mb-2"
+                              />
+                            ) : (
+                              <div className="w-full aspect-[2/3] bg-navy-light rounded mb-2 flex items-center justify-center">
+                                <ImageIcon className="text-text-secondary" />
+                              </div>
+                            )}
+                            <Button
+                              onClick={() => handleGenerateArtwork('card', card.name, card.description)}
+                              disabled={generateArtworkMutation.isPending}
+                              className="w-full btn-secondary text-sm"
+                            >
+                              {generateArtworkMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Generate Art"}
+                            </Button>
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="miniatures" className="mt-6">
+                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {selectedMiniatures.map(miniatureName => {
+                      const miniature = generatedContent.miniatureIdeas.find(m => m.name === miniatureName);
+                      if (!miniature) return null;
+                      
+                      return (
+                        <Card key={miniatureName} className="navy-card border">
+                          <CardContent className="p-4">
+                            <h4 className="font-semibold mb-2">{miniature.name}</h4>
+                            {miniatureArtwork[miniatureName] ? (
+                              <img 
+                                src={miniatureArtwork[miniatureName]} 
+                                alt={miniature.name}
+                                className="w-full aspect-square object-cover rounded mb-2"
+                              />
+                            ) : (
+                              <div className="w-full aspect-square bg-navy-light rounded mb-2 flex items-center justify-center">
+                                <Crown className="text-text-secondary" />
+                              </div>
+                            )}
+                            <Button
+                              onClick={() => handleGenerateArtwork('miniature', miniature.name, miniature.description)}
+                              disabled={generateArtworkMutation.isPending}
+                              className="w-full btn-secondary text-sm"
+                            >
+                              {generateArtworkMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Generate Art"}
+                            </Button>
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="maps" className="mt-6">
+                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {generatedContent.mapIdeas.map((map, index) => (
+                      <Card key={index} className="navy-card border">
+                        <CardContent className="p-4">
+                          <h4 className="font-semibold mb-2">{map.name}</h4>
+                          {mapArtwork[map.name] ? (
+                            <img 
+                              src={mapArtwork[map.name]} 
+                              alt={map.name}
+                              className="w-full aspect-square object-cover rounded mb-2"
+                            />
+                          ) : (
+                            <div className="w-full aspect-square bg-navy-light rounded mb-2 flex items-center justify-center">
+                              <Map className="text-text-secondary" />
+                            </div>
+                          )}
+                          <Button
+                            onClick={() => handleGenerateArtwork('map', map.name, map.description)}
+                            disabled={generateArtworkMutation.isPending}
+                            className="w-full btn-secondary text-sm"
+                          >
+                            {generateArtworkMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Generate Art"}
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </TabsContent>
+              </Tabs>
+
+              <div className="flex justify-between mt-6">
+                <Button 
+                  onClick={() => setCurrentStep(1)}
+                  variant="outline"
+                  className="btn-outline"
+                >
+                  Back to Content
+                </Button>
+                <Button 
+                  onClick={() => setCurrentStep(3)}
+                  className="btn-primary"
+                >
+                  Finalize Game
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {currentStep === 3 && (
+        <Card className="navy-card border rounded-xl">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CheckCircle className="text-accent-teal" />
+              Your Game is Ready!
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="bg-navy-light rounded-lg p-6">
+              <h3 className="text-xl font-semibold mb-4">Game Summary</h3>
+              <div className="grid md:grid-cols-2 gap-4 text-sm">
+                <div>
+                  <p><strong>Genre:</strong> {concept.genre}</p>
+                  <p><strong>Theme:</strong> {concept.theme}</p>
+                  <p><strong>Players:</strong> {concept.playerCount}</p>
+                  <p><strong>Duration:</strong> {concept.duration}</p>
+                </div>
+                <div>
+                  <p><strong>Selected Cards:</strong> {selectedCards.length}</p>
+                  <p><strong>Selected Miniatures:</strong> {selectedMiniatures.length}</p>
+                  <p><strong>Map Designs:</strong> {generatedContent?.mapIdeas.length || 0}</p>
+                  <p><strong>Artwork Generated:</strong> {Object.keys(cardArtwork).length + Object.keys(miniatureArtwork).length + Object.keys(mapArtwork).length}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-4">
+              <Button 
+                onClick={() => saveProjectMutation.mutate()}
+                disabled={saveProjectMutation.isPending}
+                className="btn-primary"
+              >
+                <Save className="mr-2 h-4 w-4" />
+                Save to Projects
+              </Button>
+              <Button variant="outline" className="btn-outline">
+                <Download className="mr-2 h-4 w-4" />
+                Export TTS Files
+              </Button>
+              <Button 
+                onClick={() => {
+                  setCurrentStep(0);
+                  setGeneratedContent(null);
+                  setConcept({
+                    genre: "",
+                    theme: "",
+                    mechanics: [],
+                    playerCount: "",
+                    duration: "",
+                    complexity: "",
+                    description: ""
+                  });
+                }}
+                variant="outline" 
+                className="btn-outline"
+              >
+                <RefreshCw className="mr-2 h-4 w-4" />
+                Create Another Game
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

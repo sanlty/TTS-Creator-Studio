@@ -5,16 +5,23 @@ import DeckBuilder from "@/components/deck-builder";
 import MiniatureManager from "@/components/miniature-manager";
 import RulesGenerator from "@/components/rules-generator";
 import AsyncTools from "@/components/async-tools";
+import GameWizard from "@/components/game-wizard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Box, Code, Layers, Crown, BookOpen, Clock, ExternalLink, Play, Rocket } from "lucide-react";
+import { Box, Code, Layers, Crown, BookOpen, Clock, ExternalLink, Play, Rocket, Wand2 } from "lucide-react";
 
-type ActiveTool = 'script-generator' | 'deck-builder' | 'miniature-manager' | 'rules-generator' | 'async-tools';
+type ActiveTool = 'game-wizard' | 'script-generator' | 'deck-builder' | 'miniature-manager' | 'rules-generator' | 'async-tools';
 
 export default function Home() {
-  const [activeTool, setActiveTool] = useState<ActiveTool>('script-generator');
+  const [activeTool, setActiveTool] = useState<ActiveTool>('game-wizard');
 
   const tools = [
+    {
+      id: 'game-wizard' as const,
+      name: 'Game Wizard',
+      icon: Wand2,
+      description: 'AI-powered complete game creation from concept to TTS implementation'
+    },
     {
       id: 'script-generator' as const,
       name: 'Script Generator',
@@ -49,21 +56,21 @@ export default function Home() {
 
   const features = [
     {
+      icon: Wand2,
+      title: 'AI Game Wizard',
+      description: 'Complete game creation with AI-generated artwork, rules, and components',
+      color: 'text-accent-teal'
+    },
+    {
       icon: Code,
       title: 'Lua Script Generator',
       description: 'Generate TTS-compatible Lua scripts with templates and snippets',
-      color: 'text-accent-teal'
+      color: 'text-accent-red'
     },
     {
       icon: Layers,
       title: 'Deck Builder',
       description: 'Create custom card decks with image processing and layout tools',
-      color: 'text-accent-red'
-    },
-    {
-      icon: Crown,
-      title: 'Miniature Manager',
-      description: 'Edit images and manage metadata for custom miniatures',
       color: 'text-warning'
     },
     {
@@ -97,6 +104,8 @@ export default function Home() {
 
   const renderToolContent = () => {
     switch (activeTool) {
+      case 'game-wizard':
+        return <GameWizard />;
       case 'script-generator':
         return <ScriptGenerator />;
       case 'deck-builder':
@@ -108,7 +117,7 @@ export default function Home() {
       case 'async-tools':
         return <AsyncTools />;
       default:
-        return <ScriptGenerator />;
+        return <GameWizard />;
     }
   };
 
