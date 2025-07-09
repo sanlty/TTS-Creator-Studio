@@ -3117,93 +3117,65 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                 Transform your 2D miniature artwork into 3D models for enhanced Tabletop Simulator gameplay. Maps will remain as 2D table-sized boards optimized for strategic gameplay.
               </p>
               
-              <div className="grid md:grid-cols-2 gap-6 mb-6">
-                <div className="space-y-4">
-                  <h4 className="font-medium">Selected Miniatures ({selectedMiniatures.length})</h4>
-                  <div className="space-y-2 max-h-48 overflow-y-auto">
-                    {selectedMiniatures.map(miniatureName => (
-                      <div key={miniatureName} className="bg-navy rounded p-3 space-y-2">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            {miniatureArtwork[miniatureName] && (
-                              <img 
-                                src={miniatureArtwork[miniatureName]} 
-                                alt={miniatureName}
-                                className="w-12 h-12 object-cover rounded"
-                              />
-                            )}
-                            <span className="text-sm">{miniatureName}</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            {miniature3DModels[miniatureName] ? (
-                              <span className="text-green-400 text-xs">✓ 3D Model Ready</span>
-                            ) : (
-                              <Button
-                                size="sm"
-                                onClick={() => generateIndividual3DModel(miniatureName)}
-                                disabled={!miniatureArtwork[miniatureName] || miniatureGenerating[miniatureName]}
-                                className="btn-primary-sm text-xs h-6 px-2"
-                              >
-                                {miniatureGenerating[miniatureName] ? (
-                                  <Loader2 className="h-3 w-3 animate-spin" />
-                                ) : (
-                                  "Generate 3D"
-                                )}
-                              </Button>
-                            )}
-                          </div>
-                        </div>
-                        
-                        {/* Individual Progress Bar */}
-                        {miniatureGenerating[miniatureName] && (
-                          <div className="space-y-1">
-                            <div className="flex justify-between text-xs">
-                              <span className="text-text-secondary">Generating 3D Model...</span>
-                              <span className="text-accent-teal">{miniatureProgress[miniatureName] || 0}%</span>
-                            </div>
-                            <div className="w-full bg-navy-light rounded-full h-2">
-                              <div 
-                                className="bg-accent-teal h-2 rounded-full transition-all duration-300"
-                                style={{ width: `${miniatureProgress[miniatureName] || 0}%` }}
-                              />
-                            </div>
-                            <div className="text-xs text-text-secondary text-center">
-                              This may take 5-15 minutes
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                    {selectedMiniatures.length === 0 && (
-                      <p className="text-text-secondary text-sm">No miniatures selected for 3D generation</p>
-                    )}
-                  </div>
-                </div>
-                
-                <div className="space-y-4">
-                  <h4 className="font-medium">Table-Sized Maps ({selectedMaps.length})</h4>
-                  <div className="space-y-2 max-h-48 overflow-y-auto">
-                    {selectedMaps.map(mapName => (
-                      <div key={mapName} className="flex items-center justify-between bg-navy rounded p-3">
-                        <div className="flex items-center gap-3">
-                          {mapArtwork[mapName] && (
+              <div className="space-y-4 mb-6">
+                <h4 className="font-medium">Selected Miniatures ({selectedMiniatures.length})</h4>
+                <div className="space-y-3 max-h-96 overflow-y-auto">
+                  {selectedMiniatures.map(miniatureName => (
+                    <div key={miniatureName} className="bg-navy rounded-lg p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-4">
+                          {miniatureArtwork[miniatureName] && (
                             <img 
-                              src={mapArtwork[mapName]} 
-                              alt={mapName}
-                              className="w-12 h-12 object-cover rounded"
+                              src={miniatureArtwork[miniatureName]} 
+                              alt={miniatureName}
+                              className="w-16 h-16 object-cover rounded-lg"
                             />
                           )}
-                          <span className="text-sm">{mapName}</span>
+                          <span className="text-base font-medium">{miniatureName}</span>
                         </div>
-                        <div className="text-xs">
-                          <span className="text-blue-400">✓ 2D Battle Map</span>
+                        <div className="flex items-center gap-2">
+                          {miniature3DModels[miniatureName] ? (
+                            <span className="text-green-400 text-sm font-medium">✓ 3D Model Ready</span>
+                          ) : (
+                            <Button
+                              size="sm"
+                              onClick={() => generateIndividual3DModel(miniatureName)}
+                              disabled={!miniatureArtwork[miniatureName] || miniatureGenerating[miniatureName]}
+                              className="btn-primary-sm text-xs h-7 px-3"
+                            >
+                              {miniatureGenerating[miniatureName] ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                "Generate 3D"
+                              )}
+                            </Button>
+                          )}
                         </div>
                       </div>
-                    ))}
-                    {selectedMaps.length === 0 && (
-                      <p className="text-text-secondary text-sm">No maps selected for your game</p>
-                    )}
-                  </div>
+                      
+                      {/* Individual Progress Bar */}
+                      {miniatureGenerating[miniatureName] && (
+                        <div className="space-y-2">
+                          <div className="flex justify-between text-sm">
+                            <span className="text-text-secondary">Generating 3D Model...</span>
+                            <span className="text-accent-teal font-medium">{miniatureProgress[miniatureName] || 0}%</span>
+                          </div>
+                          <div className="w-full bg-navy-light rounded-full h-3">
+                            <div 
+                              className="bg-accent-teal h-3 rounded-full transition-all duration-300"
+                              style={{ width: `${miniatureProgress[miniatureName] || 0}%` }}
+                            />
+                          </div>
+                          <div className="text-xs text-text-secondary text-center">
+                            This may take 5-15 minutes
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                  {selectedMiniatures.length === 0 && (
+                    <p className="text-text-secondary text-sm">No miniatures selected for 3D generation</p>
+                  )}
                 </div>
               </div>
               
