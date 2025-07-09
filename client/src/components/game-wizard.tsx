@@ -236,6 +236,32 @@ export default function GameWizard({ initialData }: GameWizardProps) {
               progress: progress + '%'
             });
             
+            // Restart progress simulation for this miniature
+            const originalStartTime = parseInt(startTime);
+            const progressInterval = setInterval(() => {
+              const currentElapsed = Date.now() - originalStartTime;
+              const minutes = currentElapsed / (1000 * 60);
+              
+              // Simulate progress over 15 minutes
+              const newProgress = Math.min(95, Math.round((minutes / 15) * 100));
+              setMiniatureProgress(prev => ({ 
+                ...prev, 
+                [miniatureName]: Math.max(prev[miniatureName] || 0, newProgress) // Prevent backwards movement
+              }));
+              
+              // Update localStorage with current progress (only if increased)
+              if (projectId) {
+                const storedProgress = localStorage.getItem(`miniature-progress-${projectId}-${miniatureName}`);
+                const currentStored = storedProgress ? parseInt(storedProgress) : 0;
+                const finalProgress = Math.max(currentStored, newProgress);
+                localStorage.setItem(`miniature-progress-${projectId}-${miniatureName}`, finalProgress.toString());
+              }
+              
+              if (newProgress >= 95) {
+                clearInterval(progressInterval);
+              }
+            }, 10000); // Update every 10 seconds
+            
             // Continue polling for this miniature
             const pollInterval = setInterval(async () => {
               try {
@@ -258,6 +284,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                   localStorage.removeItem(`miniature-start-${projectId}-${miniatureName}`);
                   
                   clearInterval(pollInterval);
+                  clearInterval(progressInterval);
                   
                   toast({
                     title: "3D Model Ready!",
@@ -268,6 +295,22 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                 console.error("Error polling individual 3D status:", error);
               }
             }, 10000); // Poll every 10 seconds
+            
+            // Store intervals for cleanup
+            setTimeout(() => {
+              // Stop progress simulation after 20 minutes
+              clearInterval(progressInterval);
+              clearInterval(pollInterval);
+              
+              // Clean up localStorage if still generating
+              if (localStorage.getItem(`miniature-generating-${projectId}-${miniatureName}`) === 'true') {
+                localStorage.removeItem(`miniature-generating-${projectId}-${miniatureName}`);
+                localStorage.removeItem(`miniature-progress-${projectId}-${miniatureName}`);
+                localStorage.removeItem(`miniature-start-${projectId}-${miniatureName}`);
+                
+                setMiniatureGenerating(prev => ({ ...prev, [miniatureName]: false }));
+              }
+            }, 20 * 60 * 1000); // 20 minutes timeout
           } else {
             // Clean up expired localStorage entries
             localStorage.removeItem(`miniature-generating-${projectId}-${miniatureName}`);
