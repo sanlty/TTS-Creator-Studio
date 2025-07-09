@@ -120,3 +120,9 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Crop and resize operations automatically upload results to Steam Workshop
   - User file uploads processed through Steam Cloud integration
   - Steam Cloud provides superior TTS compatibility since Steam owns both services
+- **January 2025**: Enhanced asset-rule coherence with intelligent validation system
+  - Improved AI game generation to create assets specifically referenced in rules
+  - Added "Sync Assets with Rules" feature that regenerates cards, miniatures, and maps to match rule descriptions
+  - Implemented asset alignment indicator showing how many components are mentioned in rules
+  - Enhanced prompt engineering to ensure all generated components work together cohesively
+  - Rules now specifically reference card names, miniature types, and map features by design

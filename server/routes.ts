@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertProjectSchema, insertScriptTemplateSchema, insertDeckCardSchema, insertMiniatureSchema, insertGameSessionSchema } from "@shared/schema";
 import multer from "multer";
-import { generateGameContent, generateCardArtwork, generateMiniatureArtwork, generateMapArtwork, refineGameRules, regenerateStory, regenerateRules, type GameConcept } from "./openai";
+import { generateGameContent, generateCardArtwork, generateMiniatureArtwork, generateMapArtwork, refineGameRules, regenerateStory, regenerateRules, syncAssetsWithRules, type GameConcept } from "./openai";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import axios from "axios";
 import { uploadToSteamCloud, uploadGeneratedImageToSteam } from "./steam";
@@ -467,6 +467,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Rules regeneration error:", error);
       res.status(500).json({ message: "Failed to regenerate rules" });
+    }
+  });
+
+  app.post("/api/ai/sync-assets", async (req, res) => {
+    try {
+      const { rules, currentAssets } = req.body;
+      const syncedContent = await syncAssetsWithRules(rules, currentAssets);
+      res.json(syncedContent);
+    } catch (error) {
+      console.error("Asset sync error:", error);
+      res.status(500).json({ message: "Failed to sync assets with rules" });
     }
   });
 

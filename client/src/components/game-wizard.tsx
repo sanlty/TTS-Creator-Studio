@@ -30,7 +30,8 @@ import {
   Check,
   Upload,
   Crop,
-  RotateCw
+  RotateCw,
+  ArrowRightLeft
 } from "lucide-react";
 
 interface GameConcept {
@@ -290,6 +291,39 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       toast({
         title: "Error",
         description: "Failed to regenerate rules. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const syncAssetsMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/ai/sync-assets", {
+        rules: editableRules || generatedContent?.rules || "",
+        currentAssets: generatedContent
+      });
+      const data = await response.json();
+      return data;
+    },
+    onSuccess: (data) => {
+      setGeneratedContent(data);
+      // Clear artwork to force regeneration with new assets
+      setCardArtwork({});
+      setMiniatureArtwork({});
+      setMapArtwork({});
+      // Reset selections
+      setSelectedCards([]);
+      setSelectedMiniatures([]);
+      setSelectedMaps([]);
+      toast({
+        title: "Assets Synced!",
+        description: "All cards, miniatures, and maps now match the rules.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to sync assets with rules. Please try again.",
         variant: "destructive",
       });
     },
@@ -611,6 +645,37 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     );
   };
 
+  // Check if assets match rules
+  const checkAssetRulesAlignment = () => {
+    const currentRules = editableRules || generatedContent?.rules || "";
+    const lowercaseRules = currentRules.toLowerCase();
+    
+    const cardMatches = generatedContent?.cardIdeas?.filter(card => 
+      lowercaseRules.includes(card.name.toLowerCase()) || 
+      lowercaseRules.includes(card.type.toLowerCase())
+    ) || [];
+    
+    const miniatureMatches = generatedContent?.miniatureIdeas?.filter(mini => 
+      lowercaseRules.includes(mini.name.toLowerCase()) || 
+      lowercaseRules.includes(mini.type.toLowerCase())
+    ) || [];
+    
+    const mapMatches = generatedContent?.mapIdeas?.filter(map => 
+      lowercaseRules.includes(map.name.toLowerCase()) || 
+      lowercaseRules.includes(map.type.toLowerCase())
+    ) || [];
+    
+    return {
+      cardMatches,
+      miniatureMatches,
+      mapMatches,
+      totalMatches: cardMatches.length + miniatureMatches.length + mapMatches.length,
+      totalAssets: (generatedContent?.cardIdeas?.length || 0) + 
+                   (generatedContent?.miniatureIdeas?.length || 0) + 
+                   (generatedContent?.mapIdeas?.length || 0)
+    };
+  };
+
   const genres = [
     "Fantasy", "Sci-Fi", "Horror", "Mystery", "Adventure", "Strategy", 
     "Social Deduction", "Cooperative", "Economic", "War", "Racing", "Party"
@@ -916,7 +981,23 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                 <TabsContent value="rules" className="mt-6">
                   <div className="bg-white text-navy-dark rounded-lg p-6">
                     <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-xl font-bold">Game Rules</h3>
+                      <div className="flex items-center space-x-4">
+                        <h3 className="text-xl font-bold">Game Rules</h3>
+                        {generatedContent && (
+                          <div className="flex items-center space-x-2 text-sm text-text-secondary">
+                            <span>Asset Alignment:</span>
+                            <span className={`font-medium ${
+                              checkAssetRulesAlignment().totalMatches === checkAssetRulesAlignment().totalAssets 
+                                ? 'text-green-600' 
+                                : checkAssetRulesAlignment().totalMatches > checkAssetRulesAlignment().totalAssets * 0.6 
+                                  ? 'text-yellow-600' 
+                                  : 'text-red-600'
+                            }`}>
+                              {checkAssetRulesAlignment().totalMatches}/{checkAssetRulesAlignment().totalAssets}
+                            </span>
+                          </div>
+                        )}
+                      </div>
                       <div className="flex items-center space-x-2">
                         {!isEditingRules ? (
                           <>
@@ -947,6 +1028,20 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                 <RefreshCw className="h-4 w-4" />
                               )}
                               <span>Regenerate</span>
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => syncAssetsMutation.mutate()}
+                              disabled={syncAssetsMutation.isPending}
+                              className="flex items-center space-x-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-300"
+                            >
+                              {syncAssetsMutation.isPending ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <ArrowRightLeft className="h-4 w-4" />
+                              )}
+                              <span>Sync Assets</span>
                             </Button>
                           </>
                         ) : (
