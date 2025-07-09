@@ -184,25 +184,24 @@ export async function generateMapArtwork(mapName: string, mapDescription: string
 
 export async function generateCardFrame(cardName: string, cardDescription: string, theme: string, cardType: string): Promise<{ url: string }> {
   try {
-    const prompt = `Create a transparent card frame border overlay for a ${theme}-themed ${cardType} trading card.
+    const prompt = `Create a THIN transparent border frame for a ${theme}-themed ${cardType} trading card.
 
 CRITICAL REQUIREMENTS:
-- TRANSPARENT CENTER: The middle 60-70% of the card must be completely transparent/empty to allow underlying artwork to show through
-- Border only: Create an ornate decorative border around the perimeter only
-- Think of this as a picture frame with a transparent window in the middle
+- MINIMAL THIN BORDER: Only a very thin decorative border around the outer edge (5-10% of total image)
+- MAXIMUM TRANSPARENCY: 85-90% of the center must be completely transparent/empty 
+- NO BACKGROUND: Absolutely no background, patterns, or fill in the center area
+- SIMPLE DESIGN: Clean, elegant thin border only
 
 Design specifications:
 - Game theme: ${theme}
 - Card type: ${cardType}
-- Card name: "${cardName}" integrated into the border design
-- Professional trading card frame/border style
-- Ornate decorative elements only around the edges
-- NO BACKGROUND in the center - completely transparent middle area
-- Color scheme matching ${theme} theme
-- Traditional playing card proportions
-- High-quality overlay design
+- THIN decorative border matching ${theme} aesthetic
+- Minimal elegant design - think picture frame edge only
+- Color scheme: ${theme} colors for border only
+- Portrait card proportions
+- Clean professional overlay
 
-The result should be like a decorative picture frame - beautiful ornate borders with a completely clear/transparent center window where the card artwork will be placed underneath.`;
+Create ONLY a thin decorative border around the perimeter with maximum transparent space in the center for artwork overlay. The border should be as thin as possible while still being decorative.`;
 
     const response = await openai.images.generate({
       model: "dall-e-3",
