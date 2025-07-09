@@ -1644,7 +1644,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                     <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
                       <h3 className="font-semibold text-purple-700 mb-3">Card Frame Options</h3>
                       <p className="text-sm text-purple-600 mb-3">
-                        Generate transparent border frames that overlay on your card artwork. Frames have transparent centers to show the artwork underneath.
+                        Create customizable border frames that overlay on your card artwork. Pick a color and see the live preview with your artwork.
                       </p>
                       <div className="space-y-3">
                         <div className="flex items-center gap-3">
@@ -1787,23 +1787,34 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                       </Button>
                                     </div>
                                     
-                                    {/* Frame preview */}
+                                    {/* Frame preview with artwork overlay */}
                                     {cardFrames[deckCard.name] && (
                                       <div className="text-xs text-center">
                                         {cardFrames[deckCard.name].startsWith('css-frame:') ? (
                                           <div className="relative">
-                                            <div 
-                                              className="w-full aspect-[2/3] rounded border-4"
-                                              style={{ 
-                                                borderColor: JSON.parse(cardFrames[deckCard.name].replace('css-frame:', '')).color,
-                                                backgroundColor: 'transparent'
-                                              }}
-                                            >
-                                              <div className="w-full h-full flex items-center justify-center text-gray-400">
-                                                Card artwork goes here
-                                              </div>
+                                            <div className="relative w-full aspect-[2/3] rounded overflow-hidden">
+                                              {/* Background artwork */}
+                                              {cardArtwork[deckCard.name] ? (
+                                                <img 
+                                                  src={cardArtwork[deckCard.name]} 
+                                                  alt={deckCard.name}
+                                                  className="w-full h-full object-cover"
+                                                />
+                                              ) : (
+                                                <div className="w-full h-full bg-gray-200 flex items-center justify-center text-gray-500">
+                                                  Card artwork will appear here
+                                                </div>
+                                              )}
+                                              
+                                              {/* Frame overlay */}
+                                              <div 
+                                                className="absolute inset-0 border-4 rounded pointer-events-none"
+                                                style={{ 
+                                                  borderColor: JSON.parse(cardFrames[deckCard.name].replace('css-frame:', '')).color
+                                                }}
+                                              />
                                             </div>
-                                            <p className="text-purple-600 mt-1">CSS frame overlay ready</p>
+                                            <p className="text-purple-600 mt-1">Frame with artwork preview</p>
                                           </div>
                                         ) : (
                                           <div>
