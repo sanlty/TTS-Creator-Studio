@@ -184,31 +184,31 @@ export async function generateMapArtwork(mapName: string, mapDescription: string
 
 export async function generateCardFrame(cardName: string, cardDescription: string, theme: string, cardType: string): Promise<{ url: string }> {
   try {
-    const prompt = `Create a professional trading card frame design with the following specifications:
+    const prompt = `Create a transparent card frame border overlay for a ${theme}-themed ${cardType} trading card.
+
+CRITICAL REQUIREMENTS:
+- TRANSPARENT CENTER: The middle 60-70% of the card must be completely transparent/empty to allow underlying artwork to show through
+- Border only: Create an ornate decorative border around the perimeter only
+- Think of this as a picture frame with a transparent window in the middle
+
+Design specifications:
 - Game theme: ${theme}
 - Card type: ${cardType}
-- Card name: "${cardName}"
-- Description: "${cardDescription}"
-
-Design requirements:
-- Professional trading card game frame/border in the style of ${theme}
-- Ornate decorative border appropriate for ${cardType} cards
-- Space for a central image (leave center area transparent/neutral)
-- Elegant typography layout with designated areas for:
-  - Card name at the top
-  - Card description at the bottom
+- Card name: "${cardName}" integrated into the border design
+- Professional trading card frame/border style
+- Ornate decorative elements only around the edges
+- NO BACKGROUND in the center - completely transparent middle area
 - Color scheme matching ${theme} theme
-- High-quality, print-ready design
-- Fantasy/sci-fi aesthetic if appropriate to theme
-- Professional game card appearance
+- Traditional playing card proportions
+- High-quality overlay design
 
-Style: High-quality digital art, professional game design, ornate borders, elegant typography, ${theme} color palette`;
+The result should be like a decorative picture frame - beautiful ornate borders with a completely clear/transparent center window where the card artwork will be placed underneath.`;
 
     const response = await openai.images.generate({
       model: "dall-e-3",
       prompt: prompt,
       n: 1,
-      size: "1024x1024", 
+      size: "1024x1536", // 2:3 aspect ratio for trading cards
       quality: "standard",
     });
 

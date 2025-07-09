@@ -1641,6 +1641,9 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                     {/* Master Frame Controls */}
                     <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
                       <h3 className="font-semibold text-purple-700 mb-3">Card Frame Options</h3>
+                      <p className="text-sm text-purple-600 mb-3">
+                        Generate transparent border frames that overlay on your card artwork. Frames have transparent centers to show the artwork underneath.
+                      </p>
                       <div className="space-y-3">
                         <div className="flex gap-3">
                           <Button
@@ -1778,7 +1781,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                           alt={`${deckCard.name} frame`}
                                           className="w-full aspect-[2/3] object-cover rounded border-2 border-purple-300"
                                         />
-                                        <p className="text-purple-600 mt-1">Frame ready for overlay</p>
+                                        <p className="text-purple-600 mt-1">Transparent border overlay ready</p>
                                       </div>
                                     )}
                                   </div>

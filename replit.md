@@ -193,3 +193,12 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Added "Skip 3D Models" button for optional workflow completion
   - Updated project saving to preserve 3D model data across sessions
   - Improved user experience with clear status messages and realistic time expectations
+- **January 2025**: Implemented transparent card frame generation system for overlay compatibility
+  - Added card frame generation API endpoint using OpenAI to create transparent border overlays
+  - Individual "Generate Frame" buttons for each card alongside existing artwork generation
+  - Master frame controls with "Generate Master Frame" and "Apply Same Frame to All Cards" functionality
+  - Transparent center design allows frames to overlay perfectly on card artwork underneath
+  - Frame preview system showing generated borders with proper 2:3 card aspect ratio
+  - Dropdown selector for choosing master frame templates to apply across all cards
+  - Steam Cloud integration for frame uploads ensuring TTS compatibility
+  - Updated project persistence to save card frame data across sessions
