@@ -748,7 +748,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         miniatureArtwork,
         mapArtwork,
         selectedMiniatures,
-        selectedMaps
+        selectedMaps,
+        projectId: currentProjectId
       };
       
       // Set a client-side timeout of 10 minutes for better UX
@@ -761,47 +762,30 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       return Promise.race([apiPromise, timeoutPromise]);
     },
     onSuccess: (data) => {
-      setMiniature3DModels(data.miniature3DModels || {});
-      setMap3DModels(data.map3DModels || {});
-      setGenerating3DModels(false);
-      setModelGenerationProgress(100);
-      
-      // Clear localStorage on completion
-      if (currentProjectId) {
-        localStorage.removeItem(`3d-generation-${currentProjectId}`);
-        localStorage.removeItem(`3d-generation-start-${currentProjectId}`);
-        localStorage.removeItem(`3d-generation-progress-${currentProjectId}`);
-      }
-      
-      const modelCount = Object.keys(data.miniature3DModels || {}).length + Object.keys(data.map3DModels || {}).length;
-      
-      if (data.status === 'completed') {
+      if (data.status === 'started') {
+        // Background generation started successfully
         toast({
-          title: "🎉 3D Models Ready!",
-          description: `${modelCount} 3D models generated successfully. Scroll down to view and interact with your models.`,
-          duration: 6000,
+          title: "3D Generation Started",
+          description: `Generating ${data.miniatures} miniatures and ${data.maps} maps in background. Use "Check for Completed Models" to see progress.`,
+          duration: 8000,
         });
         
-        // Scroll to the 3D models section after a brief delay
-        setTimeout(() => {
-          const modelsSection = document.querySelector('[data-3d-models-section]');
-          if (modelsSection) {
-            modelsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-        }, 1000);
+        // Start monitoring progress with localStorage tracking
+        setGenerating3DModels(true);
+        setModelGenerationStartTime(Date.now());
+        setModelGenerationProgress(10); // Show some initial progress
         
-      } else if (data.status === 'partial') {
-        toast({
-          title: "3D Models Partially Generated",
-          description: `Generated ${modelCount} 3D models. Some failed: ${data.errors?.join(', ')}`,
-          variant: "destructive",
-        });
+        if (currentProjectId) {
+          localStorage.setItem(`3d-generation-${currentProjectId}`, 'true');
+          localStorage.setItem(`3d-generation-start-${currentProjectId}`, Date.now().toString());
+          localStorage.setItem(`3d-generation-progress-${currentProjectId}`, '10');
+        }
       } else {
-        toast({
-          title: "3D Model Generation Failed",
-          description: data.errors?.join(', ') || "Failed to generate 3D models",
-          variant: "destructive",
-        });
+        // Legacy handling for direct completion (shouldn't happen with new system)
+        setMiniature3DModels(data.miniature3DModels || {});
+        setMap3DModels(data.map3DModels || {});
+        setGenerating3DModels(false);
+        setModelGenerationProgress(100);
       }
     },
     onError: (error) => {

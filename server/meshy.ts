@@ -132,6 +132,63 @@ export interface Generate3DModelsResponse {
   errors?: string[];
 }
 
+// Function that saves models as they complete
+export async function generateMultiple3DModelsWithSaving(request: Generate3DModelsRequest, projectId: number, userId: string): Promise<void> {
+  const { storage } = await import('./storage');
+  
+  // Get current project
+  const project = await storage.getProject(projectId);
+  if (!project || project.userId !== userId) {
+    throw new Error('Project not found or access denied');
+  }
+  
+  const projectData = project.data as any;
+  const miniature3DModels = projectData.miniature3DModels || {};
+  const map3DModels = projectData.map3DModels || {};
+  
+  // Generate miniatures one by one, saving each completion
+  for (const miniatureId of request.selectedMiniatures) {
+    const imageUrl = request.miniatureArtwork[miniatureId];
+    if (imageUrl && !miniature3DModels[miniatureId]) {
+      try {
+        console.log(`Starting 3D generation for miniature: ${miniatureId}`);
+        const objUrl = await generateImageTo3D(imageUrl, 'miniature');
+        miniature3DModels[miniatureId] = objUrl;
+        
+        // Save progress immediately
+        await storage.updateProject(projectId, {
+          data: { ...projectData, miniature3DModels }
+        });
+        console.log(`Saved 3D model for miniature: ${miniatureId}`);
+      } catch (error: any) {
+        console.error(`Failed to generate 3D model for miniature ${miniatureId}:`, error);
+      }
+    }
+  }
+  
+  // Generate maps one by one, saving each completion
+  for (const mapId of request.selectedMaps) {
+    const imageUrl = request.mapArtwork[mapId];
+    if (imageUrl && !map3DModels[mapId]) {
+      try {
+        console.log(`Starting 3D generation for map: ${mapId}`);
+        const objUrl = await generateImageTo3D(imageUrl, 'map');
+        map3DModels[mapId] = objUrl;
+        
+        // Save progress immediately
+        await storage.updateProject(projectId, {
+          data: { ...projectData, miniature3DModels, map3DModels }
+        });
+        console.log(`Saved 3D model for map: ${mapId}`);
+      } catch (error: any) {
+        console.error(`Failed to generate 3D model for map ${mapId}:`, error);
+      }
+    }
+  }
+  
+  console.log('3D model generation completed for all items');
+}
+
 export async function generateMultiple3DModels(request: Generate3DModelsRequest): Promise<Generate3DModelsResponse> {
   const miniature3DModels: { [key: string]: string } = {};
   const map3DModels: { [key: string]: string } = {};

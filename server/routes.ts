@@ -7,7 +7,7 @@ import { generateGameContent, generateCardArtwork, generateMiniatureArtwork, gen
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import axios from "axios";
 import { uploadToSteamCloud, uploadGeneratedImageToSteam, uploadToSteamWorkshop, type WorkshopUploadParams } from "./steam";
-import { generateMultiple3DModels, type Generate3DModelsRequest } from "./meshy";
+import { generateMultiple3DModels, generateMultiple3DModelsWithSaving, type Generate3DModelsRequest } from "./meshy";
 import sharp from "sharp";
 
 // Configure multer for file uploads
@@ -576,26 +576,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 3D Model Generation
-  app.post("/api/ai/generate-3d-models", async (req, res) => {
+  app.post("/api/ai/generate-3d-models", isAuthenticated, async (req: any, res) => {
     try {
       const request: Generate3DModelsRequest = req.body;
+      const userId = req.user.claims.sub;
+      const projectId = req.body.projectId;
+      
       console.log("3D model generation request:", {
+        projectId,
         miniatures: request.selectedMiniatures.length,
         maps: request.selectedMaps.length
       });
       
-      const result = await generateMultiple3DModels(request);
-      console.log("3D model generation result:", {
-        status: result.status,
-        miniatureModels: Object.keys(result.miniature3DModels).length,
-        mapModels: Object.keys(result.map3DModels).length,
-        errors: result.errors?.length || 0
+      // Start async generation but don't wait for completion
+      generateMultiple3DModelsWithSaving(request, projectId, userId).catch((error: any) => {
+        console.error("Background 3D generation error:", error);
       });
       
-      res.json(result);
+      // Return immediately to prevent timeout
+      res.json({ 
+        status: 'started',
+        message: '3D model generation started in background',
+        miniatures: request.selectedMiniatures.length,
+        maps: request.selectedMaps.length
+      });
     } catch (error) {
       console.error("3D model generation error:", error);
-      res.status(500).json({ message: "Failed to generate 3D models" });
+      res.status(500).json({ message: "Failed to start 3D model generation" });
     }
   });
 
