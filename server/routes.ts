@@ -1059,127 +1059,299 @@ export async function registerRoutes(app: Express): Promise<Server> {
         "LuaScriptState": "",
         "XmlUI": "",
         "ObjectStates": [
-          // Create card objects as white blocks
-          ...selectedCards.map((cardName: string, index: number) => ({
-            "GUID": `card_${index.toString().padStart(6, '0')}`,
-            "Name": "BlockSquare",
-            "Transform": {
-              "posX": -5.0 + (index % 5) * 2.5,
-              "posY": 1.0,
-              "posZ": -3.0 + Math.floor(index / 5) * 3.0,
-              "rotX": 0.0,
-              "rotY": 0.0,
-              "rotZ": 0.0,
-              "scaleX": 1.0,
-              "scaleY": 0.1,
-              "scaleZ": 1.5
-            },
-            "Nickname": cardName,
-            "Description": generatedContent?.cardIdeas?.find((card: any) => card.name === cardName)?.description || "",
-            "GMNotes": "",
-            "AltLookAngle": { "x": 0.0, "y": 0.0, "z": 0.0 },
-            "ColorDiffuse": { "r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0 },
-            "LayoutGroupSortIndex": 0,
-            "Value": 0,
-            "Locked": false,
-            "Grid": true,
-            "Snap": true,
-            "IgnoreFoW": false,
-            "MeasureMovement": false,
-            "DragSelectable": true,
-            "Autoraise": true,
-            "Sticky": true,
-            "Tooltip": true,
-            "GridProjection": false,
-            "HideWhenFaceDown": false,
-            "Hands": true,
-            "LuaScript": "",
-            "LuaScriptState": "",
-            "XmlUI": ""
-          })),
+          // Create card objects with artwork
+          ...selectedCards.map((cardName: string, index: number) => {
+            const cardArtworkUrl = cardArtwork[cardName];
+            const cardId = 100 + index;
+            const deckId = Math.floor(cardId / 100);
+            
+            if (cardArtworkUrl) {
+              return {
+                "GUID": `card_${index.toString().padStart(6, '0')}`,
+                "Name": "Card",
+                "Transform": {
+                  "posX": -5.0 + (index % 5) * 2.5,
+                  "posY": 1.0,
+                  "posZ": -3.0 + Math.floor(index / 5) * 3.0,
+                  "rotX": 0.0,
+                  "rotY": 0.0,
+                  "rotZ": 0.0,
+                  "scaleX": 1.0,
+                  "scaleY": 1.0,
+                  "scaleZ": 1.0
+                },
+                "Nickname": cardName,
+                "Description": generatedContent?.cardIdeas?.find((card: any) => card.name === cardName)?.description || "",
+                "GMNotes": "",
+                "AltLookAngle": { "x": 0.0, "y": 0.0, "z": 0.0 },
+                "ColorDiffuse": { "r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0 },
+                "LayoutGroupSortIndex": 0,
+                "Value": 0,
+                "Locked": false,
+                "Grid": true,
+                "Snap": true,
+                "IgnoreFoW": false,
+                "MeasureMovement": false,
+                "DragSelectable": true,
+                "Autoraise": true,
+                "Sticky": true,
+                "Tooltip": true,
+                "GridProjection": false,
+                "HideWhenFaceDown": false,
+                "Hands": true,
+                "CardID": cardId,
+                "CustomDeck": {
+                  [deckId]: {
+                    "FaceURL": cardArtworkUrl,
+                    "BackURL": "https://i.imgur.com/EcbhVuh.jpg",
+                    "NumWidth": 1,
+                    "NumHeight": 1,
+                    "BackIsHidden": true,
+                    "UniqueBack": false,
+                    "Type": 0
+                  }
+                },
+                "LuaScript": "",
+                "LuaScriptState": "",
+                "XmlUI": ""
+              };
+            } else {
+              // Fallback to basic card shape if no artwork
+              return {
+                "GUID": `card_${index.toString().padStart(6, '0')}`,
+                "Name": "BlockSquare",
+                "Transform": {
+                  "posX": -5.0 + (index % 5) * 2.5,
+                  "posY": 1.0,
+                  "posZ": -3.0 + Math.floor(index / 5) * 3.0,
+                  "rotX": 0.0,
+                  "rotY": 0.0,
+                  "rotZ": 0.0,
+                  "scaleX": 1.0,
+                  "scaleY": 0.1,
+                  "scaleZ": 1.5
+                },
+                "Nickname": cardName,
+                "Description": generatedContent?.cardIdeas?.find((card: any) => card.name === cardName)?.description || "",
+                "GMNotes": "",
+                "AltLookAngle": { "x": 0.0, "y": 0.0, "z": 0.0 },
+                "ColorDiffuse": { "r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0 },
+                "LayoutGroupSortIndex": 0,
+                "Value": 0,
+                "Locked": false,
+                "Grid": true,
+                "Snap": true,
+                "IgnoreFoW": false,
+                "MeasureMovement": false,
+                "DragSelectable": true,
+                "Autoraise": true,
+                "Sticky": true,
+                "Tooltip": true,
+                "GridProjection": false,
+                "HideWhenFaceDown": false,
+                "Hands": true,
+                "LuaScript": "",
+                "LuaScriptState": "",
+                "XmlUI": ""
+              };
+            }
+          }),
 
-          // Create miniature objects as colored blocks
-          ...selectedMiniatures.map((miniatureName: string, index: number) => ({
-            "GUID": `mini_${index.toString().padStart(6, '0')}`,
-            "Name": "BlockSquare",
-            "Transform": {
-              "posX": 5.0 + (index % 3) * 3.0,
-              "posY": 1.0,
-              "posZ": -3.0 + Math.floor(index / 3) * 3.0,
-              "rotX": 0.0,
-              "rotY": 0.0,
-              "rotZ": 0.0,
-              "scaleX": 1.0,
-              "scaleY": 1.0,
-              "scaleZ": 1.0
-            },
-            "Nickname": miniatureName,
-            "Description": generatedContent?.miniatureIdeas?.find((mini: any) => mini.name === miniatureName)?.description || "",
-            "GMNotes": "",
-            "AltLookAngle": { "x": 0.0, "y": 0.0, "z": 0.0 },
-            "ColorDiffuse": { 
-              "r": 0.2 + (index * 0.3) % 1.0, 
-              "g": 0.3 + (index * 0.4) % 1.0, 
-              "b": 0.5 + (index * 0.2) % 1.0, 
-              "a": 1.0 
-            },
-            "LayoutGroupSortIndex": 0,
-            "Value": 0,
-            "Locked": false,
-            "Grid": true,
-            "Snap": true,
-            "IgnoreFoW": false,
-            "MeasureMovement": false,
-            "DragSelectable": true,
-            "Autoraise": true,
-            "Sticky": true,
-            "Tooltip": true,
-            "GridProjection": false,
-            "HideWhenFaceDown": false,
-            "Hands": false,
-            "LuaScript": "",
-            "LuaScriptState": "",
-            "XmlUI": ""
-          })),
+          // Create miniature objects with 3D models or artwork
+          ...selectedMiniatures.map((miniatureName: string, index: number) => {
+            const miniatureModelUrl = miniature3DModels[miniatureName];
+            const miniatureArtworkUrl = miniatureArtwork[miniatureName];
+            
+            if (miniatureModelUrl) {
+              return {
+                "GUID": `mini_${index.toString().padStart(6, '0')}`,
+                "Name": "Custom_Model",
+                "Transform": {
+                  "posX": 5.0 + (index % 3) * 3.0,
+                  "posY": 1.0,
+                  "posZ": -3.0 + Math.floor(index / 3) * 3.0,
+                  "rotX": 0.0,
+                  "rotY": 0.0,
+                  "rotZ": 0.0,
+                  "scaleX": 1.0,
+                  "scaleY": 1.0,
+                  "scaleZ": 1.0
+                },
+                "Nickname": miniatureName,
+                "Description": generatedContent?.miniatureIdeas?.find((mini: any) => mini.name === miniatureName)?.description || "",
+                "GMNotes": "",
+                "AltLookAngle": { "x": 0.0, "y": 0.0, "z": 0.0 },
+                "ColorDiffuse": { "r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0 },
+                "LayoutGroupSortIndex": 0,
+                "Value": 0,
+                "Locked": false,
+                "Grid": true,
+                "Snap": true,
+                "IgnoreFoW": false,
+                "MeasureMovement": false,
+                "DragSelectable": true,
+                "Autoraise": true,
+                "Sticky": true,
+                "Tooltip": true,
+                "GridProjection": false,
+                "HideWhenFaceDown": false,
+                "Hands": false,
+                "CustomMesh": {
+                  "MeshURL": miniatureModelUrl,
+                  "DiffuseURL": miniatureArtworkUrl || "",
+                  "NormalURL": "",
+                  "ColliderURL": "",
+                  "Convex": true,
+                  "MaterialIndex": 0,
+                  "TypeIndex": 0,
+                  "CastShadows": true
+                },
+                "LuaScript": "",
+                "LuaScriptState": "",
+                "XmlUI": ""
+              };
+            } else {
+              // Fallback to colored block
+              return {
+                "GUID": `mini_${index.toString().padStart(6, '0')}`,
+                "Name": "BlockSquare",
+                "Transform": {
+                  "posX": 5.0 + (index % 3) * 3.0,
+                  "posY": 1.0,
+                  "posZ": -3.0 + Math.floor(index / 3) * 3.0,
+                  "rotX": 0.0,
+                  "rotY": 0.0,
+                  "rotZ": 0.0,
+                  "scaleX": 1.0,
+                  "scaleY": 1.0,
+                  "scaleZ": 1.0
+                },
+                "Nickname": miniatureName,
+                "Description": generatedContent?.miniatureIdeas?.find((mini: any) => mini.name === miniatureName)?.description || "",
+                "GMNotes": "",
+                "AltLookAngle": { "x": 0.0, "y": 0.0, "z": 0.0 },
+                "ColorDiffuse": { 
+                  "r": 0.2 + (index * 0.3) % 1.0, 
+                  "g": 0.3 + (index * 0.4) % 1.0, 
+                  "b": 0.5 + (index * 0.2) % 1.0, 
+                  "a": 1.0 
+                },
+                "LayoutGroupSortIndex": 0,
+                "Value": 0,
+                "Locked": false,
+                "Grid": true,
+                "Snap": true,
+                "IgnoreFoW": false,
+                "MeasureMovement": false,
+                "DragSelectable": true,
+                "Autoraise": true,
+                "Sticky": true,
+                "Tooltip": true,
+                "GridProjection": false,
+                "HideWhenFaceDown": false,
+                "Hands": false,
+                "LuaScript": "",
+                "LuaScriptState": "",
+                "XmlUI": ""
+              };
+            }
+          }),
 
-          // Create map objects as large tiles
-          ...selectedMaps.map((mapName: string, index: number) => ({
-            "GUID": `map_${index.toString().padStart(6, '0')}`,
-            "Name": "BlockSquare",
-            "Transform": {
-              "posX": -10.0 + index * 20.0,
-              "posY": 1.0,
-              "posZ": 10.0,
-              "rotX": 0.0,
-              "rotY": 0.0,
-              "rotZ": 0.0,
-              "scaleX": 8.0,
-              "scaleY": 0.5,
-              "scaleZ": 8.0
-            },
-            "Nickname": mapName,
-            "Description": generatedContent?.mapIdeas?.find((map: any) => map.name === mapName)?.description || "",
-            "GMNotes": "",
-            "AltLookAngle": { "x": 0.0, "y": 0.0, "z": 0.0 },
-            "ColorDiffuse": { "r": 0.4, "g": 0.6, "b": 0.3, "a": 1.0 },
-            "LayoutGroupSortIndex": 0,
-            "Value": 0,
-            "Locked": true,
-            "Grid": true,
-            "Snap": false,
-            "IgnoreFoW": false,
-            "MeasureMovement": false,
-            "DragSelectable": true,
-            "Autoraise": false,
-            "Sticky": true,
-            "Tooltip": true,
-            "GridProjection": false,
-            "HideWhenFaceDown": false,
-            "Hands": false,
-            "LuaScript": "",
-            "LuaScriptState": "",
-            "XmlUI": ""
-          }))
+          // Create map objects with artwork
+          ...selectedMaps.map((mapName: string, index: number) => {
+            const mapArtworkUrl = mapArtwork[mapName];
+            
+            if (mapArtworkUrl) {
+              return {
+                "GUID": `map_${index.toString().padStart(6, '0')}`,
+                "Name": "Custom_Tile",
+                "Transform": {
+                  "posX": -10.0 + index * 20.0,
+                  "posY": 1.0,
+                  "posZ": 10.0,
+                  "rotX": 0.0,
+                  "rotY": 0.0,
+                  "rotZ": 0.0,
+                  "scaleX": 8.0,
+                  "scaleY": 1.0,
+                  "scaleZ": 8.0
+                },
+                "Nickname": mapName,
+                "Description": generatedContent?.mapIdeas?.find((map: any) => map.name === mapName)?.description || "",
+                "GMNotes": "",
+                "AltLookAngle": { "x": 0.0, "y": 0.0, "z": 0.0 },
+                "ColorDiffuse": { "r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0 },
+                "LayoutGroupSortIndex": 0,
+                "Value": 0,
+                "Locked": true,
+                "Grid": true,
+                "Snap": false,
+                "IgnoreFoW": false,
+                "MeasureMovement": false,
+                "DragSelectable": true,
+                "Autoraise": false,
+                "Sticky": true,
+                "Tooltip": true,
+                "GridProjection": false,
+                "HideWhenFaceDown": false,
+                "Hands": false,
+                "CustomImage": {
+                  "ImageURL": mapArtworkUrl,
+                  "ImageSecondaryURL": "",
+                  "ImageScalar": 1.0,
+                  "WidthScale": 0.0,
+                  "CustomTile": {
+                    "Type": 0,
+                    "Thickness": 0.1,
+                    "Stackable": false,
+                    "Stretch": true
+                  }
+                },
+                "LuaScript": "",
+                "LuaScriptState": "",
+                "XmlUI": ""
+              };
+            } else {
+              // Fallback to colored block
+              return {
+                "GUID": `map_${index.toString().padStart(6, '0')}`,
+                "Name": "BlockSquare",
+                "Transform": {
+                  "posX": -10.0 + index * 20.0,
+                  "posY": 1.0,
+                  "posZ": 10.0,
+                  "rotX": 0.0,
+                  "rotY": 0.0,
+                  "rotZ": 0.0,
+                  "scaleX": 8.0,
+                  "scaleY": 0.5,
+                  "scaleZ": 8.0
+                },
+                "Nickname": mapName,
+                "Description": generatedContent?.mapIdeas?.find((map: any) => map.name === mapName)?.description || "",
+                "GMNotes": "",
+                "AltLookAngle": { "x": 0.0, "y": 0.0, "z": 0.0 },
+                "ColorDiffuse": { "r": 0.4, "g": 0.6, "b": 0.3, "a": 1.0 },
+                "LayoutGroupSortIndex": 0,
+                "Value": 0,
+                "Locked": true,
+                "Grid": true,
+                "Snap": false,
+                "IgnoreFoW": false,
+                "MeasureMovement": false,
+                "DragSelectable": true,
+                "Autoraise": false,
+                "Sticky": true,
+                "Tooltip": true,
+                "GridProjection": false,
+                "HideWhenFaceDown": false,
+                "Hands": false,
+                "LuaScript": "",
+                "LuaScriptState": "",
+                "XmlUI": ""
+              };
+            }
+          })
         ]
       };
 
