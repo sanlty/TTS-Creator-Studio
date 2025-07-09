@@ -3356,10 +3356,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                         Created {Object.keys(miniature3DModels).length} miniature models and {Object.keys(map3DModels).length} map models ready for TTS
                       </p>
                     </div>
-                    <div className="flex items-center text-green-400">
-                      <Crown className="h-6 w-6 mr-2" />
-                      <span className="text-sm font-medium">Premium 3D Content</span>
-                    </div>
+
                   </div>
                   
                   {/* 3D Model Gallery */}
