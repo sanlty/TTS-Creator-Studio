@@ -70,13 +70,28 @@ interface GeneratedArtwork {
   [key: string]: string; // id -> url mapping
 }
 
-export default function GameWizard() {
+interface GameWizardProps {
+  initialData?: {
+    concept: GameConcept;
+    generatedContent: GeneratedContent;
+    selectedCards: string[];
+    selectedMiniatures: string[];
+    selectedMaps: string[];
+    cardArtwork: GeneratedArtwork;
+    miniatureArtwork: GeneratedArtwork;
+    mapArtwork: GeneratedArtwork;
+    currentStep: number;
+    editableStory: string;
+  };
+}
+
+export default function GameWizard({ initialData }: GameWizardProps) {
   const { toast } = useToast();
-  const [currentStep, setCurrentStep] = useState(0);
+  const [currentStep, setCurrentStep] = useState(initialData?.currentStep || 0);
   const [generationProgress, setGenerationProgress] = useState(0);
   
-  // Form state
-  const [concept, setConcept] = useState<GameConcept>({
+  // Form state - initialize from props if available
+  const [concept, setConcept] = useState<GameConcept>(initialData?.concept || {
     genre: "",
     theme: "",
     mechanics: [],
@@ -86,16 +101,16 @@ export default function GameWizard() {
     description: ""
   });
   
-  // Generated content state
-  const [generatedContent, setGeneratedContent] = useState<GeneratedContent | null>(null);
-  const [editableStory, setEditableStory] = useState<string>("");
+  // Generated content state - initialize from props if available
+  const [generatedContent, setGeneratedContent] = useState<GeneratedContent | null>(initialData?.generatedContent || null);
+  const [editableStory, setEditableStory] = useState<string>(initialData?.editableStory || "");
   const [isEditingStory, setIsEditingStory] = useState(false);
-  const [cardArtwork, setCardArtwork] = useState<GeneratedArtwork>({});
-  const [miniatureArtwork, setMiniatureArtwork] = useState<GeneratedArtwork>({});
-  const [mapArtwork, setMapArtwork] = useState<GeneratedArtwork>({});
-  const [selectedCards, setSelectedCards] = useState<string[]>([]);
-  const [selectedMiniatures, setSelectedMiniatures] = useState<string[]>([]);
-  const [selectedMaps, setSelectedMaps] = useState<string[]>([]);
+  const [cardArtwork, setCardArtwork] = useState<GeneratedArtwork>(initialData?.cardArtwork || {});
+  const [miniatureArtwork, setMiniatureArtwork] = useState<GeneratedArtwork>(initialData?.miniatureArtwork || {});
+  const [mapArtwork, setMapArtwork] = useState<GeneratedArtwork>(initialData?.mapArtwork || {});
+  const [selectedCards, setSelectedCards] = useState<string[]>(initialData?.selectedCards || []);
+  const [selectedMiniatures, setSelectedMiniatures] = useState<string[]>(initialData?.selectedMiniatures || []);
+  const [selectedMaps, setSelectedMaps] = useState<string[]>(initialData?.selectedMaps || []);
   
   // Image editing state
   const [editingImage, setEditingImage] = useState<{
@@ -227,7 +242,7 @@ export default function GameWizard() {
   });
 
   const saveProjectMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (finalSave = false) => {
       const projectData = {
         name: `${concept.genre} Game - ${concept.theme}`,
         description: concept.description,
@@ -243,19 +258,35 @@ export default function GameWizard() {
           selectedMaps,
           cardArtwork,
           miniatureArtwork,
-          mapArtwork
+          mapArtwork,
+          currentStep,
+          wizardProgress: {
+            conceptComplete: !!generatedContent,
+            contentReviewed: currentStep >= 1,
+            artworkGenerated: currentStep >= 2,
+            gameFinalized: finalSave
+          }
         }
       };
       return apiRequest("POST", "/api/projects", projectData);
     },
-    onSuccess: () => {
+    onSuccess: (_, finalSave) => {
       toast({
-        title: "Project Saved!",
-        description: "Your generated game has been saved to your projects.",
+        title: finalSave ? "Project Saved!" : "Progress Saved!",
+        description: finalSave 
+          ? "Your generated game has been saved to your projects."
+          : "Your Game Wizard progress has been saved. You can continue later from My Projects.",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
     },
   });
+
+  // Auto-save progress function
+  const saveProgress = () => {
+    if (concept.genre && concept.theme) {
+      saveProjectMutation.mutate(false);
+    }
+  };
 
   // Image upload mutation
   const uploadImageMutation = useMutation({
@@ -832,18 +863,33 @@ export default function GameWizard() {
                 >
                   Back to Concept
                 </Button>
-                <Button 
-                  onClick={() => {
-                    // Auto-select all items for artwork generation
-                    setSelectedCards(generatedContent.cardIdeas?.map(card => card.name) || []);
-                    setSelectedMiniatures(generatedContent.miniatureIdeas?.map(miniature => miniature.name) || []);
-                    setSelectedMaps(generatedContent.mapIdeas?.map(map => map.name) || []);
-                    setCurrentStep(2);
-                  }}
-                  className="btn-primary"
-                >
-                  Generate Artwork
-                </Button>
+                <div className="flex gap-3">
+                  <Button 
+                    onClick={saveProgress}
+                    variant="outline"
+                    disabled={saveProjectMutation.isPending}
+                    className="btn-outline"
+                  >
+                    {saveProjectMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    ) : (
+                      <Save className="h-4 w-4 mr-2" />
+                    )}
+                    Save Progress
+                  </Button>
+                  <Button 
+                    onClick={() => {
+                      // Auto-select all items for artwork generation
+                      setSelectedCards(generatedContent.cardIdeas?.map(card => card.name) || []);
+                      setSelectedMiniatures(generatedContent.miniatureIdeas?.map(miniature => miniature.name) || []);
+                      setSelectedMaps(generatedContent.mapIdeas?.map(map => map.name) || []);
+                      setCurrentStep(2);
+                    }}
+                    className="btn-primary"
+                  >
+                    Generate Artwork
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -1417,6 +1463,19 @@ export default function GameWizard() {
                   Back to Content
                 </Button>
                 <div className="flex gap-3">
+                  <Button 
+                    onClick={saveProgress}
+                    variant="outline"
+                    disabled={saveProjectMutation.isPending}
+                    className="btn-outline"
+                  >
+                    {saveProjectMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    ) : (
+                      <Save className="h-4 w-4 mr-2" />
+                    )}
+                    Save Progress
+                  </Button>
                   <Button 
                     onClick={() => {
                       // Show a helpful message about individual generation

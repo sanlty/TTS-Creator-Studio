@@ -41,9 +41,11 @@ import {
   Crown,
   BookOpen,
   Clock,
-  ArrowLeft
+  ArrowLeft,
+  Play
 } from "lucide-react";
 import type { Project } from "@shared/schema";
+import GameWizard from "@/components/game-wizard";
 
 const projectTypeIcons = {
   'game-wizard': Wand2,
@@ -69,6 +71,7 @@ export default function Projects() {
   const { toast } = useToast();
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [resumingProject, setResumingProject] = useState<Project | null>(null);
   const [editForm, setEditForm] = useState({
     name: '',
     description: '',
@@ -138,6 +141,16 @@ export default function Projects() {
     setIsEditDialogOpen(true);
   };
 
+  const handleResumeGameWizard = (project: Project) => {
+    if (project.type === 'wizard-generated' && project.data) {
+      setResumingProject(project);
+    }
+  };
+
+  const handleBackToProjects = () => {
+    setResumingProject(null);
+  };
+
   const handleUpdateProject = () => {
     if (!selectedProject) return;
     updateProjectMutation.mutate({
@@ -163,6 +176,27 @@ export default function Projects() {
       minute: '2-digit'
     });
   };
+
+  // If resuming a Game Wizard project, show the Game Wizard component
+  if (resumingProject) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-navy-dark via-navy to-purple-900 p-6">
+        <div className="max-w-7xl mx-auto">
+          <div className="mb-6">
+            <Button 
+              onClick={handleBackToProjects}
+              variant="outline"
+              className="btn-outline"
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Projects
+            </Button>
+          </div>
+          <GameWizard initialData={resumingProject.data} />
+        </div>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -304,6 +338,37 @@ export default function Projects() {
                         {project.description}
                       </p>
                     )}
+                    
+                    {/* Game Wizard specific info */}
+                    {project.type === 'wizard-generated' && project.data && (
+                      <div className="mb-4 p-3 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm font-medium text-indigo-700 dark:text-indigo-300">
+                            Game Wizard Progress
+                          </span>
+                          <Badge variant="outline" className="text-xs">
+                            Step {(project.data.currentStep || 0) + 1} of 4
+                          </Badge>
+                        </div>
+                        {project.data.wizardProgress && (
+                          <div className="text-xs text-indigo-600 dark:text-indigo-400 space-y-1">
+                            {project.data.wizardProgress.conceptComplete && <div>✓ Concept created</div>}
+                            {project.data.wizardProgress.contentReviewed && <div>✓ Content generated</div>}
+                            {project.data.wizardProgress.artworkGenerated && <div>✓ Artwork created</div>}
+                            {project.data.wizardProgress.gameFinalized && <div>✓ Game finalized</div>}
+                          </div>
+                        )}
+                        <Button
+                          onClick={() => handleResumeGameWizard(project)}
+                          className="w-full mt-3 bg-indigo-600 hover:bg-indigo-700 text-white"
+                          size="sm"
+                        >
+                          <Play className="h-4 w-4 mr-2" />
+                          Resume Game Wizard
+                        </Button>
+                      </div>
+                    )}
+                    
                     <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
                       <div className="flex items-center space-x-1">
                         <Calendar className="h-3 w-3" />
