@@ -35,7 +35,8 @@ import {
   RotateCw,
   ArrowRightLeft,
   Code,
-  AlertTriangle
+  AlertTriangle,
+  Copy
 } from "lucide-react";
 
 interface GameConcept {
