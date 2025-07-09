@@ -153,9 +153,25 @@ export async function generateCardArtwork(cardName: string, cardDescription: str
 
 export async function generateMiniatureArtwork(miniatureName: string, miniatureDescription: string, theme: string): Promise<{ url: string }> {
   try {
+    // Enhanced prompt optimized for 3D model conversion
+    const miniaturePrompt = `Professional tabletop miniature: "${miniatureName}". ${miniatureDescription}. 
+    
+Requirements for 3D conversion:
+- Full-body character view (complete figure from head to feet)
+- Standing upright pose, centered in frame
+- Clear silhouette and well-defined proportions
+- ${theme} theme with detailed armor, weapons, and accessories
+- Neutral/white background for easy 3D processing
+- Front-facing or slight 3/4 view angle
+- High contrast between character and background
+- All body parts clearly visible and defined
+- Suitable for miniature figure casting and 3D printing
+- Professional painted miniature aesthetic
+- No partial body shots or close-ups`;
+    
     const response = await openai.images.generate({
       model: "dall-e-3",
-      prompt: `Tabletop miniature reference art for "${miniatureName}". ${miniatureDescription}. Art style: ${theme} theme, miniature figure design, clear details suitable for 3D printing or miniature painting, neutral background, high contrast, detailed character design`,
+      prompt: miniaturePrompt,
       n: 1,
       size: "1024x1024",
       quality: "standard",

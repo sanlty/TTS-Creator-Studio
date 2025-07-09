@@ -246,3 +246,5 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Enhanced tactical battle map prompts with specific grid requirements (5ft x 5ft squares)
   - Added comprehensive editing capabilities for maps (crop, resize, upload custom images)
   - Removed external service recommendations to keep everything integrated in one platform
+  - Improved miniature artwork prompts to specifically request full-body characters for better 3D model conversion
+  - Enhanced miniature generation with neutral backgrounds and optimal viewing angles for Meshy AI processing
