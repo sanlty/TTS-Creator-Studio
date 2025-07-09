@@ -530,11 +530,21 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       }
     },
     onError: (error: any) => {
+      console.error("Steam Workshop upload error:", error);
+      
+      let errorMessage = "Failed to upload to Steam Workshop. Please try again.";
+      
+      if (error.message.includes('Steam API key')) {
+        errorMessage = "Steam API key not configured. Please contact support.";
+      } else if (error.message.includes('413') || error.message.includes('too large')) {
+        errorMessage = "Game data is too large for Steam Workshop. Try reducing image sizes or content.";
+      } else if (error.message.includes('network') || error.message.includes('timeout')) {
+        errorMessage = "Network connection issue. Please check your internet and try again.";
+      }
+      
       toast({
         title: "Workshop Upload Failed",
-        description: error.message.includes('Steam API key') 
-          ? "Steam API key not configured. Please contact support."
-          : "Failed to upload to Steam Workshop. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     },
@@ -2363,8 +2373,9 @@ export default function GameWizard({ initialData }: GameWizardProps) {
               </p>
               <div className="text-xs text-blue-200">
                 • Uploads as private mod by default<br/>
-                • Includes all scripts, rules, and asset links<br/>
-                • Automatically generates proper TTS mod structure
+                • Includes scripts, rules, and asset URLs<br/>
+                • Automatically generates proper TTS mod structure<br/>
+                • Note: Large games may need content optimization
               </div>
             </div>
 

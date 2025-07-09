@@ -658,23 +658,23 @@ Generated using TTS Creator Studio - AI-powered game creation platform.
           script: generatedScript || "-- No script generated",
           gameData: {
             concept,
-            generatedContent,
             rules: editableRules,
             story: editableStory,
             components: {
               cards: selectedCards.map((cardName: string) => ({
                 name: cardName,
-                artwork: cardArtwork[cardName] || null,
+                // Only include HTTP URLs, not base64 data
+                artwork: cardArtwork[cardName]?.startsWith('http') ? cardArtwork[cardName] : null,
                 details: generatedContent?.cardIdeas?.find((card: any) => card.name === cardName)
               })),
               miniatures: selectedMiniatures.map((miniatureName: string) => ({
                 name: miniatureName,
-                artwork: miniatureArtwork[miniatureName] || null,
+                artwork: miniatureArtwork[miniatureName]?.startsWith('http') ? miniatureArtwork[miniatureName] : null,
                 details: generatedContent?.miniatureIdeas?.find((mini: any) => mini.name === miniatureName)
               })),
               maps: selectedMaps.map((mapName: string) => ({
                 name: mapName,
-                artwork: mapArtwork[mapName] || null,
+                artwork: mapArtwork[mapName]?.startsWith('http') ? mapArtwork[mapName] : null,
                 details: generatedContent?.mapIdeas?.find((map: any) => map.name === mapName)
               }))
             }
@@ -693,9 +693,21 @@ Generated using TTS Creator Studio - AI-powered game creation platform.
           message: "Successfully uploaded to Steam Workshop!"
         });
       } else {
-        res.status(400).json({
+        // Provide more specific error messages
+        let errorMessage = result.error || "Unknown error occurred";
+        let statusCode = 400;
+        
+        if (errorMessage.includes('413') || errorMessage.includes('too large')) {
+          errorMessage = "Game data is too large for Steam Workshop upload. Please reduce content size.";
+          statusCode = 413;
+        } else if (errorMessage.includes('Steam API key')) {
+          errorMessage = "Steam API key not configured properly.";
+          statusCode = 500;
+        }
+        
+        res.status(statusCode).json({
           success: false,
-          error: result.error,
+          error: errorMessage,
           message: "Failed to upload to Steam Workshop"
         });
       }
