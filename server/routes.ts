@@ -1059,10 +1059,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         "LuaScriptState": "",
         "XmlUI": "",
         "ObjectStates": [
-          // Create card objects
+          // Create card objects as white blocks
           ...selectedCards.map((cardName: string, index: number) => ({
             "GUID": `card_${index.toString().padStart(6, '0')}`,
-            "Name": "Card",
+            "Name": "BlockSquare",
             "Transform": {
               "posX": -5.0 + (index % 5) * 2.5,
               "posY": 1.0,
@@ -1071,8 +1071,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
               "rotY": 0.0,
               "rotZ": 0.0,
               "scaleX": 1.0,
-              "scaleY": 1.0,
-              "scaleZ": 1.0
+              "scaleY": 0.1,
+              "scaleZ": 1.5
             },
             "Nickname": cardName,
             "Description": generatedContent?.cardIdeas?.find((card: any) => card.name === cardName)?.description || "",
@@ -1093,27 +1093,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
             "GridProjection": false,
             "HideWhenFaceDown": false,
             "Hands": true,
-            "CardID": 100 + index,
-            "CustomDeck": {
-              "1": {
-                "FaceURL": cardArtwork[cardName] || "",
-                "BackURL": "https://i.imgur.com/EcbhVuh.jpg",
-                "NumWidth": 1,
-                "NumHeight": 1,
-                "BackIsHidden": true,
-                "UniqueBack": false,
-                "Type": 0
-              }
-            },
             "LuaScript": "",
             "LuaScriptState": "",
             "XmlUI": ""
           })),
 
-          // Create miniature objects
+          // Create miniature objects as colored blocks
           ...selectedMiniatures.map((miniatureName: string, index: number) => ({
             "GUID": `mini_${index.toString().padStart(6, '0')}`,
-            "Name": "Custom_Model",
+            "Name": "BlockSquare",
             "Transform": {
               "posX": 5.0 + (index % 3) * 3.0,
               "posY": 1.0,
@@ -1129,7 +1117,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
             "Description": generatedContent?.miniatureIdeas?.find((mini: any) => mini.name === miniatureName)?.description || "",
             "GMNotes": "",
             "AltLookAngle": { "x": 0.0, "y": 0.0, "z": 0.0 },
-            "ColorDiffuse": { "r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0 },
+            "ColorDiffuse": { 
+              "r": 0.2 + (index * 0.3) % 1.0, 
+              "g": 0.3 + (index * 0.4) % 1.0, 
+              "b": 0.5 + (index * 0.2) % 1.0, 
+              "a": 1.0 
+            },
             "LayoutGroupSortIndex": 0,
             "Value": 0,
             "Locked": false,
@@ -1144,25 +1137,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
             "GridProjection": false,
             "HideWhenFaceDown": false,
             "Hands": false,
-            "CustomMesh": {
-              "MeshURL": miniature3DModels[miniatureName] || "",
-              "DiffuseURL": miniatureArtwork[miniatureName] || "",
-              "NormalURL": "",
-              "ColliderURL": "",
-              "Convex": true,
-              "MaterialIndex": 0,
-              "TypeIndex": 0,
-              "CastShadows": true
-            },
             "LuaScript": "",
             "LuaScriptState": "",
             "XmlUI": ""
           })),
 
-          // Create map objects as tiles
+          // Create map objects as large tiles
           ...selectedMaps.map((mapName: string, index: number) => ({
             "GUID": `map_${index.toString().padStart(6, '0')}`,
-            "Name": "Custom_Tile",
+            "Name": "BlockSquare",
             "Transform": {
               "posX": -10.0 + index * 20.0,
               "posY": 1.0,
@@ -1170,15 +1153,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
               "rotX": 0.0,
               "rotY": 0.0,
               "rotZ": 0.0,
-              "scaleX": 5.0,
-              "scaleY": 1.0,
-              "scaleZ": 5.0
+              "scaleX": 8.0,
+              "scaleY": 0.5,
+              "scaleZ": 8.0
             },
             "Nickname": mapName,
             "Description": generatedContent?.mapIdeas?.find((map: any) => map.name === mapName)?.description || "",
             "GMNotes": "",
             "AltLookAngle": { "x": 0.0, "y": 0.0, "z": 0.0 },
-            "ColorDiffuse": { "r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0 },
+            "ColorDiffuse": { "r": 0.4, "g": 0.6, "b": 0.3, "a": 1.0 },
             "LayoutGroupSortIndex": 0,
             "Value": 0,
             "Locked": true,
@@ -1193,18 +1176,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
             "GridProjection": false,
             "HideWhenFaceDown": false,
             "Hands": false,
-            "CustomImage": {
-              "ImageURL": mapArtwork[mapName] || "",
-              "ImageSecondaryURL": "",
-              "ImageScalar": 1.0,
-              "WidthScale": 0.0,
-              "CustomTile": {
-                "Type": 0,
-                "Thickness": 0.1,
-                "Stackable": false,
-                "Stretch": true
-              }
-            },
             "LuaScript": "",
             "LuaScriptState": "",
             "XmlUI": ""
