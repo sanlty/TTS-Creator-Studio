@@ -210,7 +210,10 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     
     console.log('Stored generation state:', { storedGenerating, storedStartTime });
     
-    if (storedGenerating === 'true' && storedStartTime) {
+    // Check if generation was explicitly cancelled
+    const wasCancelled = localStorage.getItem(`3d-generation-cancelled-${projectId}`);
+    
+    if (storedGenerating === 'true' && storedStartTime && !wasCancelled) {
       const startTime = parseInt(storedStartTime);
       const elapsed = Date.now() - startTime;
       const maxTime = 15 * 60 * 1000; // 15 minutes
@@ -219,10 +222,11 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         projectId, 
         elapsed: Math.floor(elapsed / 1000) + 's',
         startTime: new Date(startTime).toLocaleTimeString(),
-        maxTime: maxTime / 1000 + 's'
+        maxTime: maxTime / 1000 + 's',
+        wasCancelled
       });
       
-      // Only resume if it hasn't timed out
+      // Only resume if it hasn't timed out and wasn't cancelled
       if (elapsed < maxTime) {
         console.log('Resuming 3D generation from previous session');
         
@@ -1315,10 +1319,11 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     setModelGenerationProgress(0);
     setModelGenerationStartTime(startTime);
     
-    // Store generation state in localStorage
+    // Store generation state in localStorage and clear any cancelled flag
     if (currentProjectId) {
       localStorage.setItem(`3d-generation-${currentProjectId}`, 'true');
       localStorage.setItem(`3d-generation-start-${currentProjectId}`, startTime.toString());
+      localStorage.removeItem(`3d-generation-cancelled-${currentProjectId}`);
     }
     
     generate3DModelsMutation.mutate();
@@ -3252,14 +3257,58 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                     </div>
                     
                     <Button
-                      onClick={() => {
+                      onClick={async () => {
+                        // Force cancel all 3D generation
                         setGenerating3DModels(false);
                         setModelGenerationProgress(0);
                         setModelGenerationStartTime(null);
                         generate3DModelsMutation.reset();
+                        
+                        // Clear localStorage completely to prevent restoration and mark as cancelled
+                        if (currentProjectId) {
+                          localStorage.removeItem(`3d-generation-progress-${currentProjectId}`);
+                          localStorage.removeItem(`3d-generation-start-${currentProjectId}`);
+                          localStorage.removeItem(`3d-generation-${currentProjectId}`);
+                          localStorage.setItem(`3d-generation-cancelled-${currentProjectId}`, 'true');
+                        }
+                        
+                        // Also update the project to clear generation state
+                        if (currentProjectId) {
+                          try {
+                            await apiRequest(`/api/projects/${currentProjectId}`, {
+                              method: "PATCH",
+                              body: JSON.stringify({
+                                data: {
+                                  ...concept,
+                                  ...generatedContent,
+                                  selectedCards,
+                                  selectedMiniatures,
+                                  selectedMaps,
+                                  cardArtwork,
+                                  miniatureArtwork,
+                                  mapArtwork,
+                                  cardFrames,
+                                  miniature3DModels,
+                                  map3DModels,
+                                  currentStep,
+                                  editableStory,
+                                  generatedScript,
+                                  editableScript,
+                                  editableCardDescriptions,
+                                  generating3DModels: false,
+                                  modelGenerationProgress: 0,
+                                  modelGenerationStartTime: null
+                                }
+                              })
+                            });
+                          } catch (error) {
+                            console.error('Error saving cancel state:', error);
+                          }
+                        }
+                        
                         toast({
                           title: "Generation Cancelled",
-                          description: "3D model generation was cancelled. You can skip this step to continue.",
+                          description: "3D model generation was cancelled and will not resume when returning to the project.",
                         });
                       }}
                       variant="outline"
