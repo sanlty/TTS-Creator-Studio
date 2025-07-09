@@ -579,35 +579,6 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     },
   });
 
-
-
-  // Progress tracking effect for 3D model generation
-  useEffect(() => {
-    let progressInterval: NodeJS.Timeout | null = null;
-    
-    if (generating3DModels || generate3DModelsMutation.isPending) {
-      if (!modelGenerationStartTime) {
-        setModelGenerationStartTime(Date.now());
-      }
-      
-      progressInterval = setInterval(() => {
-        const elapsed = Date.now() - (modelGenerationStartTime || Date.now());
-        const totalExpectedTime = 15 * 60 * 1000; // 15 minutes in milliseconds
-        const progress = Math.min(95, (elapsed / totalExpectedTime) * 100); // Cap at 95% until completion
-        setModelGenerationProgress(progress);
-      }, 1000);
-    } else {
-      setModelGenerationProgress(0);
-      setModelGenerationStartTime(null);
-    }
-    
-    return () => {
-      if (progressInterval) {
-        clearInterval(progressInterval);
-      }
-    };
-  }, [generating3DModels, generate3DModelsMutation.isPending, modelGenerationStartTime]);
-
   // 3D Model Generation mutation with timeout handling
   const generate3DModelsMutation = useMutation({
     mutationFn: async () => {
@@ -665,6 +636,33 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       });
     },
   });
+
+  // Progress tracking effect for 3D model generation
+  useEffect(() => {
+    let progressInterval: NodeJS.Timeout | null = null;
+    
+    if (generating3DModels || generate3DModelsMutation.isPending) {
+      if (!modelGenerationStartTime) {
+        setModelGenerationStartTime(Date.now());
+      }
+      
+      progressInterval = setInterval(() => {
+        const elapsed = Date.now() - (modelGenerationStartTime || Date.now());
+        const totalExpectedTime = 15 * 60 * 1000; // 15 minutes in milliseconds
+        const progress = Math.min(95, (elapsed / totalExpectedTime) * 100); // Cap at 95% until completion
+        setModelGenerationProgress(progress);
+      }, 1000);
+    } else {
+      setModelGenerationProgress(0);
+      setModelGenerationStartTime(null);
+    }
+    
+    return () => {
+      if (progressInterval) {
+        clearInterval(progressInterval);
+      }
+    };
+  }, [generating3DModels, generate3DModelsMutation.isPending, modelGenerationStartTime]);
 
   // Steam Workshop Guide mutation - shows instructions instead of uploading
   const uploadToWorkshopMutation = useMutation({
