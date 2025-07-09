@@ -1822,6 +1822,19 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                         )}
                                       </Button>
                                       
+                                      {cardArtwork[deckCard.name] && (
+                                        <Button
+                                          onClick={() => setEditingImage({
+                                            type: 'card',
+                                            name: deckCard.name,
+                                            currentUrl: cardArtwork[deckCard.name]
+                                          })}
+                                          className="btn-outline text-sm px-2"
+                                        >
+                                          <Edit className="h-4 w-4" />
+                                        </Button>
+                                      )}
+                                      
                                       <Button
                                         onClick={() => generateCardFrameMutation.mutate({
                                           cardName: deckCard.name,
