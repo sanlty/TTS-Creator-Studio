@@ -119,6 +119,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   const [generatedContent, setGeneratedContent] = useState<GeneratedContent | null>(initialData?.generatedContent || null);
   const [editableStory, setEditableStory] = useState<string>(initialData?.editableStory || "");
   const [isEditingStory, setIsEditingStory] = useState(false);
+  const [editableRules, setEditableRules] = useState<string>("");
+  const [isEditingRules, setIsEditingRules] = useState(false);
   const [cardArtwork, setCardArtwork] = useState<GeneratedArtwork>(initialData?.cardArtwork || {});
   const [miniatureArtwork, setMiniatureArtwork] = useState<GeneratedArtwork>(initialData?.miniatureArtwork || {});
   const [mapArtwork, setMapArtwork] = useState<GeneratedArtwork>(initialData?.mapArtwork || {});
@@ -164,6 +166,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       if (data) {
         setGeneratedContent(data);
         setEditableStory(data.story || "");
+        setEditableRules(data.rules || "");
         console.log("Set generatedContent to:", data);
         console.log("Set editableStory to:", data.story || "");
       }
@@ -264,6 +267,34 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     },
   });
 
+  const regenerateRulesMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/ai/regenerate-rules", {
+        concept,
+        currentRules: editableRules || generatedContent?.rules || ""
+      });
+      const data = await response.json();
+      return data;
+    },
+    onSuccess: (data) => {
+      setEditableRules(data.rules);
+      if (generatedContent) {
+        setGeneratedContent({ ...generatedContent, rules: data.rules });
+      }
+      toast({
+        title: "Rules Regenerated!",
+        description: "New rules have been generated for your game.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to regenerate rules. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const saveProjectMutation = useMutation({
     mutationFn: async (finalSave = false) => {
       const projectData = {
@@ -274,7 +305,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           concept,
           generatedContent: {
             ...generatedContent,
-            story: editableStory // Use the edited story
+            story: editableStory, // Use the edited story
+            rules: editableRules || generatedContent?.rules || "" // Use the edited rules
           },
           selectedCards,
           selectedMiniatures,
@@ -883,10 +915,83 @@ export default function GameWizard({ initialData }: GameWizardProps) {
 
                 <TabsContent value="rules" className="mt-6">
                   <div className="bg-white text-navy-dark rounded-lg p-6">
-                    <h3 className="text-xl font-bold mb-4">Game Rules</h3>
-                    <div className="whitespace-pre-line">
-                      {generatedContent.rules || "No rules content available"}
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-xl font-bold">Game Rules</h3>
+                      <div className="flex items-center space-x-2">
+                        {!isEditingRules ? (
+                          <>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setIsEditingRules(true);
+                                if (!editableRules && generatedContent?.rules) {
+                                  setEditableRules(generatedContent.rules);
+                                }
+                              }}
+                              className="flex items-center space-x-2"
+                            >
+                              <Edit className="h-4 w-4" />
+                              <span>Edit</span>
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => regenerateRulesMutation.mutate()}
+                              disabled={regenerateRulesMutation.isPending}
+                              className="flex items-center space-x-2"
+                            >
+                              {regenerateRulesMutation.isPending ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <RefreshCw className="h-4 w-4" />
+                              )}
+                              <span>Regenerate</span>
+                            </Button>
+                          </>
+                        ) : (
+                          <>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setIsEditingRules(false);
+                                setEditableRules(generatedContent?.rules || "");
+                              }}
+                              className="flex items-center space-x-2"
+                            >
+                              <X className="h-4 w-4" />
+                              <span>Cancel</span>
+                            </Button>
+                            <Button
+                              size="sm"
+                              onClick={() => {
+                                setIsEditingRules(false);
+                                if (generatedContent) {
+                                  setGeneratedContent({ ...generatedContent, rules: editableRules });
+                                }
+                              }}
+                              className="flex items-center space-x-2 bg-green-600 hover:bg-green-700"
+                            >
+                              <Check className="h-4 w-4" />
+                              <span>Save</span>
+                            </Button>
+                          </>
+                        )}
+                      </div>
                     </div>
+                    {isEditingRules ? (
+                      <Textarea
+                        value={editableRules || generatedContent?.rules || ""}
+                        onChange={(e) => setEditableRules(e.target.value)}
+                        className="min-h-48 w-full text-navy-dark"
+                        placeholder="Edit your game rules..."
+                      />
+                    ) : (
+                      <div className="whitespace-pre-line">
+                        {editableRules || generatedContent?.rules || "No rules content available"}
+                      </div>
+                    )}
                   </div>
                 </TabsContent>
 

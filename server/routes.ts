@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertProjectSchema, insertScriptTemplateSchema, insertDeckCardSchema, insertMiniatureSchema, insertGameSessionSchema } from "@shared/schema";
 import multer from "multer";
-import { generateGameContent, generateCardArtwork, generateMiniatureArtwork, generateMapArtwork, refineGameRules, regenerateStory, type GameConcept } from "./openai";
+import { generateGameContent, generateCardArtwork, generateMiniatureArtwork, generateMapArtwork, refineGameRules, regenerateStory, regenerateRules, type GameConcept } from "./openai";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import axios from "axios";
 import { uploadToSteamCloud, uploadGeneratedImageToSteam } from "./steam";
@@ -456,6 +456,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Story regeneration error:", error);
       res.status(500).json({ message: "Failed to regenerate story" });
+    }
+  });
+
+  app.post("/api/ai/regenerate-rules", async (req, res) => {
+    try {
+      const { concept, currentRules } = req.body;
+      const newRules = await regenerateRules(concept, currentRules);
+      res.json({ rules: newRules });
+    } catch (error) {
+      console.error("Rules regeneration error:", error);
+      res.status(500).json({ message: "Failed to regenerate rules" });
     }
   });
 

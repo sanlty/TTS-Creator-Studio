@@ -169,6 +169,40 @@ export async function regenerateStory(concept: GameConcept, currentStory?: strin
   }
 }
 
+export async function regenerateRules(concept: GameConcept, currentRules?: string): Promise<string> {
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+      messages: [
+        {
+          role: "system",
+          content: "You are a professional tabletop game designer. Generate clear, balanced, and engaging game rules that enhance gameplay experience."
+        },
+        {
+          role: "user",
+          content: `Create comprehensive game rules for a ${concept.genre} tabletop game with ${concept.theme} theme.
+          
+          Game Details:
+          - Mechanics: ${concept.mechanics.join(", ")}
+          - Players: ${concept.playerCount}
+          - Duration: ${concept.duration}
+          - Complexity: ${concept.complexity}
+          - Description: ${concept.description}
+          
+          ${currentRules ? `Current rules to improve upon:\n${currentRules}\n\n` : ""}
+          
+          Generate detailed, well-structured rules that include setup, turn structure, win conditions, and clear explanations of game mechanics. Make sure the rules are balanced for ${concept.playerCount} players and match the ${concept.complexity} complexity level.`
+        }
+      ],
+    });
+
+    return response.choices[0].message.content || currentRules || "";
+  } catch (error) {
+    console.error("Failed to regenerate rules:", error);
+    throw new Error("Failed to regenerate rules: " + (error as Error).message);
+  }
+}
+
 export async function refineGameRules(currentRules: string, feedback: string): Promise<string> {
   try {
     const response = await openai.chat.completions.create({
