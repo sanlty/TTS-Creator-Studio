@@ -6,7 +6,7 @@ import multer from "multer";
 import { generateGameContent, generateCardArtwork, generateMiniatureArtwork, generateMapArtwork, refineGameRules, regenerateStory, regenerateRules, syncAssetsWithRules, generateTTSScript, type GameConcept } from "./openai";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import axios from "axios";
-import { uploadToSteamCloud, uploadGeneratedImageToSteam } from "./steam";
+import { uploadToSteamCloud, uploadGeneratedImageToSteam, uploadToSteamWorkshop, type WorkshopUploadParams } from "./steam";
 import sharp from "sharp";
 
 // Configure multer for file uploads
@@ -594,6 +594,117 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ 
         success: false, 
         message: "Failed to export TTS plugin",
+        error: error?.message || "Unknown error"
+      });
+    }
+  });
+
+  // Steam Workshop Upload
+  app.post('/api/upload-to-steam-workshop', isAuthenticated, async (req, res) => {
+    try {
+      const {
+        concept,
+        generatedContent,
+        editableRules,
+        editableStory,
+        generatedScript,
+        cardArtwork,
+        miniatureArtwork,
+        mapArtwork,
+        selectedCards,
+        selectedMiniatures,
+        selectedMaps,
+        visibility = 2, // Default to private
+        customDescription
+      } = req.body;
+
+      console.log("Uploading to Steam Workshop for:", concept.genre, concept.theme);
+
+      // Create comprehensive game description
+      const description = customDescription || `
+${concept.description}
+
+**Game Details:**
+- Genre: ${concept.genre}
+- Theme: ${concept.theme}
+- Players: ${concept.playerCount}
+- Duration: ${concept.duration}
+- Complexity: ${concept.complexity}
+
+**Components:**
+- ${selectedCards.length} Cards
+- ${selectedMiniatures.length} Miniatures
+- ${selectedMaps.length} Maps
+
+**Story:**
+${editableStory}
+
+Generated using TTS Creator Studio - AI-powered game creation platform.
+      `.trim();
+
+      // Create workshop upload parameters
+      const uploadParams: WorkshopUploadParams = {
+        title: `${concept.genre} - ${concept.theme}`,
+        description: description,
+        visibility: parseInt(visibility),
+        tags: [
+          'AI Generated',
+          'TTS Creator Studio',
+          concept.genre.replace(/\s+/g, ''),
+          concept.theme.replace(/\s+/g, ''),
+          ...concept.mechanics.slice(0, 3) // Include first 3 mechanics as tags
+        ],
+        content: {
+          script: generatedScript || "-- No script generated",
+          gameData: {
+            concept,
+            generatedContent,
+            rules: editableRules,
+            story: editableStory,
+            components: {
+              cards: selectedCards.map((cardName: string) => ({
+                name: cardName,
+                artwork: cardArtwork[cardName] || null,
+                details: generatedContent?.cardIdeas?.find((card: any) => card.name === cardName)
+              })),
+              miniatures: selectedMiniatures.map((miniatureName: string) => ({
+                name: miniatureName,
+                artwork: miniatureArtwork[miniatureName] || null,
+                details: generatedContent?.miniatureIdeas?.find((mini: any) => mini.name === miniatureName)
+              })),
+              maps: selectedMaps.map((mapName: string) => ({
+                name: mapName,
+                artwork: mapArtwork[mapName] || null,
+                details: generatedContent?.mapIdeas?.find((map: any) => map.name === mapName)
+              }))
+            }
+          }
+        }
+      };
+
+      // Upload to Steam Workshop
+      const result = await uploadToSteamWorkshop(uploadParams);
+
+      if (result.success) {
+        res.json({
+          success: true,
+          workshopUrl: result.workshopUrl,
+          publishedFileId: result.publishedFileId,
+          message: "Successfully uploaded to Steam Workshop!"
+        });
+      } else {
+        res.status(400).json({
+          success: false,
+          error: result.error,
+          message: "Failed to upload to Steam Workshop"
+        });
+      }
+
+    } catch (error: any) {
+      console.error("Steam Workshop upload error:", error);
+      res.status(500).json({ 
+        success: false, 
+        message: "Failed to upload to Steam Workshop",
         error: error?.message || "Unknown error"
       });
     }

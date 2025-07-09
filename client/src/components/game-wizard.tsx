@@ -493,6 +493,53 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     },
   });
 
+  // Steam Workshop Upload mutation
+  const uploadToWorkshopMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/upload-to-steam-workshop", {
+        concept,
+        generatedContent,
+        editableRules: editableRules || generatedContent?.rules || "",
+        editableStory,
+        generatedScript: editableScript || generatedScript,
+        cardArtwork,
+        miniatureArtwork,
+        mapArtwork,
+        selectedCards,
+        selectedMiniatures,
+        selectedMaps,
+        visibility: 2 // Private by default
+      });
+      const data = await response.json();
+      return data;
+    },
+    onSuccess: (data) => {
+      if (data.success && data.workshopUrl) {
+        toast({
+          title: "Uploaded to Steam Workshop!",
+          description: "Your game is now available on Steam Workshop. Click to view.",
+        });
+        
+        // Open Steam Workshop page in new tab
+        window.open(data.workshopUrl, '_blank');
+        
+        console.log("Steam Workshop upload successful:", {
+          publishedFileId: data.publishedFileId,
+          workshopUrl: data.workshopUrl
+        });
+      }
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Workshop Upload Failed",
+        description: error.message.includes('Steam API key') 
+          ? "Steam API key not configured. Please contact support."
+          : "Failed to upload to Steam Workshop. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   // TTS Plugin Export mutation
   const exportTTSPluginMutation = useMutation({
     mutationFn: async () => {
@@ -2285,8 +2332,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                   <div className="text-green-400 font-medium">TTS Integration</div>
                   <div className="text-gray-300">
                     • Global Lua script ({(editableScript || generatedScript) ? `${Math.round((editableScript || generatedScript).length / 1000)}k` : '0'} characters)<br/>
-                    • Installation guide<br/>
-                    • Asset URL mappings
+                    • Steam Workshop upload ready<br/>
+                    • Installation guide included
                   </div>
                 </div>
                 <div>
@@ -2305,6 +2352,19 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                     • Component list ({selectedCards.length + selectedMiniatures.length + selectedMaps.length} items)
                   </div>
                 </div>
+              </div>
+            </div>
+
+            {/* Steam Workshop Info */}
+            <div className="bg-blue-900/30 rounded-lg p-4 border border-blue-600/50">
+              <h4 className="font-medium text-blue-300 mb-2">🎮 Steam Workshop Integration</h4>
+              <p className="text-sm text-gray-300 mb-2">
+                Upload your complete game directly to Steam Workshop for easy sharing with the TTS community.
+              </p>
+              <div className="text-xs text-blue-200">
+                • Uploads as private mod by default<br/>
+                • Includes all scripts, rules, and asset links<br/>
+                • Automatically generates proper TTS mod structure
               </div>
             </div>
 
@@ -2329,6 +2389,18 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                   <Download className="mr-2 h-4 w-4" />
                 )}
                 Export TTS Plugin
+              </Button>
+              <Button 
+                onClick={() => uploadToWorkshopMutation.mutate()}
+                disabled={uploadToWorkshopMutation.isPending || !generatedScript}
+                className="btn-primary"
+              >
+                {uploadToWorkshopMutation.isPending ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Upload className="mr-2 h-4 w-4" />
+                )}
+                Upload to Steam Workshop
               </Button>
               <Button 
                 onClick={() => {

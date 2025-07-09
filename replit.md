@@ -148,3 +148,12 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Export preview shows package contents including script size and asset counts
   - Complete documentation with setup instructions and TTS integration guide
   - Proper filename formatting and download success feedback with component statistics
+- **January 2025**: Added Steam Workshop direct upload integration for seamless TTS mod publishing
+  - One-click Steam Workshop upload button publishes complete games as TTS mods
+  - Automatic Steam Workshop API integration with proper TTS app ID (286160)
+  - Uploads as private mods by default with option to change visibility
+  - Comprehensive mod descriptions with game details, components, and generated tags
+  - Includes both Lua script and game data JSON files in workshop upload
+  - Automatic Steam Workshop page opening after successful upload
+  - Proper error handling for Steam API key configuration and upload failures
+  - Steam Workshop integration info panel with upload status and mod structure details

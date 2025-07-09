@@ -92,3 +92,99 @@ export async function uploadGeneratedImageToSteam(imageUrl: string): Promise<str
     return imageUrl;
   }
 }
+
+export interface WorkshopUploadParams {
+  title: string;
+  description: string;
+  visibility: number; // 0 = public, 1 = friends only, 2 = private
+  tags: string[];
+  content: {
+    script: string;
+    gameData: any;
+    previewImage?: Buffer;
+  };
+}
+
+export interface WorkshopUploadResponse {
+  success: boolean;
+  publishedFileId?: string;
+  workshopUrl?: string;
+  error?: string;
+}
+
+export async function uploadToSteamWorkshop(params: WorkshopUploadParams): Promise<WorkshopUploadResponse> {
+  try {
+    if (!process.env.STEAM_API_KEY) {
+      return {
+        success: false,
+        error: 'Steam API key not configured'
+      };
+    }
+
+    // TTS App ID is 286160
+    const TTS_APP_ID = '286160';
+    
+    // Create form data for Steam Workshop API
+    const formData = new FormData();
+    formData.append('key', process.env.STEAM_API_KEY);
+    formData.append('appid', TTS_APP_ID);
+    formData.append('title', params.title);
+    formData.append('description', params.description);
+    formData.append('visibility', params.visibility.toString());
+    formData.append('tags', params.tags.join(','));
+    
+    // Add the TTS script as the main content file
+    formData.append('file', Buffer.from(params.content.script), {
+      filename: 'Global.lua',
+      contentType: 'text/plain'
+    });
+    
+    // Add game data as JSON file (as additional content)
+    const gameDataJson = JSON.stringify(params.content.gameData, null, 2);
+    formData.append('file', Buffer.from(gameDataJson), {
+      filename: 'GameData.json',
+      contentType: 'application/json'
+    });
+    
+    // Add preview image if provided
+    if (params.content.previewImage) {
+      formData.append('preview_file', params.content.previewImage, {
+        filename: 'preview.jpg',
+        contentType: 'image/jpeg'
+      });
+    }
+
+    // Upload to Steam Workshop
+    const response = await axios.post(
+      'https://api.steampowered.com/ISteamRemoteStorage/PublishWorkshopFile/v1/',
+      formData,
+      {
+        headers: {
+          ...formData.getHeaders(),
+        },
+        timeout: 60000 // 60 second timeout for workshop uploads
+      }
+    );
+
+    if (response.data?.response?.result === 1) {
+      const publishedFileId = response.data.response.publishedfileid;
+      return {
+        success: true,
+        publishedFileId,
+        workshopUrl: `https://steamcommunity.com/sharedfiles/filedetails/?id=${publishedFileId}`
+      };
+    } else {
+      return {
+        success: false,
+        error: 'Steam Workshop upload failed: ' + (response.data?.response?.error || 'Unknown error')
+      };
+    }
+
+  } catch (error: any) {
+    console.error('Steam Workshop upload error:', error);
+    return {
+      success: false,
+      error: error?.message || 'Upload failed'
+    };
+  }
+}
