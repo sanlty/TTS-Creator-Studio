@@ -1482,13 +1482,53 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           <div className="flex items-center justify-between mb-4">
             {steps.map((step, index) => (
               <div key={index} className="flex items-center">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                  index <= currentStep ? 'bg-accent-teal text-navy-dark' : 'bg-navy-light text-text-secondary'
-                }`}>
+                <button
+                  onClick={() => {
+                    // Allow navigation to any step that has content or is the next logical step
+                    if (index === 0 || // Always allow going to concept
+                        (index === 1 && generatedContent) || // Content step if content exists
+                        (index === 2 && generatedContent) || // Artwork step if content exists
+                        (index === 3 && (selectedMiniatures.length > 0 || selectedMaps.length > 0)) || // 3D step if items selected
+                        (index === 4 && (generatedScript || editableScript))) { // Scripts step if script exists
+                      setCurrentStep(index);
+                    }
+                  }}
+                  disabled={!(
+                    index === 0 || // Always allow going to concept
+                    (index === 1 && generatedContent) || // Content step if content exists
+                    (index === 2 && generatedContent) || // Artwork step if content exists
+                    (index === 3 && (selectedMiniatures.length > 0 || selectedMaps.length > 0)) || // 3D step if items selected
+                    (index === 4 && (generatedScript || editableScript)) // Scripts step if script exists
+                  )}
+                  className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-200 ${
+                    index === currentStep 
+                      ? 'bg-accent-teal text-navy-dark shadow-lg shadow-accent-teal/25 scale-110' 
+                      : index < currentStep 
+                        ? 'bg-accent-teal/70 text-navy-dark hover:bg-accent-teal hover:scale-105 cursor-pointer' 
+                        : !(
+                            index === 0 || 
+                            (index === 1 && generatedContent) || 
+                            (index === 2 && generatedContent) || 
+                            (index === 3 && (selectedMiniatures.length > 0 || selectedMaps.length > 0)) || 
+                            (index === 4 && (generatedScript || editableScript))
+                          )
+                          ? 'bg-navy-light text-text-secondary cursor-not-allowed opacity-50'
+                          : 'bg-navy-light text-text-secondary hover:bg-navy-light/70 hover:scale-105 cursor-pointer'
+                  }`}
+                  title={`${step.title}${
+                    !(
+                      index === 0 || 
+                      (index === 1 && generatedContent) || 
+                      (index === 2 && generatedContent) || 
+                      (index === 3 && (selectedMiniatures.length > 0 || selectedMaps.length > 0)) || 
+                      (index === 4 && (generatedScript || editableScript))
+                    ) ? ' (Complete previous steps first)' : ''
+                  }`}
+                >
                   <step.icon className="h-5 w-5" />
-                </div>
+                </button>
                 {index < steps.length - 1 && (
-                  <div className={`w-16 h-1 mx-2 ${
+                  <div className={`w-16 h-1 mx-2 transition-all duration-200 ${
                     index < currentStep ? 'bg-accent-teal' : 'bg-navy-light'
                   }`}></div>
                 )}
@@ -1498,6 +1538,9 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           <div className="text-center">
             <p className="text-sm text-text-secondary">
               Step {currentStep + 1} of {steps.length}: {steps[currentStep].title}
+            </p>
+            <p className="text-xs text-text-secondary/60 mt-1">
+              Click any available step to navigate
             </p>
           </div>
         </CardContent>
@@ -2965,56 +3008,9 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       {currentStep === 3 && (
         <Card className="navy-card border rounded-xl">
           <CardHeader>
-            <CardTitle className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Crown className="text-accent-teal" />
-                Generate 3D Models
-              </div>
-              {/* Step Navigation */}
-              <div className="flex items-center gap-2 text-sm">
-                <Button
-                  onClick={() => setCurrentStep(0)}
-                  variant="outline"
-                  size="sm"
-                  className="btn-outline"
-                >
-                  1. Concept
-                </Button>
-                <Button
-                  onClick={() => setCurrentStep(1)}
-                  variant="outline"
-                  size="sm"
-                  className="btn-outline"
-                >
-                  2. Content
-                </Button>
-                <Button
-                  onClick={() => setCurrentStep(2)}
-                  variant="outline"
-                  size="sm"
-                  className="btn-outline"
-                >
-                  3. Artwork
-                </Button>
-                <Button
-                  variant="default"
-                  size="sm"
-                  disabled
-                  className="bg-accent-teal text-white"
-                >
-                  4. 3D Models
-                </Button>
-                {(generatedScript || editableScript) && (
-                  <Button
-                    onClick={() => setCurrentStep(4)}
-                    variant="outline"
-                    size="sm"
-                    className="btn-outline"
-                  >
-                    5. Scripts
-                  </Button>
-                )}
-              </div>
+            <CardTitle className="flex items-center gap-2">
+              <Crown className="text-accent-teal" />
+              Generate 3D Models
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -3520,54 +3516,9 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       {currentStep === 4 && (
         <Card className="navy-card border rounded-xl">
           <CardHeader>
-            <CardTitle className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Code className="text-accent-teal" />
-                Generate TTS Scripts
-              </div>
-              {/* Step Navigation */}
-              <div className="flex items-center gap-2 text-sm">
-                <Button
-                  onClick={() => setCurrentStep(0)}
-                  variant="outline"
-                  size="sm"
-                  className="btn-outline"
-                >
-                  1. Concept
-                </Button>
-                <Button
-                  onClick={() => setCurrentStep(1)}
-                  variant="outline"
-                  size="sm"
-                  className="btn-outline"
-                >
-                  2. Content
-                </Button>
-                <Button
-                  onClick={() => setCurrentStep(2)}
-                  variant="outline"
-                  size="sm"
-                  className="btn-outline"
-                >
-                  3. Artwork
-                </Button>
-                <Button
-                  onClick={() => setCurrentStep(3)}
-                  variant="outline"
-                  size="sm"
-                  className="btn-outline"
-                >
-                  4. 3D Models
-                </Button>
-                <Button
-                  variant="default"
-                  size="sm"
-                  disabled
-                  className="bg-accent-teal text-white"
-                >
-                  5. Scripts
-                </Button>
-              </div>
+            <CardTitle className="flex items-center gap-2">
+              <Code className="text-accent-teal" />
+              Generate TTS Scripts
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
