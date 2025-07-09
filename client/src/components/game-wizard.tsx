@@ -97,6 +97,7 @@ export default function GameWizard() {
       return apiRequest("POST", "/api/ai/generate-game", concept);
     },
     onSuccess: (data) => {
+      console.log("Generated content:", data); // Debug log
       setGeneratedContent(data);
       setEditableStory(data.story || "");
       setCurrentStep(1);
@@ -481,10 +482,13 @@ export default function GameWizard() {
                               variant="outline"
                               size="sm"
                               onClick={() => {
+                                console.log("Edit clicked - editableStory:", editableStory);
+                                console.log("Edit clicked - generatedContent?.story:", generatedContent?.story);
                                 setIsEditingStory(true);
                                 // Ensure the editable story is properly initialized
                                 if (!editableStory && generatedContent?.story) {
                                   setEditableStory(generatedContent.story);
+                                  console.log("Set editable story to:", generatedContent.story);
                                 }
                               }}
                               className="flex items-center space-x-2"
@@ -536,7 +540,10 @@ export default function GameWizard() {
                     {isEditingStory ? (
                       <Textarea
                         value={editableStory || generatedContent?.story || ""}
-                        onChange={(e) => setEditableStory(e.target.value)}
+                        onChange={(e) => {
+                          console.log("Textarea onChange:", e.target.value);
+                          setEditableStory(e.target.value);
+                        }}
                         className="min-h-48 w-full text-navy-dark"
                         placeholder="Edit your game story..."
                       />

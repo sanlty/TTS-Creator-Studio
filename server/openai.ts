@@ -54,14 +54,19 @@ export async function generateGameContent(concept: GameConcept): Promise<Generat
         },
         {
           role: "user",
-          content: `Create a ${concept.genre} game with ${concept.theme} theme. 
-          Mechanics: ${concept.mechanics.join(", ")}
-          Players: ${concept.playerCount}
-          Duration: ${concept.duration}
-          Complexity: ${concept.complexity}
-          Description: ${concept.description}
+          content: `Use this game description as the primary inspiration: "${concept.description}"
+
+          Build a complete ${concept.genre} tabletop game around this concept with ${concept.theme} theme.
           
-          Generate 8-12 card ideas, 6-10 miniature ideas, and 3-5 map ideas.`
+          Game Parameters:
+          - Mechanics: ${concept.mechanics.join(", ")}
+          - Players: ${concept.playerCount}
+          - Duration: ${concept.duration}  
+          - Complexity: ${concept.complexity}
+          
+          Create all content based on the provided description. The story should bring the description to life, rules should implement the described concept, and all cards/miniatures/maps should directly support the game described.
+          
+          Generate 8-12 card ideas, 6-10 miniature ideas, and 3-5 map ideas that all connect to the core game description.`
         }
       ],
       response_format: { type: "json_object" },
