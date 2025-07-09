@@ -3205,17 +3205,15 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                           {Object.entries(miniature3DModels).map(([name, url]) => (
                             <div key={name} className="bg-navy rounded-lg border border-green-500/30 overflow-hidden hover:border-green-400/50 transition-colors">
-                              {/* Model Preview */}
+                              {/* 3D Model Preview */}
                               <div className="aspect-square bg-gradient-to-br from-green-900/20 to-green-800/20 flex items-center justify-center relative">
-                                {miniatureArtwork[name] && (
-                                  <img 
-                                    src={miniatureArtwork[name]} 
-                                    alt={name}
-                                    className="w-full h-full object-cover opacity-80"
-                                  />
-                                )}
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
-                                <div className="absolute bottom-2 left-2 right-2">
+                                <iframe
+                                  src={`https://model-viewer.dev/?src=${encodeURIComponent(url)}&autoplay=1&auto-rotate=true&camera-controls=true&environment-image=neutral&shadow-intensity=1&exposure=1`}
+                                  className="w-full h-full border-0"
+                                  title={`3D preview of ${name}`}
+                                  loading="lazy"
+                                />
+                                <div className="absolute bottom-2 left-2 right-2 bg-black/70 backdrop-blur-sm rounded p-2">
                                   <div className="text-white text-xs font-medium truncate">{name}</div>
                                   <div className="text-green-300 text-xs">3D Model Ready</div>
                                 </div>
@@ -3268,17 +3266,15 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                           {Object.entries(map3DModels).map(([name, url]) => (
                             <div key={name} className="bg-navy rounded-lg border border-green-500/30 overflow-hidden hover:border-green-400/50 transition-colors">
-                              {/* Model Preview */}
+                              {/* 3D Model Preview */}
                               <div className="aspect-video bg-gradient-to-br from-green-900/20 to-green-800/20 flex items-center justify-center relative">
-                                {mapArtwork[name] && (
-                                  <img 
-                                    src={mapArtwork[name]} 
-                                    alt={name}
-                                    className="w-full h-full object-cover opacity-80"
-                                  />
-                                )}
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
-                                <div className="absolute bottom-2 left-2 right-2">
+                                <iframe
+                                  src={`https://model-viewer.dev/?src=${encodeURIComponent(url)}&autoplay=1&auto-rotate=true&camera-controls=true&environment-image=neutral&shadow-intensity=1&exposure=1`}
+                                  className="w-full h-full border-0"
+                                  title={`3D preview of ${name}`}
+                                  loading="lazy"
+                                />
+                                <div className="absolute bottom-2 left-2 right-2 bg-black/70 backdrop-blur-sm rounded p-2">
                                   <div className="text-white text-xs font-medium truncate">{name}</div>
                                   <div className="text-green-300 text-xs">3D Terrain Ready</div>
                                 </div>
