@@ -1121,11 +1121,43 @@ Generated using TTS Creator Studio - AI-powered game creation platform.
         return res.status(400).json({ error: 'Model URL is required' });
       }
 
+      console.log('Proxying model request for:', modelUrl);
+
       // Fetch the model from the external URL
       const response = await fetch(modelUrl);
       
       if (!response.ok) {
+        console.error('Failed to fetch model:', response.status, response.statusText);
         return res.status(response.status).json({ error: 'Failed to fetch model' });
+      }
+
+      // Get the content type from the response
+      const contentType = response.headers.get('content-type');
+      console.log('Original content type:', contentType);
+
+      // Stream the file back to the client
+      const arrayBuffer = await response.arrayBuffer();
+      const buffer = Buffer.from(arrayBuffer);
+      
+      // Log some debug info about the file
+      console.log('File size:', buffer.length);
+      console.log('First 16 bytes:', buffer.slice(0, 16).toString('hex'));
+      
+      // Check if it's a valid GLB file
+      if (buffer.length >= 12) {
+        const magic = buffer.readUInt32LE(0);
+        const version = buffer.readUInt32LE(4);
+        const length = buffer.readUInt32LE(8);
+        
+        console.log('GLB magic:', magic.toString(16), 'expected: 46546c67');
+        console.log('GLB version:', version);
+        console.log('GLB length:', length);
+        
+        // Check for valid GLB magic number
+        if (magic !== 0x46546C67) {
+          console.error('Invalid GLB magic number');
+          return res.status(422).json({ error: 'Invalid GLB file format' });
+        }
       }
 
       // Set appropriate headers for GLB files
@@ -1133,10 +1165,6 @@ Generated using TTS Creator Studio - AI-powered game creation platform.
       res.setHeader('Access-Control-Allow-Origin', '*');
       res.setHeader('Access-Control-Allow-Methods', 'GET');
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-      
-      // Stream the file back to the client
-      const arrayBuffer = await response.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
       
       res.send(buffer);
     } catch (error) {

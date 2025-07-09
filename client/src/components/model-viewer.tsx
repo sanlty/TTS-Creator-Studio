@@ -170,37 +170,53 @@ export default function ModelViewer({ modelUrl, modelName, isOpen, onClose }: Mo
     try {
       const loader = new GLTFLoader();
       
-      // Try to load the model directly first
+      // First, validate the GLB file by checking its content
+      const proxyUrl = `/api/proxy-model?url=${encodeURIComponent(modelUrl)}`;
+      
+      // Check if the file is a valid GLB by examining its header
+      const response = await fetch(proxyUrl);
+      if (!response.ok) {
+        throw new Error(`Failed to fetch model: ${response.status}`);
+      }
+      
+      const arrayBuffer = await response.arrayBuffer();
+      const dataView = new DataView(arrayBuffer);
+      
+      // Check GLB magic number (first 4 bytes should be 'glTF' in ASCII)
+      const magic = dataView.getUint32(0, true);
+      const glbMagic = 0x46546C67; // 'glTF' in little-endian
+      
+      if (magic !== glbMagic) {
+        throw new Error('Invalid GLB file format - missing glTF magic number');
+      }
+      
+      // Check version (should be 2)
+      const version = dataView.getUint32(4, true);
+      if (version !== 2) {
+        throw new Error(`Unsupported GLB version: ${version}`);
+      }
+      
+      // File appears to be valid GLB, now load it
+      const blob = new Blob([arrayBuffer], { type: 'model/gltf-binary' });
+      const blobUrl = URL.createObjectURL(blob);
+      
       const gltf = await new Promise<any>((resolve, reject) => {
         loader.load(
-          modelUrl,
+          blobUrl,
           resolve,
           (progress) => {
             console.log('Loading progress:', progress);
           },
-          async (error) => {
-            console.error('Direct GLTFLoader error:', error);
-            
-            // If direct loading fails, try through our proxy
-            try {
-              const proxyUrl = `/api/proxy-model?url=${encodeURIComponent(modelUrl)}`;
-              loader.load(
-                proxyUrl,
-                resolve,
-                (progress) => {
-                  console.log('Proxy loading progress:', progress);
-                },
-                (proxyError) => {
-                  console.error('Proxy GLTFLoader error:', proxyError);
-                  reject(proxyError);
-                }
-              );
-            } catch (proxyError) {
-              reject(error); // Return original error if proxy fails
-            }
+          (error) => {
+            console.error('GLTFLoader error:', error);
+            URL.revokeObjectURL(blobUrl);
+            reject(error);
           }
         );
       });
+
+      // Clean up blob URL
+      URL.revokeObjectURL(blobUrl);
 
       // Clear previous model
       if (modelRef.current) {
@@ -244,12 +260,12 @@ export default function ModelViewer({ modelUrl, modelName, isOpen, onClose }: Mo
       console.error('Error loading model:', error);
       let errorMessage = 'Unable to load 3D model for preview. ';
       
-      if (error instanceof TypeError) {
-        errorMessage += 'This may be due to network restrictions or CORS policy.';
-      } else if (error.message?.includes('404')) {
-        errorMessage += 'Model file not found.';
-      } else if (error.message?.includes('CORS')) {
-        errorMessage += 'Cross-origin request blocked.';
+      if (error.message?.includes('magic number')) {
+        errorMessage += 'The file is not a valid GLB format.';
+      } else if (error.message?.includes('version')) {
+        errorMessage += 'The GLB version is not supported.';
+      } else if (error.message?.includes('fetch')) {
+        errorMessage += 'Network error accessing the model file.';
       } else if (error.message?.includes('empty') || error.message?.includes('dimensions')) {
         errorMessage += 'The model file appears to be empty or invalid.';
       } else {
