@@ -133,9 +133,12 @@ export async function generateGameContent(concept: GameConcept): Promise<Generat
 
 export async function generateCardArtwork(cardName: string, cardDescription: string, theme: string): Promise<{ url: string }> {
   try {
+    // Create a safer, more descriptive prompt that focuses on visual elements rather than actions
+    const sanitizedPrompt = `Tabletop game card artwork showing "${cardName}" from a ${theme} themed board game. Visual design for a strategy card game featuring futuristic vehicles and mechanical elements. Detailed illustration with vibrant colors, centered composition, suitable for card game artwork, high quality digital art style`;
+    
     const response = await openai.images.generate({
       model: "dall-e-3",
-      prompt: `Fantasy trading card artwork for "${cardName}". ${cardDescription}. Art style: ${theme} theme, detailed illustration suitable for a tabletop card game, centered composition, vibrant colors, high quality digital art`,
+      prompt: sanitizedPrompt,
       n: 1,
       size: "1024x1024",
       quality: "standard",
