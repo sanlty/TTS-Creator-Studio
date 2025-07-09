@@ -2792,6 +2792,14 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                 </TabsContent>
 
                 <TabsContent value="maps" className="mt-6">
+                  <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4 mb-6">
+                    <h4 className="font-medium text-blue-700 dark:text-blue-300 mb-2">
+                      💡 Better Map Generation
+                    </h4>
+                    <p className="text-sm text-blue-600 dark:text-blue-400">
+                      For higher quality tactical battle maps, consider using <strong>Midjourney</strong> ($10/month) or <strong>OpenArt</strong> (free) which specialize in overhead battle maps with better grid generation than DALL-E 3.
+                    </p>
+                  </div>
                   <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {(generatedContent.mapIdeas || []).map((map, index) => (
                       <Card key={index} className="navy-card border">

@@ -170,9 +170,24 @@ export async function generateMiniatureArtwork(miniatureName: string, miniatureD
 
 export async function generateMapArtwork(mapName: string, mapDescription: string, theme: string): Promise<{ url: string }> {
   try {
+    // Enhanced tactical battle map prompt optimized for DALL-E 3
+    const tacticalPrompt = `Professional D&D tactical battle map: "${mapName}". ${mapDescription}. 
+    
+Requirements:
+- Top-down bird's eye view
+- ${theme} theme
+- Square grid overlay (5ft x 5ft squares clearly visible)
+- Strategic terrain features for tactical combat
+- High contrast colors for miniature visibility
+- Clean geometric battlefield layout
+- Professional tabletop gaming quality
+- Suitable for 30x30 foot combat area
+- Detailed terrain but not cluttered
+- Battle-ready tactical map design`;
+    
     const response = await openai.images.generate({
       model: "dall-e-3",
-      prompt: `Professional tabletop game battle map for "${mapName}". ${mapDescription}. Square table-sized board layout, ${theme} theme, overhead bird's-eye view, strategic game board design with clear terrain features, visible grid lines or hexagonal pattern, high contrast colors for gameplay visibility, suitable for miniature placement, detailed battlefield terrain, professional board game quality`,
+      prompt: tacticalPrompt,
       n: 1,
       size: "1024x1024",
       quality: "standard",
