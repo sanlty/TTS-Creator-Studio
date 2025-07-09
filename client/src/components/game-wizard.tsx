@@ -1245,24 +1245,48 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   // TTS Plugin Export mutation
   const exportTTSPluginMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("POST", "/api/export-tts-plugin", {
-        concept,
-        generatedContent,
-        editableRules: editableRules || generatedContent?.rules || "",
-        editableStory,
-        generatedScript: editableScript || generatedScript,
-        cardArtwork,
-        miniatureArtwork,
-        mapArtwork,
-        selectedCards,
-        selectedMiniatures,
-        selectedMaps,
-        miniature3DModels,
-        map3DModels,
-        editableCardDescriptions
+      const response = await fetch("/api/export-tts-plugin", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          concept,
+          generatedContent,
+          editableRules: editableRules || generatedContent?.rules || "",
+          editableStory,
+          generatedScript: editableScript || generatedScript,
+          cardArtwork,
+          miniatureArtwork,
+          mapArtwork,
+          selectedCards,
+          selectedMiniatures,
+          selectedMaps,
+          miniature3DModels,
+          map3DModels,
+          editableCardDescriptions
+        })
       });
-      const data = await response.json();
-      return data;
+      
+      if (!response.ok) {
+        throw new Error('Export failed');
+      }
+      
+      // Get the JSON content directly
+      const jsonText = await response.text();
+      
+      // Create a blob and download it
+      const blob = new Blob([jsonText], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'TTS_Save_Test.json';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      
+      return { success: true };
     },
     onSuccess: (data) => {
       if (data.downloadUrl) {

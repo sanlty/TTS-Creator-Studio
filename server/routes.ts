@@ -1048,35 +1048,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         gameData: pluginData
       };
 
-      // Create the TTS save file as the main download
-      const saveFileJson = JSON.stringify(ttsSaveFile, null, 2);
+      // Create the TTS save file as the main download - ensure clean JSON
+      const saveFileJson = JSON.stringify(ttsSaveFile);
       
-      // Create base64 data URL for the TTS save file
-      const saveFileBuffer = Buffer.from(saveFileJson, 'utf8');
-      const saveFileBase64 = saveFileBuffer.toString('base64');
-      const saveFileDataUrl = `data:application/json;base64,${saveFileBase64}`;
-
-      res.json({
-        success: true,
-        downloadUrl: saveFileDataUrl,
-        filename: `${concept.genre.replace(/\s+/g, '_')}_${concept.theme.replace(/\s+/g, '_')}_TTS_Save.json`,
-        size: saveFileJson.length,
-        fileType: "TTS Save File",
-        instructions: "Import this file directly into Tabletop Simulator via Games > Saved Games > Import",
-        componentCount: {
-          cards: selectedCards.length,
-          miniatures: selectedMiniatures.length,
-          maps: selectedMaps.length,
-          totalAssets: Object.keys(cardArtwork).length + Object.keys(miniatureArtwork).length + Object.keys(mapArtwork).length
-        },
-        // Also provide the complete package data for reference
-        additionalFiles: {
-          globalScript: generatedScript,
-          rules: editableRules,
-          story: editableStory,
-          installationGuide: ttsPackage.installationGuide
-        }
-      });
+      // Log the JSON to debug
+      console.log("Generated TTS JSON length:", saveFileJson.length);
+      console.log("First 200 chars:", saveFileJson.substring(0, 200));
+      console.log("Last 200 chars:", saveFileJson.substring(saveFileJson.length - 200));
+      
+      // Test JSON validity
+      try {
+        const testParse = JSON.parse(saveFileJson);
+        console.log("JSON validation: PASSED");
+      } catch (e) {
+        console.log("JSON validation: FAILED", e);
+        throw new Error("Generated invalid JSON");
+      }
+      
+      // Return the JSON directly for download
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Content-Disposition', 'attachment; filename="TTS_Save_Test.json"');
+      res.send(saveFileJson);
 
     } catch (error: any) {
       console.error("TTS Plugin export error:", error);
