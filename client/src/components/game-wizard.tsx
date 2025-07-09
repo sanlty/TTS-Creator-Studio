@@ -149,6 +149,11 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   const [map3DModels, setMap3DModels] = useState<Generated3DModels>(initialData?.map3DModels || {});
   const [generating3DModels, setGenerating3DModels] = useState(false);
   const [modelGenerationProgress, setModelGenerationProgress] = useState(0);
+  
+  // Debug progress changes
+  useEffect(() => {
+    console.log('Progress value changed to:', modelGenerationProgress + '%');
+  }, [modelGenerationProgress]);
   const [modelGenerationStartTime, setModelGenerationStartTime] = useState<number | null>(null);
   const [restoringGeneration, setRestoringGeneration] = useState(false);
   
@@ -233,6 +238,12 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         setModelGenerationStartTime(startTime);
         setModelGenerationProgress(initialProgress);
         setGenerating3DModels(true); // Set this last to trigger progress effect with correct values
+        
+        console.log('State restoration complete - values set:', {
+          startTime,
+          progress: initialProgress,
+          generating: true
+        });
         
         // Clear restoration flag after state is set
         setTimeout(() => {
@@ -849,6 +860,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         setModelGenerationProgress(initialProgress);
       } else if (modelGenerationProgress > 0) {
         console.log('Progress already set, not overriding:', modelGenerationProgress);
+      } else {
+        console.log('Progress tracking: current=' + modelGenerationProgress + '%, calculated=' + initialProgress + '%');
       }
       
       // Start progress interval only if not restoring
@@ -856,8 +869,11 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         progressInterval = setInterval(() => {
           const elapsed = Date.now() - startTime;
           const progress = Math.min(95, (elapsed / totalExpectedTime) * 100); // Cap at 95% until completion
+          console.log('Progress interval update:', progress + '%', 'elapsed:', Math.floor(elapsed/1000) + 's');
           setModelGenerationProgress(progress);
         }, 1000);
+      } else {
+        console.log('Skipping progress interval during restoration');
       }
     } else if (!generating3DModels && !generate3DModelsMutation.isPending && modelGenerationProgress < 100) {
       // Only reset if we're not completing
