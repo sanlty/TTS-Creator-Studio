@@ -153,20 +153,22 @@ export async function generateCardArtwork(cardName: string, cardDescription: str
 
 export async function generateMiniatureArtwork(miniatureName: string, miniatureDescription: string, theme: string): Promise<{ url: string }> {
   try {
-    // Enhanced prompt optimized for 3D model conversion with blank background
+    // Enhanced prompt optimized for 3D model conversion with blank background and circular base
     const miniaturePrompt = `Professional tabletop miniature: "${miniatureName}". ${miniatureDescription}. 
     
 CRITICAL REQUIREMENTS for 3D conversion:
 - BLANK WHITE BACKGROUND ONLY (no scenery, props, or environmental elements)
 - FULL-BODY character view (complete figure from head to feet, no cropping)
-- Standing upright pose, perfectly centered in frame
+- Standing upright pose on a CIRCULAR BASE, perfectly centered in frame
+- CIRCULAR MINIATURE BASE clearly visible at the feet (like standard tabletop gaming miniatures)
 - Clear silhouette with well-defined proportions
 - ${theme} theme with detailed armor, weapons, and accessories
 - Front-facing or slight 3/4 view angle
 - High contrast between character and blank background
 - All body parts clearly visible and defined
+- Circular base should be proportional to miniature size (standard gaming miniature proportions)
 - Suitable for miniature figure casting and 3D printing
-- Professional painted miniature aesthetic
+- Professional painted miniature aesthetic with circular base
 - NO partial body shots, close-ups, or environmental backgrounds
 - Character must be isolated on pure white background`;
     

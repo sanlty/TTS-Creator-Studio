@@ -253,3 +253,8 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Updated console logs to explicitly show maps remain as 2D tactical battle maps
   - Console now displays "maps: X (will remain 2D - no 3D conversion)" to prevent user confusion
   - 3D generation system correctly processes only selected miniatures while skipping maps entirely
+- **January 2025**: Enhanced miniature generation prompts to include circular bases for authentic tabletop gaming
+  - Added explicit requirements for circular miniature bases in all AI-generated miniature artwork
+  - Miniatures now generate with proper proportional circular bases visible at the feet
+  - Enhanced prompts ensure standard tabletop gaming miniature aesthetics with professional base design
+  - Circular bases improve 3D model conversion quality and authentic gaming miniature appearance
