@@ -2371,12 +2371,44 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                     <span className="text-xs bg-blue-100 px-2 py-1 rounded">x{deckCard.quantity}</span>
                                   </div>
                                   <p className="text-xs text-gray-600 mb-2">{cardIdea.description}</p>
+                                  
+                                  {/* Combined artwork and frame preview */}
                                   {cardArtwork[deckCard.name] ? (
-                                    <img 
-                                      src={cardArtwork[deckCard.name]} 
-                                      alt={deckCard.name}
-                                      className="w-full aspect-[2/3] object-cover rounded mb-2"
-                                    />
+                                    <div className="relative w-full aspect-[2/3] rounded mb-2 overflow-hidden">
+                                      {/* Background artwork */}
+                                      <img 
+                                        src={cardArtwork[deckCard.name]} 
+                                        alt={deckCard.name}
+                                        className="w-full h-full object-cover"
+                                      />
+                                      
+                                      {/* Frame overlay if frame exists */}
+                                      {cardFrames[deckCard.name] && cardFrames[deckCard.name].startsWith('css-frame:') && (
+                                        <>
+                                          <div 
+                                            className="absolute inset-0 border-4 rounded pointer-events-none"
+                                            style={{ 
+                                              borderColor: JSON.parse(cardFrames[deckCard.name].replace('css-frame:', '')).color
+                                            }}
+                                          />
+                                          
+                                          {/* Card name overlay - top */}
+                                          <div className="absolute top-1 left-1 right-1 bg-black bg-opacity-75 text-white text-center py-1 px-2 rounded text-xs font-semibold">
+                                            {deckCard.name}
+                                          </div>
+                                          
+                                          {/* Description overlay - bottom */}
+                                          <div className="absolute bottom-1 left-1 right-1 bg-black bg-opacity-75 text-white text-center py-1 px-2 rounded text-xs leading-tight">
+                                            {editableCardDescriptions[deckCard.name] || cardIdea.description}
+                                          </div>
+                                          
+                                          {/* Card type badge - top right */}
+                                          <div className="absolute top-1 right-1 bg-blue-600 text-white text-xs px-2 py-1 rounded">
+                                            {cardIdea.type}
+                                          </div>
+                                        </>
+                                      )}
+                                    </div>
                                   ) : (
                                     <div className="w-full aspect-[2/3] bg-navy-light rounded mb-2 flex items-center justify-center">
                                       <ImageIcon className="text-text-secondary" />
@@ -2563,63 +2595,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                         </Button>
                                       </div>
                                     </div>
-                                    
-                                    {/* Complete card preview with artwork, frame, and description overlay */}
-                                    {cardFrames[deckCard.name] && (
-                                      <div className="text-xs text-center">
-                                        {cardFrames[deckCard.name].startsWith('css-frame:') ? (
-                                          <div className="relative">
-                                            <div className="relative w-full aspect-[2/3] rounded overflow-hidden">
-                                              {/* Background artwork */}
-                                              {cardArtwork[deckCard.name] ? (
-                                                <img 
-                                                  src={cardArtwork[deckCard.name]} 
-                                                  alt={deckCard.name}
-                                                  className="w-full h-full object-cover"
-                                                />
-                                              ) : (
-                                                <div className="w-full h-full bg-gray-200 flex items-center justify-center text-gray-500">
-                                                  Card artwork will appear here
-                                                </div>
-                                              )}
-                                              
-                                              {/* Frame overlay */}
-                                              <div 
-                                                className="absolute inset-0 border-4 rounded pointer-events-none"
-                                                style={{ 
-                                                  borderColor: JSON.parse(cardFrames[deckCard.name].replace('css-frame:', '')).color
-                                                }}
-                                              />
-                                              
-                                              {/* Card name overlay - top */}
-                                              <div className="absolute top-1 left-1 right-1 bg-black bg-opacity-75 text-white text-center py-1 px-2 rounded text-xs font-semibold">
-                                                {deckCard.name}
-                                              </div>
-                                              
-                                              {/* Description overlay - bottom */}
-                                              <div className="absolute bottom-1 left-1 right-1 bg-black bg-opacity-75 text-white text-center py-1 px-2 rounded text-xs leading-tight">
-                                                {editableCardDescriptions[deckCard.name] || cardIdea.description}
-                                              </div>
-                                              
-                                              {/* Card type badge - top right */}
-                                              <div className="absolute top-1 right-1 bg-blue-600 text-white text-xs px-2 py-1 rounded">
-                                                {cardIdea.type}
-                                              </div>
-                                            </div>
-                                            <p className="text-purple-600 mt-1">Complete card preview</p>
-                                          </div>
-                                        ) : (
-                                          <div>
-                                            <img 
-                                              src={cardFrames[deckCard.name]} 
-                                              alt={`${deckCard.name} frame`}
-                                              className="w-full aspect-[2/3] object-cover rounded border-2 border-purple-300"
-                                            />
-                                            <p className="text-purple-600 mt-1">Transparent border overlay ready</p>
-                                          </div>
-                                        )}
-                                      </div>
-                                    )}
+
                                     
                                     {/* Editable description */}
                                     {cardArtwork[deckCard.name] && cardFrames[deckCard.name] && !finalizedCards[deckCard.name] && (
