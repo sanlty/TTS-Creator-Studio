@@ -133,23 +133,46 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     });
   }
   
-  // Form state - initialize from props if available
-  const [concept, setConcept] = useState<GameConcept>(initialData?.concept || {
-    genre: "",
-    theme: "",
-    mechanics: [],
-    playerCount: "",
-    duration: "",
-    complexity: "",
-    description: "",
-    setting: "",
-    atmosphere: "",
-    victoryConditions: [],
-    keyFeatures: "",
-    targetAudience: "",
-    storyElements: "",
-    componentTypes: [],
-    conflict: ""
+  // Form state - initialize from props if available with backward compatibility
+  const [concept, setConcept] = useState<GameConcept>(() => {
+    const defaultConcept: GameConcept = {
+      genre: "",
+      theme: "",
+      mechanics: [],
+      playerCount: "",
+      duration: "",
+      complexity: "",
+      description: "",
+      setting: "",
+      atmosphere: "",
+      victoryConditions: [],
+      keyFeatures: "",
+      targetAudience: "",
+      storyElements: "",
+      componentTypes: [],
+      conflict: ""
+    };
+
+    if (initialData?.concept) {
+      // Merge with existing data, providing defaults for new fields
+      return {
+        ...defaultConcept,
+        ...initialData.concept,
+        // Ensure arrays exist for backward compatibility
+        mechanics: initialData.concept.mechanics || [],
+        victoryConditions: initialData.concept.victoryConditions || [],
+        componentTypes: initialData.concept.componentTypes || [],
+        // Ensure strings exist for backward compatibility
+        setting: initialData.concept.setting || "",
+        atmosphere: initialData.concept.atmosphere || "",
+        keyFeatures: initialData.concept.keyFeatures || "",
+        targetAudience: initialData.concept.targetAudience || "",
+        storyElements: initialData.concept.storyElements || "",
+        conflict: initialData.concept.conflict || ""
+      };
+    }
+
+    return defaultConcept;
   });
   
   // Generated content state - initialize from props if available
