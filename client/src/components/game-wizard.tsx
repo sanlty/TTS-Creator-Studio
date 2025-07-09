@@ -215,15 +215,22 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       if (elapsed < maxTime) {
         console.log('Resuming 3D generation from previous session');
         
-        // Set state immediately to show progress UI
-        setGenerating3DModels(true);
-        setModelGenerationStartTime(startTime);
-        
-        // Calculate and set initial progress
+        // Calculate progress first
         const totalExpectedTime = 15 * 60 * 1000;
         const initialProgress = Math.min(95, (elapsed / totalExpectedTime) * 100);
+        
+        console.log('Restoring state - setting all values immediately:', {
+          generating3DModels: true,
+          startTime,
+          progress: initialProgress
+        });
+        
+        // Set all state synchronously in correct order
+        setModelGenerationStartTime(startTime);
         setModelGenerationProgress(initialProgress);
-        console.log('Set initial progress to:', initialProgress + '%');
+        setGenerating3DModels(true); // Set this last to trigger progress effect with correct values
+        
+        console.log('State restoration complete - progress should be:', initialProgress + '%');
         
         // Show immediate feedback to user
         toast({
@@ -776,10 +783,18 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   useEffect(() => {
     let progressInterval: NodeJS.Timeout | null = null;
     
+    console.log('Progress tracking effect triggered:', {
+      generating3DModels,
+      mutationPending: generate3DModelsMutation.isPending,
+      modelGenerationStartTime,
+      currentProgress: modelGenerationProgress
+    });
+    
     if (generating3DModels || generate3DModelsMutation.isPending) {
       // Use existing start time or current time
       const startTime = modelGenerationStartTime || Date.now();
       if (!modelGenerationStartTime) {
+        console.log('Setting new start time:', startTime);
         setModelGenerationStartTime(startTime);
       }
       
@@ -787,7 +802,20 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       const elapsed = Date.now() - startTime;
       const totalExpectedTime = 15 * 60 * 1000; // 15 minutes in milliseconds
       const initialProgress = Math.min(95, (elapsed / totalExpectedTime) * 100);
-      setModelGenerationProgress(initialProgress);
+      
+      console.log('Progress calculation:', {
+        elapsed: elapsed / 1000 + 's',
+        initialProgress: initialProgress + '%',
+        startTime: new Date(startTime).toLocaleTimeString()
+      });
+      
+      // Only update progress if it's not already set properly (avoid overriding restoration)
+      if (modelGenerationProgress === 0 && initialProgress > 0) {
+        console.log('Setting initial progress in tracking effect:', initialProgress);
+        setModelGenerationProgress(initialProgress);
+      } else if (modelGenerationProgress > 0) {
+        console.log('Progress already set, not overriding:', modelGenerationProgress);
+      }
       
       progressInterval = setInterval(() => {
         const elapsed = Date.now() - startTime;
@@ -796,6 +824,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       }, 1000);
     } else if (!generating3DModels && !generate3DModelsMutation.isPending && modelGenerationProgress < 100) {
       // Only reset if we're not completing
+      console.log('Resetting progress tracking');
       setModelGenerationProgress(0);
       setModelGenerationStartTime(null);
     }
