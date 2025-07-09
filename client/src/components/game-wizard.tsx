@@ -163,13 +163,18 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   // Project tracking state
   const [currentProjectId, setCurrentProjectId] = useState<number | null>(initialData?.projectId || null);
 
-  // Check for in-progress 3D generation on component load
+  // Check for in-progress 3D generation on component load and when projectId changes
   useEffect(() => {
-    if (!currentProjectId) return;
+    const projectId = currentProjectId;
+    if (!projectId) return;
+    
+    console.log('Checking for 3D generation state for project:', projectId);
     
     // Check if we should resume 3D generation based on persisted state
-    const storedGenerating = localStorage.getItem(`3d-generation-${currentProjectId}`);
-    const storedStartTime = localStorage.getItem(`3d-generation-start-${currentProjectId}`);
+    const storedGenerating = localStorage.getItem(`3d-generation-${projectId}`);
+    const storedStartTime = localStorage.getItem(`3d-generation-start-${projectId}`);
+    
+    console.log('Stored generation state:', { storedGenerating, storedStartTime });
     
     if (storedGenerating === 'true' && storedStartTime) {
       const startTime = parseInt(storedStartTime);
@@ -177,14 +182,17 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       const maxTime = 15 * 60 * 1000; // 15 minutes
       
       console.log('Found stored 3D generation state:', { 
-        projectId: currentProjectId, 
+        projectId, 
         elapsed: Math.floor(elapsed / 1000) + 's',
-        startTime: new Date(startTime).toLocaleTimeString()
+        startTime: new Date(startTime).toLocaleTimeString(),
+        maxTime: maxTime / 1000 + 's'
       });
       
       // Only resume if it hasn't timed out
       if (elapsed < maxTime) {
         console.log('Resuming 3D generation from previous session');
+        
+        // Set state immediately to show progress
         setGenerating3DModels(true);
         setModelGenerationStartTime(startTime);
         
@@ -192,12 +200,15 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         const totalExpectedTime = 15 * 60 * 1000;
         const initialProgress = Math.min(95, (elapsed / totalExpectedTime) * 100);
         setModelGenerationProgress(initialProgress);
+        console.log('Set initial progress to:', initialProgress + '%');
         
         // Check for completion periodically
         const checkInterval = setInterval(async () => {
           try {
-            const response = await apiRequest("GET", `/api/ai/3d-generation-status/${currentProjectId}`);
+            const response = await apiRequest("GET", `/api/ai/3d-generation-status/${projectId}`);
             const status = await response.json();
+            
+            console.log('3D generation status check:', status);
             
             if (status.completed) {
               console.log('3D generation completed - cleaning up state');
@@ -205,8 +216,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
               setMiniature3DModels(status.miniature3DModels || {});
               setMap3DModels(status.map3DModels || {});
               setModelGenerationProgress(100);
-              localStorage.removeItem(`3d-generation-${currentProjectId}`);
-              localStorage.removeItem(`3d-generation-start-${currentProjectId}`);
+              localStorage.removeItem(`3d-generation-${projectId}`);
+              localStorage.removeItem(`3d-generation-start-${projectId}`);
               clearInterval(checkInterval);
               
               toast({
@@ -220,25 +231,28 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         }, 10000); // Check every 10 seconds
         
         // Clear interval after max time
-        setTimeout(() => {
+        const timeoutId = setTimeout(() => {
           console.log('3D generation timed out - cleaning up');
           clearInterval(checkInterval);
           setGenerating3DModels(false);
           setModelGenerationProgress(0);
           setModelGenerationStartTime(null);
-          localStorage.removeItem(`3d-generation-${currentProjectId}`);
-          localStorage.removeItem(`3d-generation-start-${currentProjectId}`);
+          localStorage.removeItem(`3d-generation-${projectId}`);
+          localStorage.removeItem(`3d-generation-start-${projectId}`);
         }, maxTime - elapsed);
         
         // Store cleanup function
         return () => {
           clearInterval(checkInterval);
+          clearTimeout(timeoutId);
         };
       } else {
         console.log('Stored 3D generation expired - cleaning up');
-        localStorage.removeItem(`3d-generation-${currentProjectId}`);
-        localStorage.removeItem(`3d-generation-start-${currentProjectId}`);
+        localStorage.removeItem(`3d-generation-${projectId}`);
+        localStorage.removeItem(`3d-generation-start-${projectId}`);
       }
+    } else {
+      console.log('No stored 3D generation state found');
     }
   }, [currentProjectId]);
 
@@ -1099,6 +1113,20 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       return;
     }
     
+    // Check if generation is already in progress
+    if (currentProjectId) {
+      const isAlreadyGenerating = localStorage.getItem(`3d-generation-${currentProjectId}`);
+      if (isAlreadyGenerating === 'true') {
+        console.log('3D generation already in progress for this project, skipping new request');
+        toast({
+          title: "Generation Already in Progress",
+          description: "3D models are already being generated for this project.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+    
     const startTime = Date.now();
     setGenerating3DModels(true);
     setModelGenerationProgress(0);
@@ -1110,6 +1138,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       localStorage.setItem(`3d-generation-start-${currentProjectId}`, startTime.toString());
     }
     
+    console.log('Starting new 3D generation for project', currentProjectId);
     generate3DModelsMutation.mutate();
   };
 
