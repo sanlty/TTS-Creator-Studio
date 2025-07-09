@@ -588,6 +588,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
         maps: request.selectedMaps.length
       });
       
+      // Check if models already exist to prevent duplicates
+      const project = await storage.getProject(projectId);
+      if (project && project.userId === userId) {
+        const projectData = project.data as any;
+        const existingMiniatureModels = projectData.miniature3DModels || {};
+        const existingMapModels = projectData.map3DModels || {};
+        
+        // Filter out items that already have models
+        const filteredMiniatures = request.selectedMiniatures.filter(name => !existingMiniatureModels[name]);
+        const filteredMaps = request.selectedMaps.filter(name => !existingMapModels[name]);
+        
+        if (filteredMiniatures.length === 0 && filteredMaps.length === 0) {
+          return res.json({
+            status: 'already_complete',
+            message: 'All requested 3D models already exist',
+            miniatures: 0,
+            maps: 0
+          });
+        }
+        
+        // Update request with filtered lists
+        const filteredRequest = {
+          ...request,
+          selectedMiniatures: filteredMiniatures,
+          selectedMaps: filteredMaps,
+          miniatureArtwork: Object.fromEntries(
+            filteredMiniatures.map(name => [name, request.miniatureArtwork[name]]).filter(([, url]) => url)
+          ),
+          mapArtwork: Object.fromEntries(
+            filteredMaps.map(name => [name, request.mapArtwork[name]]).filter(([, url]) => url)
+          )
+        };
+        
+        console.log(`Filtered generation request: ${filteredMiniatures.length} miniatures, ${filteredMaps.length} maps`);
+        
+        // Start async generation but don't wait for completion
+        generateMultiple3DModelsWithSaving(filteredRequest, projectId, userId).catch((error: any) => {
+          console.error("Background 3D generation error:", error);
+        });
+        
+        // Return immediately to prevent timeout
+        return res.json({ 
+          status: 'started',
+          message: '3D model generation started in background',
+          miniatures: filteredMiniatures.length,
+          maps: filteredMaps.length
+        });
+      }
+      
       // Start async generation but don't wait for completion
       generateMultiple3DModelsWithSaving(request, projectId, userId).catch((error: any) => {
         console.error("Background 3D generation error:", error);
@@ -628,17 +677,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('- Selected miniatures in project:', projectData.selectedMiniatures || []);
       console.log('- Selected maps in project:', projectData.selectedMaps || []);
       
-      const has3DModels = (Object.keys(miniature3DModels).length > 0) || (Object.keys(map3DModels).length > 0);
+      // Check for name mismatches and try to fix them
+      const selectedMiniatures = projectData.selectedMiniatures || [];
+      const selectedMaps = projectData.selectedMaps || [];
+      
+      // Create a mapping for similar names (fuzzy matching)
+      const fixedMiniatureModels = { ...miniature3DModels };
+      const fixedMapModels = { ...map3DModels };
+      
+      // Try to match existing models with selected items
+      for (const selectedName of selectedMiniatures) {
+        if (!fixedMiniatureModels[selectedName]) {
+          // Look for similar names in existing models
+          const matchingModel = Object.keys(miniature3DModels).find(modelName => 
+            modelName.toLowerCase().includes(selectedName.toLowerCase().split(' ')[0]) ||
+            selectedName.toLowerCase().includes(modelName.toLowerCase().split(' ')[0])
+          );
+          
+          if (matchingModel && miniature3DModels[matchingModel]) {
+            fixedMiniatureModels[selectedName] = miniature3DModels[matchingModel];
+            console.log(`Mapped model "${matchingModel}" to "${selectedName}"`);
+          }
+        }
+      }
+      
+      for (const selectedName of selectedMaps) {
+        if (!fixedMapModels[selectedName]) {
+          const matchingModel = Object.keys(map3DModels).find(modelName => 
+            modelName.toLowerCase().includes(selectedName.toLowerCase().split(' ')[0]) ||
+            selectedName.toLowerCase().includes(modelName.toLowerCase().split(' ')[0])
+          );
+          
+          if (matchingModel && map3DModels[matchingModel]) {
+            fixedMapModels[selectedName] = map3DModels[matchingModel];
+            console.log(`Mapped model "${matchingModel}" to "${selectedName}"`);
+          }
+        }
+      }
+      
+      // Update project if we found matches
+      if (Object.keys(fixedMiniatureModels).length > Object.keys(miniature3DModels).length ||
+          Object.keys(fixedMapModels).length > Object.keys(map3DModels).length) {
+        
+        await storage.updateProject(projectId, {
+          data: { ...projectData, miniature3DModels: fixedMiniatureModels, map3DModels: fixedMapModels }
+        });
+        
+        console.log('Updated project with fixed model mappings');
+      }
+      
+      const has3DModels = (Object.keys(fixedMiniatureModels).length > 0) || (Object.keys(fixedMapModels).length > 0);
       
       res.json({
         completed: has3DModels,
-        miniature3DModels,
-        map3DModels,
+        miniature3DModels: fixedMiniatureModels,
+        map3DModels: fixedMapModels,
         debug: {
           selectedMiniatures: projectData.selectedMiniatures || [],
           selectedMaps: projectData.selectedMaps || [],
-          miniatureModelsCount: Object.keys(miniature3DModels).length,
-          mapModelsCount: Object.keys(map3DModels).length
+          miniatureModelsCount: Object.keys(fixedMiniatureModels).length,
+          mapModelsCount: Object.keys(fixedMapModels).length,
+          originalMiniatureModelsCount: Object.keys(miniature3DModels).length,
+          originalMapModelsCount: Object.keys(map3DModels).length
         }
       });
     } catch (error) {
