@@ -148,6 +148,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   const [miniature3DModels, setMiniature3DModels] = useState<Generated3DModels>(initialData?.miniature3DModels || {});
   const [map3DModels, setMap3DModels] = useState<Generated3DModels>(initialData?.map3DModels || {});
   const [generating3DModels, setGenerating3DModels] = useState(false);
+  const [modelGenerationProgress, setModelGenerationProgress] = useState(0);
+  const [modelGenerationStartTime, setModelGenerationStartTime] = useState<number | null>(null);
   
   // Card frame state
   const [cardFrames, setCardFrames] = useState<GeneratedArtwork>(initialData?.cardFrames || {});
@@ -577,6 +579,35 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     },
   });
 
+
+
+  // Progress tracking effect for 3D model generation
+  useEffect(() => {
+    let progressInterval: NodeJS.Timeout | null = null;
+    
+    if (generating3DModels || generate3DModelsMutation.isPending) {
+      if (!modelGenerationStartTime) {
+        setModelGenerationStartTime(Date.now());
+      }
+      
+      progressInterval = setInterval(() => {
+        const elapsed = Date.now() - (modelGenerationStartTime || Date.now());
+        const totalExpectedTime = 15 * 60 * 1000; // 15 minutes in milliseconds
+        const progress = Math.min(95, (elapsed / totalExpectedTime) * 100); // Cap at 95% until completion
+        setModelGenerationProgress(progress);
+      }, 1000);
+    } else {
+      setModelGenerationProgress(0);
+      setModelGenerationStartTime(null);
+    }
+    
+    return () => {
+      if (progressInterval) {
+        clearInterval(progressInterval);
+      }
+    };
+  }, [generating3DModels, generate3DModelsMutation.isPending, modelGenerationStartTime]);
+
   // 3D Model Generation mutation with timeout handling
   const generate3DModelsMutation = useMutation({
     mutationFn: async () => {
@@ -600,6 +631,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       setMiniature3DModels(data.miniature3DModels || {});
       setMap3DModels(data.map3DModels || {});
       setGenerating3DModels(false);
+      setModelGenerationProgress(100);
       
       const modelCount = Object.keys(data.miniature3DModels || {}).length + Object.keys(data.map3DModels || {}).length;
       
@@ -624,6 +656,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     },
     onError: (error) => {
       setGenerating3DModels(false);
+      setModelGenerationProgress(0);
+      setModelGenerationStartTime(null);
       toast({
         title: "3D Model Generation Issue",
         description: error.message || "3D model generation is taking longer than expected. You can skip this step and continue with your game.",
@@ -956,7 +990,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     );
   };
 
-  // Function to start 3D model generation
+  // Function to start 3D model generation with progress tracking
   const start3DModelGeneration = () => {
     if (selectedMiniatures.length === 0 && selectedMaps.length === 0) {
       toast({
@@ -968,6 +1002,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     }
     
     setGenerating3DModels(true);
+    setModelGenerationProgress(0);
+    setModelGenerationStartTime(Date.now());
     generate3DModelsMutation.mutate();
   };
 
@@ -2721,9 +2757,28 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                     <p className="text-amber-300/80 text-sm mb-3">
                       3D model generation typically takes 5-15 minutes per model. Please be patient or you can skip this step to continue.
                     </p>
+                    
+                    {/* Progress Bar */}
+                    <div className="mb-4">
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="text-sm text-amber-300">Progress: {Math.round(modelGenerationProgress)}%</span>
+                        <span className="text-sm text-amber-300">
+                          {modelGenerationStartTime && (
+                            `${Math.floor((Date.now() - modelGenerationStartTime) / 60000)}m ${Math.floor(((Date.now() - modelGenerationStartTime) % 60000) / 1000)}s`
+                          )}
+                        </span>
+                      </div>
+                      <Progress value={modelGenerationProgress} className="w-full" />
+                      <div className="text-xs text-amber-300/60 mt-1">
+                        Estimated time: 5-15 minutes total
+                      </div>
+                    </div>
+                    
                     <Button
                       onClick={() => {
                         setGenerating3DModels(false);
+                        setModelGenerationProgress(0);
+                        setModelGenerationStartTime(null);
                         generate3DModelsMutation.reset();
                         toast({
                           title: "Generation Cancelled",
