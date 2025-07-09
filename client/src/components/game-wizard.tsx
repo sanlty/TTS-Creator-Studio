@@ -138,6 +138,10 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   // Project tracking state
   const [currentProjectId, setCurrentProjectId] = useState<number | null>(initialData?.projectId || null);
   
+  // Save As dialog state
+  const [showSaveAsDialog, setShowSaveAsDialog] = useState(false);
+  const [saveAsName, setSaveAsName] = useState("");
+  
   // Image editing state
   const [editingImage, setEditingImage] = useState<{
     type: 'card' | 'miniature' | 'map';
@@ -455,11 +459,52 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     },
   });
 
+  const saveAsProjectMutation = useMutation({
+    mutationFn: async (newName: string) => {
+      if (!currentProjectId) {
+        throw new Error("No project to save as");
+      }
+      
+      const response = await apiRequest("POST", `/api/projects/${currentProjectId}/save-as`, { name: newName });
+      const newProject = await response.json();
+      setCurrentProjectId(newProject.id);
+      return newProject;
+    },
+    onSuccess: (newProject) => {
+      toast({
+        title: "Saved as New Project!",
+        description: `Created "${newProject.name}" as a new project version.`,
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+    },
+    onError: () => {
+      toast({
+        title: "Save As Failed",
+        description: "Failed to save as new project. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   // Auto-save progress function
   const saveProgress = () => {
     if (concept.genre && concept.theme) {
       saveProjectMutation.mutate(false);
     }
+  };
+
+  // Save As dialog functions
+  const handleSaveAs = () => {
+    if (saveAsName.trim()) {
+      saveAsProjectMutation.mutate(saveAsName.trim());
+      setShowSaveAsDialog(false);
+      setSaveAsName("");
+    }
+  };
+
+  const openSaveAsDialog = () => {
+    setSaveAsName(`${concept.genre} Game - ${concept.theme} (Copy)`);
+    setShowSaveAsDialog(true);
   };
 
   // Script generation mutation
@@ -2350,6 +2395,18 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                 <Save className="mr-2 h-4 w-4" />
                 Save to Projects
               </Button>
+              
+              {currentProjectId && (
+                <Button 
+                  onClick={openSaveAsDialog}
+                  disabled={saveAsProjectMutation.isPending}
+                  variant="outline"
+                  className="btn-outline"
+                >
+                  <Save className="mr-2 h-4 w-4" />
+                  Save As...
+                </Button>
+              )}
               <Button 
                 onClick={() => exportTTSPluginMutation.mutate()}
                 disabled={exportTTSPluginMutation.isPending}
@@ -2399,6 +2456,51 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           </CardContent>
         </Card>
       )}
+      
+      {/* Save As Dialog */}
+      <Dialog open={showSaveAsDialog} onOpenChange={setShowSaveAsDialog}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Save As New Project</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="saveAsName">Project Name</Label>
+              <Input
+                id="saveAsName"
+                value={saveAsName}
+                onChange={(e) => setSaveAsName(e.target.value)}
+                placeholder="Enter new project name"
+                onKeyPress={(e) => e.key === 'Enter' && handleSaveAs()}
+              />
+            </div>
+            <div className="flex justify-end space-x-2">
+              <Button 
+                variant="outline" 
+                onClick={() => setShowSaveAsDialog(false)}
+              >
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleSaveAs}
+                disabled={!saveAsName.trim() || saveAsProjectMutation.isPending}
+              >
+                {saveAsProjectMutation.isPending ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Save className="mr-2 h-4 w-4" />
+                    Save As
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

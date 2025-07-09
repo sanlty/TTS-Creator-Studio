@@ -171,3 +171,9 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Fixed common syntax errors: "is" → "==", "const/let/var" → "local", "&&/||" → "and/or"
   - Added proper Lua table syntax conversion and null handling
   - Scripts now load without syntax errors in Tabletop Simulator console
+- **January 2025**: Implemented "Save As" functionality to prevent project overwrites
+  - Added "Save As" button and dialog for creating new project versions
+  - Prevents accidental overwrites when using "Create Another Game" feature
+  - Users can now save multiple versions of their generated games
+  - Includes server-side API endpoint for duplicating existing projects
+  - Provides clear naming conventions for project versions (e.g., "Copy" suffix)

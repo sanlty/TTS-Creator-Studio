@@ -95,6 +95,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Save As - creates a new project with a new name
+  app.post("/api/projects/:id/save-as", isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      const { name } = req.body;
+      
+      if (!name || name.trim() === '') {
+        return res.status(400).json({ message: "Project name is required" });
+      }
+      
+      const existingProject = await storage.getProject(id);
+      if (!existingProject || existingProject.userId !== userId) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      
+      // Create new project with the same data but different name
+      const newProjectData = insertProjectSchema.parse({
+        name: name.trim(),
+        description: existingProject.description,
+        type: existingProject.type,
+        data: existingProject.data,
+        userId: userId
+      });
+      
+      const newProject = await storage.createProject(newProjectData);
+      res.status(201).json(newProject);
+    } catch (error) {
+      console.error("Save As error:", error);
+      res.status(500).json({ message: "Failed to save project as new version" });
+    }
+  });
+
   app.delete("/api/projects/:id", isAuthenticated, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
