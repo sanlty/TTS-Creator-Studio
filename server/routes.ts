@@ -992,20 +992,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ObjectStates: [
           {
             GUID: "abc123",
-            Name: "BlockSquare",
+            Name: "Die_6",
             Transform: {
               posX: 0.0,
-              posY: 3.0,
+              posY: 2.0,
               posZ: 0.0,
               rotX: 0.0,
               rotY: 0.0,
               rotZ: 0.0,
-              scaleX: 2.0,
-              scaleY: 2.0,
-              scaleZ: 2.0
+              scaleX: 3.0,
+              scaleY: 3.0,
+              scaleZ: 3.0
             },
-            Nickname: "Test Block",
-            Description: "Red test block to verify import",
+            Nickname: "Test Die",
+            Description: "Test object to verify TTS import works",
             ColorDiffuse: {
               r: 1.0,
               g: 0.0,
@@ -1020,22 +1020,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             GridProjection: false,
             HideWhenFaceDown: false,
             Hands: false,
-            MaterialIndex: -1,
-            MeshIndex: -1,
             LuaScript: "",
             LuaScriptState: "",
-            XmlUI: "",
-            States: {},
-            CustomMesh: {
-              MeshURL: "",
-              DiffuseURL: "",
-              NormalURL: "",
-              ColliderURL: "",
-              Convex: true,
-              MaterialIndex: 0,
-              TypeIndex: 0,
-              CastShadows: true
-            }
+            XmlUI: ""
           }
         ],
         TabStates: {},
