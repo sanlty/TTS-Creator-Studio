@@ -2363,36 +2363,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                             />
                           </div>
                           
-                          <Button
-                            onClick={() => {
-                              if (selectedCards.length > 0) {
-                                const firstCard = selectedCards[0];
-                                const cardIdea = generatedContent.cardIdeas?.find(c => c.name === firstCard);
-                                if (cardIdea) {
-                                  generateCardFrameMutation.mutate({
-                                    cardName: firstCard,
-                                    cardDescription: cardIdea.description,
-                                    cardType: cardIdea.type,
-                                    frameColor: frameColor
-                                  });
-                                }
-                              }
-                            }}
-                            disabled={generateCardFrameMutation.isPending || selectedCards.length === 0}
-                            className="btn-secondary"
-                          >
-                            {generateCardFrameMutation.isPending ? (
-                              <>
-                                <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                                Generating...
-                              </>
-                            ) : (
-                              <>
-                                <Wand2 className="h-4 w-4 mr-2" />
-                                Generate Master Frame
-                              </>
-                            )}
-                          </Button>
+
                           
                           {Object.values(cardFrames).length > 0 && (
                             <Button
