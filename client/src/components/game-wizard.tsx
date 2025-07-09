@@ -836,12 +836,6 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       restoringGeneration
     });
     
-    // Don't interfere with restoration process
-    if (restoringGeneration) {
-      console.log('Skipping progress tracking during restoration');
-      return;
-    }
-    
     if (generating3DModels || generate3DModelsMutation.isPending) {
       // Use existing start time or current time
       const startTime = modelGenerationStartTime || Date.now();
@@ -861,13 +855,19 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         startTime: new Date(startTime).toLocaleTimeString()
       });
       
-      // Check for stored progress from restoration
+      // Always check for stored progress from restoration (persistent across all effect runs)
       const storedProgress = localStorage.getItem(`3d-generation-progress-${currentProjectId}`);
       const restoredProgress = storedProgress ? parseFloat(storedProgress) : 0;
       
-      if (restoredProgress > 0 && modelGenerationProgress < restoredProgress) {
-        console.log('Restoring progress from localStorage:', restoredProgress + '%');
+      // Priority: stored progress > current progress > calculated progress
+      if (restoredProgress > modelGenerationProgress) {
+        console.log('Restoring progress from localStorage (persistent):', restoredProgress + '%');
         setModelGenerationProgress(restoredProgress);
+        // Don't start interval during restoration
+        if (restoringGeneration) {
+          console.log('Skipping interval during active restoration');
+          return;
+        }
       } else if (modelGenerationProgress === 0 && initialProgress > 0) {
         console.log('Setting initial progress in tracking effect:', initialProgress);
         setModelGenerationProgress(initialProgress);
@@ -877,17 +877,25 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         console.log('Progress tracking: current=' + modelGenerationProgress + '%, calculated=' + initialProgress + '%');
       }
       
-      // Start progress interval only if not restoring
-      if (!restoringGeneration) {
-        progressInterval = setInterval(() => {
-          const elapsed = Date.now() - startTime;
-          const progress = Math.min(95, (elapsed / totalExpectedTime) * 100); // Cap at 95% until completion
-          console.log('Progress interval update:', progress + '%', 'elapsed:', Math.floor(elapsed/1000) + 's');
-          setModelGenerationProgress(progress);
-        }, 1000);
-      } else {
-        console.log('Skipping progress interval during restoration');
-      }
+      // Start progress interval (but respect stored progress)
+      progressInterval = setInterval(() => {
+        const elapsed = Date.now() - startTime;
+        const calculatedProgress = Math.min(95, (elapsed / totalExpectedTime) * 100); // Cap at 95% until completion
+        
+        // Check if we have stored progress that's higher than calculated
+        const storedProgress = localStorage.getItem(`3d-generation-progress-${currentProjectId}`);
+        const restoredProgress = storedProgress ? parseFloat(storedProgress) : 0;
+        
+        const finalProgress = Math.max(calculatedProgress, restoredProgress);
+        
+        console.log('Progress interval update:', finalProgress + '%', 'elapsed:', Math.floor(elapsed/1000) + 's', 'stored:', restoredProgress + '%');
+        setModelGenerationProgress(finalProgress);
+        
+        // Update stored progress to the latest value
+        if (currentProjectId) {
+          localStorage.setItem(`3d-generation-progress-${currentProjectId}`, finalProgress.toString());
+        }
+      }, 1000);
     } else if (!generating3DModels && !generate3DModelsMutation.isPending && modelGenerationProgress < 100) {
       // Only reset if we're not completing
       console.log('Resetting progress tracking');
