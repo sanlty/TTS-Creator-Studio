@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertProjectSchema, insertScriptTemplateSchema, insertDeckCardSchema, insertMiniatureSchema, insertGameSessionSchema } from "@shared/schema";
 import multer from "multer";
-import { generateGameContent, generateCardArtwork, generateMiniatureArtwork, generateMapArtwork, refineGameRules, type GameConcept } from "./openai";
+import { generateGameContent, generateCardArtwork, generateMiniatureArtwork, generateMapArtwork, refineGameRules, regenerateStory, type GameConcept } from "./openai";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 
 // Configure multer for file uploads
@@ -354,6 +354,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Rules refinement error:", error);
       res.status(500).json({ message: "Failed to refine game rules" });
+    }
+  });
+
+  app.post("/api/ai/regenerate-story", async (req, res) => {
+    try {
+      const { concept, currentStory } = req.body;
+      const newStory = await regenerateStory(concept, currentStory);
+      res.json({ story: newStory });
+    } catch (error) {
+      console.error("Story regeneration error:", error);
+      res.status(500).json({ message: "Failed to regenerate story" });
     }
   });
 

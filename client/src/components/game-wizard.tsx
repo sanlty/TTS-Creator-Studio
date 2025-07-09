@@ -22,7 +22,10 @@ import {
   Download,
   RefreshCw,
   CheckCircle,
-  Loader2
+  Loader2,
+  Edit,
+  X,
+  Check
 } from "lucide-react";
 
 interface GameConcept {
@@ -80,6 +83,8 @@ export default function GameWizard() {
   
   // Generated content state
   const [generatedContent, setGeneratedContent] = useState<GeneratedContent | null>(null);
+  const [editableStory, setEditableStory] = useState<string>("");
+  const [isEditingStory, setIsEditingStory] = useState(false);
   const [cardArtwork, setCardArtwork] = useState<GeneratedArtwork>({});
   const [miniatureArtwork, setMiniatureArtwork] = useState<GeneratedArtwork>({});
   const [mapArtwork, setMapArtwork] = useState<GeneratedArtwork>({});
@@ -93,6 +98,7 @@ export default function GameWizard() {
     },
     onSuccess: (data) => {
       setGeneratedContent(data);
+      setEditableStory(data.story || "");
       setCurrentStep(1);
       toast({
         title: "Game Content Generated!",
@@ -144,6 +150,29 @@ export default function GameWizard() {
     },
   });
 
+  const regenerateStoryMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest("POST", "/api/ai/regenerate-story", {
+        concept,
+        currentStory: editableStory
+      });
+    },
+    onSuccess: (data) => {
+      setEditableStory(data.story);
+      toast({
+        title: "Story Regenerated!",
+        description: "A new story has been generated for your game.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to regenerate story. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const saveProjectMutation = useMutation({
     mutationFn: async () => {
       const projectData = {
@@ -152,7 +181,10 @@ export default function GameWizard() {
         type: "wizard-generated",
         data: {
           concept,
-          generatedContent,
+          generatedContent: {
+            ...generatedContent,
+            story: editableStory // Use the edited story
+          },
           selectedCards,
           selectedMiniatures,
           selectedMaps,
@@ -440,8 +472,71 @@ export default function GameWizard() {
 
                 <TabsContent value="story" className="mt-6">
                   <div className="bg-white text-navy-dark rounded-lg p-6">
-                    <h3 className="text-xl font-bold mb-4">Game Story & Theme</h3>
-                    <div className="whitespace-pre-line">{generatedContent.story}</div>
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-xl font-bold">Game Story & Theme</h3>
+                      <div className="flex items-center space-x-2">
+                        {!isEditingStory ? (
+                          <>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setIsEditingStory(true)}
+                              className="flex items-center space-x-2"
+                            >
+                              <Edit className="h-4 w-4" />
+                              <span>Edit</span>
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => regenerateStoryMutation.mutate()}
+                              disabled={regenerateStoryMutation.isPending}
+                              className="flex items-center space-x-2"
+                            >
+                              {regenerateStoryMutation.isPending ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <RefreshCw className="h-4 w-4" />
+                              )}
+                              <span>Regenerate</span>
+                            </Button>
+                          </>
+                        ) : (
+                          <>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setIsEditingStory(false);
+                                setEditableStory(generatedContent?.story || "");
+                              }}
+                              className="flex items-center space-x-2"
+                            >
+                              <X className="h-4 w-4" />
+                              <span>Cancel</span>
+                            </Button>
+                            <Button
+                              size="sm"
+                              onClick={() => setIsEditingStory(false)}
+                              className="flex items-center space-x-2 bg-green-600 hover:bg-green-700"
+                            >
+                              <Check className="h-4 w-4" />
+                              <span>Save</span>
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    {isEditingStory ? (
+                      <Textarea
+                        value={editableStory}
+                        onChange={(e) => setEditableStory(e.target.value)}
+                        className="min-h-48 w-full text-navy-dark"
+                        placeholder="Edit your game story..."
+                      />
+                    ) : (
+                      <div className="whitespace-pre-line">{editableStory || generatedContent?.story}</div>
+                    )}
                   </div>
                 </TabsContent>
 

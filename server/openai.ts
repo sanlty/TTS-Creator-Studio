@@ -126,6 +126,40 @@ export async function generateMapArtwork(mapName: string, mapDescription: string
   }
 }
 
+export async function regenerateStory(concept: GameConcept, currentStory?: string): Promise<string> {
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+      messages: [
+        {
+          role: "system",
+          content: "You are a creative storyteller and tabletop game designer. Generate engaging, immersive stories for tabletop games that enhance gameplay and create memorable experiences."
+        },
+        {
+          role: "user",
+          content: `Create an engaging story for a ${concept.genre} tabletop game with ${concept.theme} theme.
+          
+          Game Details:
+          - Mechanics: ${concept.mechanics.join(", ")}
+          - Players: ${concept.playerCount}
+          - Duration: ${concept.duration}
+          - Complexity: ${concept.complexity}
+          - Description: ${concept.description}
+          
+          ${currentStory ? `Current story to improve upon:\n${currentStory}\n\n` : ""}
+          
+          Generate a compelling narrative that includes background lore, setting details, player motivations, and how the story integrates with gameplay mechanics. Make it engaging for ${concept.playerCount} players.`
+        }
+      ],
+    });
+
+    return response.choices[0].message.content || currentStory || "";
+  } catch (error) {
+    console.error("Failed to regenerate story:", error);
+    throw new Error("Failed to regenerate story: " + (error as Error).message);
+  }
+}
+
 export async function refineGameRules(currentRules: string, feedback: string): Promise<string> {
   try {
     const response = await openai.chat.completions.create({
