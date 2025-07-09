@@ -165,6 +165,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
 
   // Check for in-progress 3D generation on component load
   useEffect(() => {
+    if (!currentProjectId) return;
+    
     // Check if we should resume 3D generation based on persisted state
     const storedGenerating = localStorage.getItem(`3d-generation-${currentProjectId}`);
     const storedStartTime = localStorage.getItem(`3d-generation-start-${currentProjectId}`);
@@ -174,20 +176,31 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       const elapsed = Date.now() - startTime;
       const maxTime = 15 * 60 * 1000; // 15 minutes
       
+      console.log('Found stored 3D generation state:', { 
+        projectId: currentProjectId, 
+        elapsed: Math.floor(elapsed / 1000) + 's',
+        startTime: new Date(startTime).toLocaleTimeString()
+      });
+      
       // Only resume if it hasn't timed out
       if (elapsed < maxTime) {
+        console.log('Resuming 3D generation from previous session');
         setGenerating3DModels(true);
         setModelGenerationStartTime(startTime);
-        console.log('Resuming 3D generation from previous session');
+        
+        // Calculate and set initial progress
+        const totalExpectedTime = 15 * 60 * 1000;
+        const initialProgress = Math.min(95, (elapsed / totalExpectedTime) * 100);
+        setModelGenerationProgress(initialProgress);
         
         // Check for completion periodically
         const checkInterval = setInterval(async () => {
           try {
-            // Try to get status update from the server
             const response = await apiRequest("GET", `/api/ai/3d-generation-status/${currentProjectId}`);
             const status = await response.json();
             
             if (status.completed) {
+              console.log('3D generation completed - cleaning up state');
               setGenerating3DModels(false);
               setMiniature3DModels(status.miniature3DModels || {});
               setMap3DModels(status.map3DModels || {});
@@ -202,19 +215,27 @@ export default function GameWizard({ initialData }: GameWizardProps) {
               });
             }
           } catch (error) {
-            console.log('3D generation status check failed, may still be in progress');
+            console.log('3D generation status check failed:', error);
           }
         }, 10000); // Check every 10 seconds
         
         // Clear interval after max time
         setTimeout(() => {
+          console.log('3D generation timed out - cleaning up');
           clearInterval(checkInterval);
           setGenerating3DModels(false);
+          setModelGenerationProgress(0);
+          setModelGenerationStartTime(null);
           localStorage.removeItem(`3d-generation-${currentProjectId}`);
           localStorage.removeItem(`3d-generation-start-${currentProjectId}`);
         }, maxTime - elapsed);
+        
+        // Store cleanup function
+        return () => {
+          clearInterval(checkInterval);
+        };
       } else {
-        // Clear expired generation state
+        console.log('Stored 3D generation expired - cleaning up');
         localStorage.removeItem(`3d-generation-${currentProjectId}`);
         localStorage.removeItem(`3d-generation-start-${currentProjectId}`);
       }
@@ -713,17 +734,25 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     let progressInterval: NodeJS.Timeout | null = null;
     
     if (generating3DModels || generate3DModelsMutation.isPending) {
+      // Use existing start time or current time
+      const startTime = modelGenerationStartTime || Date.now();
       if (!modelGenerationStartTime) {
-        setModelGenerationStartTime(Date.now());
+        setModelGenerationStartTime(startTime);
       }
       
+      // Calculate initial progress
+      const elapsed = Date.now() - startTime;
+      const totalExpectedTime = 15 * 60 * 1000; // 15 minutes in milliseconds
+      const initialProgress = Math.min(95, (elapsed / totalExpectedTime) * 100);
+      setModelGenerationProgress(initialProgress);
+      
       progressInterval = setInterval(() => {
-        const elapsed = Date.now() - (modelGenerationStartTime || Date.now());
-        const totalExpectedTime = 15 * 60 * 1000; // 15 minutes in milliseconds
+        const elapsed = Date.now() - startTime;
         const progress = Math.min(95, (elapsed / totalExpectedTime) * 100); // Cap at 95% until completion
         setModelGenerationProgress(progress);
       }, 1000);
-    } else {
+    } else if (!generating3DModels && !generate3DModelsMutation.isPending && modelGenerationProgress < 100) {
+      // Only reset if we're not completing
       setModelGenerationProgress(0);
       setModelGenerationStartTime(null);
     }
