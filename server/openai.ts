@@ -72,7 +72,11 @@ export async function generateGameContent(concept: GameConcept): Promise<Generat
       response_format: { type: "json_object" },
     });
 
-    const result = JSON.parse(response.choices[0].message.content || "{}");
+    const rawContent = response.choices[0].message.content || "{}";
+    console.log("Raw OpenAI response:", rawContent);
+    const result = JSON.parse(rawContent);
+    console.log("Parsed result:", result);
+    console.log("Result keys:", Object.keys(result));
     return result as GeneratedContent;
   } catch (error) {
     console.error("Failed to generate game content:", error);

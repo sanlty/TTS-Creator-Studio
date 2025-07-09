@@ -305,7 +305,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/ai/generate-game", async (req, res) => {
     try {
       const concept: GameConcept = req.body;
+      console.log("Received concept:", concept);
       const content = await generateGameContent(concept);
+      console.log("Generated content:", content);
+      console.log("Content keys:", Object.keys(content));
+      console.log("Story length:", content.story?.length || 0);
       res.json(content);
     } catch (error) {
       console.error("AI generation error:", error);
