@@ -3205,15 +3205,38 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                           {Object.entries(miniature3DModels).map(([name, url]) => (
                             <div key={name} className="bg-navy rounded-lg border border-green-500/30 overflow-hidden hover:border-green-400/50 transition-colors">
-                              {/* 3D Model Preview */}
-                              <div className="aspect-square bg-gradient-to-br from-green-900/20 to-green-800/20 flex items-center justify-center relative">
-                                <iframe
-                                  src={`https://model-viewer.dev/?src=${encodeURIComponent(url)}&autoplay=1&auto-rotate=true&camera-controls=true&environment-image=neutral&shadow-intensity=1&exposure=1`}
-                                  className="w-full h-full border-0"
-                                  title={`3D preview of ${name}`}
-                                  loading="lazy"
-                                />
-                                <div className="absolute bottom-2 left-2 right-2 bg-black/70 backdrop-blur-sm rounded p-2">
+                              {/* Enhanced Model Preview */}
+                              <div className="aspect-square bg-gradient-to-br from-green-900/20 to-green-800/20 flex items-center justify-center relative group">
+                                {miniatureArtwork[name] ? (
+                                  <img 
+                                    src={miniatureArtwork[name]} 
+                                    alt={name}
+                                    className="w-full h-full object-cover opacity-90 group-hover:opacity-75 transition-opacity"
+                                  />
+                                ) : (
+                                  <div className="w-16 h-16 bg-green-500/20 rounded-lg flex items-center justify-center">
+                                    <Crown className="w-8 h-8 text-green-400" />
+                                  </div>
+                                )}
+                                
+                                {/* 3D Model Indicator */}
+                                <div className="absolute top-2 right-2">
+                                  <div className="bg-green-500 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1">
+                                    <div className="w-2 h-2 bg-white rounded-full animate-pulse"></div>
+                                    3D
+                                  </div>
+                                </div>
+                                
+                                {/* Hover Overlay */}
+                                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                  <div className="text-center text-white">
+                                    <Crown className="w-8 h-8 mx-auto mb-2" />
+                                    <div className="text-sm font-medium">Click to View 3D Model</div>
+                                    <div className="text-xs opacity-75">Interactive GLB Preview</div>
+                                  </div>
+                                </div>
+                                
+                                <div className="absolute bottom-2 left-2 right-2 bg-black/80 backdrop-blur-sm rounded p-2">
                                   <div className="text-white text-xs font-medium truncate">{name}</div>
                                   <div className="text-green-300 text-xs">3D Model Ready</div>
                                 </div>
@@ -3266,15 +3289,38 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                           {Object.entries(map3DModels).map(([name, url]) => (
                             <div key={name} className="bg-navy rounded-lg border border-green-500/30 overflow-hidden hover:border-green-400/50 transition-colors">
-                              {/* 3D Model Preview */}
-                              <div className="aspect-video bg-gradient-to-br from-green-900/20 to-green-800/20 flex items-center justify-center relative">
-                                <iframe
-                                  src={`https://model-viewer.dev/?src=${encodeURIComponent(url)}&autoplay=1&auto-rotate=true&camera-controls=true&environment-image=neutral&shadow-intensity=1&exposure=1`}
-                                  className="w-full h-full border-0"
-                                  title={`3D preview of ${name}`}
-                                  loading="lazy"
-                                />
-                                <div className="absolute bottom-2 left-2 right-2 bg-black/70 backdrop-blur-sm rounded p-2">
+                              {/* Enhanced Model Preview */}
+                              <div className="aspect-video bg-gradient-to-br from-green-900/20 to-green-800/20 flex items-center justify-center relative group">
+                                {mapArtwork[name] ? (
+                                  <img 
+                                    src={mapArtwork[name]} 
+                                    alt={name}
+                                    className="w-full h-full object-cover opacity-90 group-hover:opacity-75 transition-opacity"
+                                  />
+                                ) : (
+                                  <div className="w-16 h-16 bg-green-500/20 rounded-lg flex items-center justify-center">
+                                    <Crown className="w-8 h-8 text-green-400" />
+                                  </div>
+                                )}
+                                
+                                {/* 3D Model Indicator */}
+                                <div className="absolute top-2 right-2">
+                                  <div className="bg-green-500 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1">
+                                    <div className="w-2 h-2 bg-white rounded-full animate-pulse"></div>
+                                    3D
+                                  </div>
+                                </div>
+                                
+                                {/* Hover Overlay */}
+                                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                  <div className="text-center text-white">
+                                    <Crown className="w-8 h-8 mx-auto mb-2" />
+                                    <div className="text-sm font-medium">Click to View 3D Model</div>
+                                    <div className="text-xs opacity-75">Interactive GLB Preview</div>
+                                  </div>
+                                </div>
+                                
+                                <div className="absolute bottom-2 left-2 right-2 bg-black/80 backdrop-blur-sm rounded p-2">
                                   <div className="text-white text-xs font-medium truncate">{name}</div>
                                   <div className="text-green-300 text-xs">3D Terrain Ready</div>
                                 </div>
