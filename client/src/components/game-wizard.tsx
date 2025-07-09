@@ -72,6 +72,10 @@ interface GeneratedArtwork {
   [key: string]: string; // id -> url mapping
 }
 
+interface Generated3DModels {
+  [key: string]: string; // id -> 3D model URL mapping
+}
+
 interface GameWizardProps {
   initialData?: {
     concept: GameConcept;
@@ -82,6 +86,8 @@ interface GameWizardProps {
     cardArtwork: GeneratedArtwork;
     miniatureArtwork: GeneratedArtwork;
     mapArtwork: GeneratedArtwork;
+    miniature3DModels?: Generated3DModels;
+    map3DModels?: Generated3DModels;
     currentStep: number;
     editableStory: string;
     generatedScript?: string;
@@ -134,6 +140,11 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   const [selectedCards, setSelectedCards] = useState<string[]>(initialData?.selectedCards || []);
   const [selectedMiniatures, setSelectedMiniatures] = useState<string[]>(initialData?.selectedMiniatures || []);
   const [selectedMaps, setSelectedMaps] = useState<string[]>(initialData?.selectedMaps || []);
+  
+  // 3D model state
+  const [miniature3DModels, setMiniature3DModels] = useState<Generated3DModels>(initialData?.miniature3DModels || {});
+  const [map3DModels, setMap3DModels] = useState<Generated3DModels>(initialData?.map3DModels || {});
+  const [generating3DModels, setGenerating3DModels] = useState(false);
   
   // Project tracking state
   const [currentProjectId, setCurrentProjectId] = useState<number | null>(initialData?.projectId || null);
@@ -417,6 +428,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           cardArtwork,
           miniatureArtwork,
           mapArtwork,
+          miniature3DModels,
+          map3DModels,
           currentStep,
           editableStory, // Include the editable story at top level for easier access
           generatedScript,
@@ -425,7 +438,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
             conceptComplete: !!generatedContent,
             contentReviewed: currentStep >= 1,
             artworkGenerated: currentStep >= 2,
-            scriptGenerated: currentStep >= 3 && !!generatedScript,
+            modelsGenerated: currentStep >= 3 && (Object.keys(miniature3DModels).length > 0 || Object.keys(map3DModels).length > 0),
+            scriptGenerated: currentStep >= 4 && !!generatedScript,
             gameFinalized: finalSave
           },
           projectId: currentProjectId
@@ -538,6 +552,54 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     },
   });
 
+  // 3D Model Generation mutation
+  const generate3DModelsMutation = useMutation({
+    mutationFn: async () => {
+      const request = {
+        miniatureArtwork,
+        mapArtwork,
+        selectedMiniatures,
+        selectedMaps
+      };
+      const response = await apiRequest("POST", "/api/ai/generate-3d-models", request);
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setMiniature3DModels(data.miniature3DModels || {});
+      setMap3DModels(data.map3DModels || {});
+      setGenerating3DModels(false);
+      
+      const modelCount = Object.keys(data.miniature3DModels || {}).length + Object.keys(data.map3DModels || {}).length;
+      
+      if (data.status === 'completed') {
+        toast({
+          title: "3D Models Generated!",
+          description: `Successfully generated ${modelCount} 3D models for your game.`,
+        });
+      } else if (data.status === 'partial') {
+        toast({
+          title: "3D Models Partially Generated",
+          description: `Generated ${modelCount} 3D models. Some failed: ${data.errors?.join(', ')}`,
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "3D Model Generation Failed",
+          description: data.errors?.join(', ') || "Failed to generate 3D models",
+          variant: "destructive",
+        });
+      }
+    },
+    onError: (error) => {
+      setGenerating3DModels(false);
+      toast({
+        title: "3D Model Generation Failed",
+        description: error.message || "Failed to generate 3D models. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   // Steam Workshop Guide mutation - shows instructions instead of uploading
   const uploadToWorkshopMutation = useMutation({
     mutationFn: async () => {
@@ -570,7 +632,9 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         mapArtwork,
         selectedCards,
         selectedMiniatures,
-        selectedMaps
+        selectedMaps,
+        miniature3DModels,
+        map3DModels
       });
       const data = await response.json();
       return data;
@@ -857,6 +921,21 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     );
   };
 
+  // Function to start 3D model generation
+  const start3DModelGeneration = () => {
+    if (selectedMiniatures.length === 0 && selectedMaps.length === 0) {
+      toast({
+        title: "No Assets Selected",
+        description: "Please select miniatures or maps to generate 3D models for.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    setGenerating3DModels(true);
+    generate3DModelsMutation.mutate();
+  };
+
   // Check if assets match rules
   const checkAssetRulesAlignment = () => {
     const currentRules = editableRules || generatedContent?.rules || "";
@@ -903,6 +982,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     { title: "Game Concept", icon: Wand2 },
     { title: "Review Content", icon: FileText },
     { title: "Generate Artwork", icon: ImageIcon },
+    { title: "Generate 3D Models", icon: Crown },
     { title: "Generate Scripts", icon: Code },
     { title: "Finalize Game", icon: CheckCircle }
   ];
@@ -2059,8 +2139,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                     onClick={() => setCurrentStep(3)}
                     className="btn-primary"
                   >
-                    Continue to Script Generation
-                    <Code className="ml-2 h-4 w-4" />
+                    Continue to 3D Models
+                    <Crown className="ml-2 h-4 w-4" />
                   </Button>
                 </div>
               </div>
@@ -2070,6 +2150,156 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       )}
 
       {currentStep === 3 && (
+        <Card className="navy-card border rounded-xl">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Crown className="text-accent-teal" />
+              Generate 3D Models
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="bg-navy-light rounded-lg p-6">
+              <h3 className="text-lg font-semibold mb-3">3D Model Generation</h3>
+              <p className="text-text-secondary mb-4">
+                Transform your 2D artwork into 3D models for enhanced Tabletop Simulator gameplay.
+              </p>
+              
+              <div className="grid md:grid-cols-2 gap-6 mb-6">
+                <div className="space-y-4">
+                  <h4 className="font-medium">Selected Miniatures ({selectedMiniatures.length})</h4>
+                  <div className="space-y-2 max-h-48 overflow-y-auto">
+                    {selectedMiniatures.map(miniatureName => (
+                      <div key={miniatureName} className="flex items-center justify-between bg-navy rounded p-3">
+                        <div className="flex items-center gap-3">
+                          {miniatureArtwork[miniatureName] && (
+                            <img 
+                              src={miniatureArtwork[miniatureName]} 
+                              alt={miniatureName}
+                              className="w-12 h-12 object-cover rounded"
+                            />
+                          )}
+                          <span className="text-sm">{miniatureName}</span>
+                        </div>
+                        <div className="text-xs">
+                          {miniature3DModels[miniatureName] ? (
+                            <span className="text-green-400">✓ 3D Model Ready</span>
+                          ) : (
+                            <span className="text-text-secondary">No 3D model</span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                    {selectedMiniatures.length === 0 && (
+                      <p className="text-text-secondary text-sm">No miniatures selected for 3D generation</p>
+                    )}
+                  </div>
+                </div>
+                
+                <div className="space-y-4">
+                  <h4 className="font-medium">Selected Maps ({selectedMaps.length})</h4>
+                  <div className="space-y-2 max-h-48 overflow-y-auto">
+                    {selectedMaps.map(mapName => (
+                      <div key={mapName} className="flex items-center justify-between bg-navy rounded p-3">
+                        <div className="flex items-center gap-3">
+                          {mapArtwork[mapName] && (
+                            <img 
+                              src={mapArtwork[mapName]} 
+                              alt={mapName}
+                              className="w-12 h-12 object-cover rounded"
+                            />
+                          )}
+                          <span className="text-sm">{mapName}</span>
+                        </div>
+                        <div className="text-xs">
+                          {map3DModels[mapName] ? (
+                            <span className="text-green-400">✓ 3D Model Ready</span>
+                          ) : (
+                            <span className="text-text-secondary">No 3D model</span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                    {selectedMaps.length === 0 && (
+                      <p className="text-text-secondary text-sm">No maps selected for 3D generation</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+              
+              <div className="bg-navy rounded-lg p-4 mb-4">
+                <h4 className="font-medium mb-2">3D Model Benefits:</h4>
+                <ul className="text-sm text-text-secondary space-y-1">
+                  <li>• Enhanced visual gameplay with dimensional models</li>
+                  <li>• Automatic physics and collision detection</li>
+                  <li>• Professional appearance in Tabletop Simulator</li>
+                  <li>• Improved immersion for players</li>
+                </ul>
+              </div>
+              
+              <Button
+                onClick={start3DModelGeneration}
+                disabled={generating3DModels || generate3DModelsMutation.isPending || (selectedMiniatures.length === 0 && selectedMaps.length === 0)}
+                className="btn-primary w-full"
+              >
+                {generating3DModels || generate3DModelsMutation.isPending ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Generating 3D Models...
+                  </>
+                ) : (
+                  <>
+                    <Crown className="mr-2 h-4 w-4" />
+                    Generate 3D Models
+                  </>
+                )}
+              </Button>
+              
+              {(Object.keys(miniature3DModels).length > 0 || Object.keys(map3DModels).length > 0) && (
+                <div className="bg-green-900/20 border border-green-500/20 rounded-lg p-4">
+                  <h4 className="text-green-400 font-medium mb-2">3D Models Generated!</h4>
+                  <p className="text-green-300/80 text-sm">
+                    Generated {Object.keys(miniature3DModels).length} miniature models and {Object.keys(map3DModels).length} map models.
+                  </p>
+                </div>
+              )}
+            </div>
+            
+            <div className="flex justify-between">
+              <Button 
+                onClick={() => setCurrentStep(2)}
+                variant="outline"
+                className="btn-outline"
+              >
+                Back to Artwork
+              </Button>
+              <div className="flex gap-3">
+                <Button 
+                  onClick={saveProgress}
+                  variant="outline"
+                  disabled={saveProjectMutation.isPending}
+                  className="btn-outline"
+                >
+                  {saveProjectMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  ) : (
+                    <Save className="h-4 w-4 mr-2" />
+                  )}
+                  Save Progress
+                </Button>
+                <Button 
+                  onClick={() => setCurrentStep(4)}
+                  className="btn-primary"
+                >
+                  Continue to Script Generation
+                  <Code className="ml-2 h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {currentStep === 4 && (
         <Card className="navy-card border rounded-xl">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -2286,14 +2516,14 @@ export default function GameWizard({ initialData }: GameWizardProps) {
             
             <div className="flex justify-between">
               <Button
-                onClick={() => setCurrentStep(2)}
+                onClick={() => setCurrentStep(3)}
                 variant="outline"
                 className="btn-outline"
               >
-                Back to Artwork
+                Back to 3D Models
               </Button>
               <Button
-                onClick={() => setCurrentStep(4)}
+                onClick={() => setCurrentStep(5)}
                 className="btn-primary"
                 disabled={!generatedScript && !editableScript}
               >
@@ -2305,7 +2535,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         </Card>
       )}
 
-      {currentStep === 4 && (
+      {currentStep === 5 && (
         <Card className="navy-card border rounded-xl">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -2328,6 +2558,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                   <p><strong>Selected Miniatures:</strong> {selectedMiniatures.length}</p>
                   <p><strong>Map Designs:</strong> {generatedContent?.mapIdeas?.length || 0}</p>
                   <p><strong>Artwork Generated:</strong> {Object.keys(cardArtwork).length + Object.keys(miniatureArtwork).length + Object.keys(mapArtwork).length}</p>
+                  <p><strong>3D Models:</strong> {Object.keys(miniature3DModels).length + Object.keys(map3DModels).length}</p>
                 </div>
               </div>
             </div>
@@ -2354,11 +2585,12 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                   </div>
                 </div>
                 <div>
-                  <div className="text-purple-400 font-medium">Artwork Assets</div>
+                  <div className="text-purple-400 font-medium">Artwork & 3D Assets</div>
                   <div className="text-gray-300">
                     • {Object.keys(cardArtwork).length} card images<br/>
                     • {Object.keys(miniatureArtwork).length} miniature images<br/>
-                    • {Object.keys(mapArtwork).length} map images
+                    • {Object.keys(mapArtwork).length} map images<br/>
+                    • {Object.keys(miniature3DModels).length + Object.keys(map3DModels).length} 3D models
                   </div>
                 </div>
                 <div>

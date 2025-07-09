@@ -7,6 +7,7 @@ import { generateGameContent, generateCardArtwork, generateMiniatureArtwork, gen
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import axios from "axios";
 import { uploadToSteamCloud, uploadGeneratedImageToSteam, uploadToSteamWorkshop, type WorkshopUploadParams } from "./steam";
+import { generateMultiple3DModels, type Generate3DModelsRequest } from "./meshy";
 import sharp from "sharp";
 
 // Configure multer for file uploads
@@ -525,6 +526,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // 3D Model Generation
+  app.post("/api/ai/generate-3d-models", async (req, res) => {
+    try {
+      const request: Generate3DModelsRequest = req.body;
+      console.log("3D model generation request:", {
+        miniatures: request.selectedMiniatures.length,
+        maps: request.selectedMaps.length
+      });
+      
+      const result = await generateMultiple3DModels(request);
+      console.log("3D model generation result:", {
+        status: result.status,
+        miniatureModels: Object.keys(result.miniature3DModels).length,
+        mapModels: Object.keys(result.map3DModels).length,
+        errors: result.errors?.length || 0
+      });
+      
+      res.json(result);
+    } catch (error) {
+      console.error("3D model generation error:", error);
+      res.status(500).json({ message: "Failed to generate 3D models" });
+    }
+  });
+
   // TTS Plugin Export
   app.post('/api/export-tts-plugin', async (req, res) => {
     try {
@@ -539,7 +564,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         mapArtwork,
         selectedCards,
         selectedMiniatures,
-        selectedMaps
+        selectedMaps,
+        miniature3DModels,
+        map3DModels
       } = req.body;
 
       console.log("Exporting TTS Plugin for:", concept.genre, concept.theme);
@@ -595,7 +622,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           assetUrls: {
             cards: cardArtwork || {},
             miniatures: miniatureArtwork || {},
-            maps: mapArtwork || {}
+            maps: mapArtwork || {},
+            miniature3DModels: miniature3DModels || {},
+            map3DModels: map3DModels || {}
           }
         }) || "",
         XmlUI: "",
@@ -684,28 +713,88 @@ export async function registerRoutes(app: Express): Promise<Server> {
             LuaScriptState: "",
             XmlUI: ""
           })),
-          // Miniatures as figurines
-          ...selectedMiniatures.map((miniatureName: string, miniIndex: number) => ({
-            GUID: `mini${miniIndex.toString().padStart(3, '0')}`,
-            Name: "Figurine_Custom",
+          // Miniatures - use 3D models if available, otherwise use flat figurines
+          ...selectedMiniatures.map((miniatureName: string, miniIndex: number) => {
+            const has3DModel = miniature3DModels && miniature3DModels[miniatureName];
+            
+            return {
+              GUID: `mini${miniIndex.toString().padStart(3, '0')}`,
+              Name: has3DModel ? "Custom_Model" : "Figurine_Custom",
+              Transform: {
+                posX: miniIndex * 2 - selectedMiniatures.length,
+                posY: 2,
+                posZ: -3,
+                rotX: 0,
+                rotY: 0,
+                rotZ: 0,
+                scaleX: 1,
+                scaleY: 1,
+                scaleZ: 1
+              },
+              Nickname: miniatureName || `Miniature ${miniIndex + 1}`,
+              Description: generatedContent?.miniatureIdeas?.find((idea: any) => idea.name === miniatureName)?.description || "",
+              ColorDiffuse: { r: 0.8, g: 0.8, b: 0.8 },
+              ...(has3DModel ? {
+                // 3D Model properties
+                CustomMesh: {
+                  MeshURL: miniature3DModels[miniatureName],
+                  DiffuseURL: miniatureArtwork[miniatureName] || "",
+                  NormalURL: "",
+                  ColliderURL: "",
+                  Convex: true,
+                  MaterialIndex: 0,
+                  TypeIndex: 0,
+                  CastShadows: true
+                }
+              } : {
+                // Flat figurine properties
+                CustomImage: {
+                  ImageURL: miniatureArtwork[miniatureName] || "https://steamuserimages-a.akamaihd.net/ugc/1626320456298071819/4B66D7FA4E2B7DE5951B8FF3E842D7E8FCC8D95A/",
+                  ImageSecondaryURL: "",
+                  WidthScale: 0
+                }
+              }),
+              Locked: false,
+              Grid: true,
+              Snap: true,
+              Autoraise: true,
+              Sticky: true,
+              Tooltip: true,
+              GridProjection: false,
+              HideWhenFaceDown: false,
+              Hands: false,
+              LuaScript: "",
+              LuaScriptState: "",
+              XmlUI: ""
+            };
+          }),
+          // Maps as 3D terrain if available
+          ...(map3DModels ? Object.entries(map3DModels).map(([mapName, modelUrl], mapIndex) => ({
+            GUID: `map${mapIndex.toString().padStart(3, '0')}`,
+            Name: "Custom_Model",
             Transform: {
-              posX: miniIndex * 2 - selectedMiniatures.length,
-              posY: 2,
-              posZ: -3,
+              posX: mapIndex * 6 - Object.keys(map3DModels).length * 3,
+              posY: 1,
+              posZ: 6,
               rotX: 0,
               rotY: 0,
               rotZ: 0,
-              scaleX: 1,
+              scaleX: 2,
               scaleY: 1,
-              scaleZ: 1
+              scaleZ: 2
             },
-            Nickname: miniatureName || `Miniature ${miniIndex + 1}`,
-            Description: generatedContent?.miniatureIdeas?.find((idea: any) => idea.name === miniatureName)?.description || "",
-            ColorDiffuse: { r: 0.8, g: 0.8, b: 0.8 },
-            CustomImage: {
-              ImageURL: miniatureArtwork[miniatureName] || "https://steamuserimages-a.akamaihd.net/ugc/1626320456298071819/4B66D7FA4E2B7DE5951B8FF3E842D7E8FCC8D95A/",
-              ImageSecondaryURL: "",
-              WidthScale: 0
+            Nickname: mapName || `Terrain ${mapIndex + 1}`,
+            Description: generatedContent?.mapIdeas?.find((idea: any) => idea.name === mapName)?.description || "",
+            ColorDiffuse: { r: 0.6, g: 0.7, b: 0.6 },
+            CustomMesh: {
+              MeshURL: modelUrl,
+              DiffuseURL: mapArtwork[mapName] || "",
+              NormalURL: "",
+              ColliderURL: "",
+              Convex: true,
+              MaterialIndex: 0,
+              TypeIndex: 0,
+              CastShadows: true
             },
             Locked: false,
             Grid: true,
@@ -719,7 +808,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             LuaScript: "",
             LuaScriptState: "",
             XmlUI: ""
-          }))
+          })) : [])
         ],
         TabStates: {},
         CameraStates: [],
