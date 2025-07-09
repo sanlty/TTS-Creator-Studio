@@ -1823,16 +1823,120 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                       </Button>
                                       
                                       {cardArtwork[deckCard.name] && (
-                                        <Button
-                                          onClick={() => setEditingImage({
-                                            type: 'card',
-                                            name: deckCard.name,
-                                            currentUrl: cardArtwork[deckCard.name]
-                                          })}
-                                          className="btn-outline text-sm px-2"
-                                        >
-                                          <Edit className="h-4 w-4" />
-                                        </Button>
+                                        <Dialog>
+                                          <DialogTrigger asChild>
+                                            <Button
+                                              onClick={() => setEditingImage({
+                                                type: 'card',
+                                                name: deckCard.name,
+                                                currentUrl: cardArtwork[deckCard.name]
+                                              })}
+                                              className="btn-outline text-sm px-2"
+                                            >
+                                              <Edit className="h-4 w-4" />
+                                            </Button>
+                                          </DialogTrigger>
+                                          <DialogContent className="max-w-4xl">
+                                            <DialogHeader>
+                                              <DialogTitle>Edit Artwork: {deckCard.name}</DialogTitle>
+                                            </DialogHeader>
+                                            
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                              <div className="space-y-4">
+                                                <div className="space-y-2">
+                                                  <Label>Click and drag to select crop area</Label>
+                                                  <div 
+                                                    className="relative aspect-[2/3] bg-navy-light rounded border-2 border-dashed border-gray-300 overflow-hidden cursor-crosshair"
+                                                    onMouseDown={handleMouseDown}
+                                                    onMouseMove={handleMouseMove}
+                                                    onMouseUp={handleMouseUp}
+                                                    onMouseLeave={handleMouseUp}
+                                                  >
+                                                    <img 
+                                                      ref={imageRef}
+                                                      src={cardArtwork[deckCard.name]} 
+                                                      alt={deckCard.name}
+                                                      className="w-full h-full object-cover"
+                                                      onLoad={handleImageLoad}
+                                                    />
+                                                    {isDragging && (
+                                                      <div 
+                                                        className="absolute border-2 border-red-500 bg-red-200 bg-opacity-30 pointer-events-none"
+                                                        style={{
+                                                          left: `${(cropBox.x / imageSize.width) * 100}%`,
+                                                          top: `${(cropBox.y / imageSize.height) * 100}%`,
+                                                          width: `${(cropBox.width / imageSize.width) * 100}%`,
+                                                          height: `${(cropBox.height / imageSize.height) * 100}%`
+                                                        }}
+                                                      />
+                                                    )}
+                                                  </div>
+                                                </div>
+                                                
+                                                <div className="space-y-2">
+                                                  <Button onClick={handleCropImage} className="w-full">
+                                                    <Crop className="h-4 w-4 mr-2" />
+                                                    Apply Crop
+                                                  </Button>
+                                                  <div className="text-sm text-gray-600">
+                                                    Selected: {Math.round(cropBox.width)} x {Math.round(cropBox.height)}
+                                                  </div>
+                                                </div>
+                                                
+                                                <div className="space-y-2">
+                                                  <Label>Or upload a new image</Label>
+                                                  <input
+                                                    ref={fileInputRef}
+                                                    type="file"
+                                                    accept="image/*"
+                                                    onChange={handleFileUpload}
+                                                    className="hidden"
+                                                  />
+                                                  <Button 
+                                                    onClick={() => fileInputRef.current?.click()}
+                                                    variant="outline"
+                                                    className="w-full"
+                                                  >
+                                                    <Upload className="h-4 w-4 mr-2" />
+                                                    Upload New Image
+                                                  </Button>
+                                                </div>
+                                              </div>
+                                              
+                                              <div className="space-y-4">
+                                                <div className="space-y-2">
+                                                  <Label>Resize Settings</Label>
+                                                  <div className="grid grid-cols-2 gap-2">
+                                                    <div>
+                                                      <Label className="text-sm">Width (px)</Label>
+                                                      <Input
+                                                        type="number"
+                                                        value={resizeSettings.width}
+                                                        onChange={(e) => setResizeSettings(prev => ({ ...prev, width: parseInt(e.target.value) || 512 }))}
+                                                        min="64"
+                                                        max="2048"
+                                                      />
+                                                    </div>
+                                                    <div>
+                                                      <Label className="text-sm">Height (px)</Label>
+                                                      <Input
+                                                        type="number"
+                                                        value={resizeSettings.height}
+                                                        onChange={(e) => setResizeSettings(prev => ({ ...prev, height: parseInt(e.target.value) || 512 }))}
+                                                        min="64"
+                                                        max="2048"
+                                                      />
+                                                    </div>
+                                                  </div>
+                                                  <Button onClick={handleResizeImage} className="w-full">
+                                                    <RotateCw className="h-4 w-4 mr-2" />
+                                                    Apply Resize
+                                                  </Button>
+                                                </div>
+                                              </div>
+                                            </div>
+                                          </DialogContent>
+                                        </Dialog>
                                       )}
                                       
                                       <Button
