@@ -3152,10 +3152,45 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                         });
                         
                         if (response.ok) {
+                          // Force clear all 3D model state
                           setMiniature3DModels({});
                           setMap3DModels({});
                           setGenerating3DModels(false);
                           setModelGenerationProgress(0);
+                          setModelGenerationStartTime(null);
+                          
+                          // Clear localStorage progress data
+                          if (currentProjectId) {
+                            localStorage.removeItem(`3d-generation-progress-${currentProjectId}`);
+                            localStorage.removeItem(`3d-generation-start-${currentProjectId}`);
+                          }
+                          
+                          // Force project save to clear any cached data
+                          if (currentProjectId) {
+                            await apiRequest(`/api/projects/${currentProjectId}`, {
+                              method: "PATCH",
+                              body: JSON.stringify({
+                                data: {
+                                  ...concept,
+                                  ...generatedContent,
+                                  selectedCards,
+                                  selectedMiniatures,
+                                  selectedMaps,
+                                  cardArtwork,
+                                  miniatureArtwork,
+                                  mapArtwork,
+                                  cardFrames,
+                                  miniature3DModels: {},
+                                  map3DModels: {},
+                                  currentStep,
+                                  editableStory,
+                                  generatedScript,
+                                  editableScript,
+                                  editableCardDescriptions
+                                }
+                              })
+                            });
+                          }
                           
                           toast({
                             title: "Models Cleared",

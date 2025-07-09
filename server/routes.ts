@@ -757,11 +757,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const projectData = project.data as any;
       
-      // Clear all 3D models
+      // Clear all 3D models and any generation state
       const updatedData = {
         ...projectData,
         miniature3DModels: {},
-        map3DModels: {}
+        map3DModels: {},
+        generating3DModels: false,
+        modelGenerationProgress: 0,
+        modelGenerationStartTime: null
       };
       
       await storage.updateProject(projectId, { data: updatedData });
