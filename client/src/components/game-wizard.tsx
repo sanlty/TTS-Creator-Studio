@@ -129,6 +129,18 @@ export default function GameWizard() {
       } else {
         setMapArtwork(prev => ({ ...prev, [name]: data.url }));
       }
+      
+      toast({
+        title: "Artwork Generated!",
+        description: `Created artwork for ${name}`,
+      });
+    },
+    onError: (error, variables) => {
+      toast({
+        title: "Artwork Generation Failed", 
+        description: `Failed to generate artwork for ${variables.name}. Please try again.`,
+        variant: "destructive",
+      });
     },
   });
 
@@ -418,11 +430,12 @@ export default function GameWizard() {
             </CardHeader>
             <CardContent>
               <Tabs defaultValue="story" className="w-full">
-                <TabsList className="grid w-full grid-cols-4">
+                <TabsList className="grid w-full grid-cols-5">
                   <TabsTrigger value="story">Story</TabsTrigger>
                   <TabsTrigger value="rules">Rules</TabsTrigger>
                   <TabsTrigger value="cards">Cards ({generatedContent.cardIdeas?.length || 0})</TabsTrigger>
                   <TabsTrigger value="miniatures">Miniatures ({generatedContent.miniatureIdeas?.length || 0})</TabsTrigger>
+                  <TabsTrigger value="maps">Maps ({generatedContent.mapIdeas?.length || 0})</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="story" className="mt-6">
@@ -475,6 +488,33 @@ export default function GameWizard() {
                           </div>
                           <p className="text-sm text-text-secondary mb-2">{miniature.description}</p>
                           <p className="text-xs text-accent-teal">{miniature.role}</p>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="maps" className="mt-6">
+                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {(generatedContent.mapIdeas || []).map((map, index) => (
+                      <Card key={index} className={`navy-card border cursor-pointer transition-all ${
+                        selectedMaps.includes(map.name) ? 'border-accent-teal' : ''
+                      }`} onClick={() => handleMapSelection(map.name)}>
+                        <CardContent className="p-4">
+                          <div className="flex items-center justify-between mb-2">
+                            <h4 className="font-semibold">{map.name}</h4>
+                            <span className="text-xs bg-purple-600 text-white px-2 py-1 rounded">
+                              {map.type}
+                            </span>
+                          </div>
+                          <p className="text-sm text-text-secondary mb-2">{map.description}</p>
+                          <div className="flex flex-wrap gap-1 mt-2">
+                            {map.features.map((feature, idx) => (
+                              <span key={idx} className="text-xs bg-navy-light text-text-secondary px-2 py-1 rounded">
+                                {feature}
+                              </span>
+                            ))}
+                          </div>
                         </CardContent>
                       </Card>
                     ))}
