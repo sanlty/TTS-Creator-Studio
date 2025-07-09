@@ -150,24 +150,36 @@ export default function GameWizard() {
       return data;
     },
     onSuccess: (data, variables) => {
+      console.log("Artwork success callback:", { data, variables });
       const { type, name } = variables;
-      if (type === 'card') {
-        setCardArtwork(prev => ({ ...prev, [name]: data.url }));
-      } else if (type === 'miniature') {
-        setMiniatureArtwork(prev => ({ ...prev, [name]: data.url }));
-      } else {
-        setMapArtwork(prev => ({ ...prev, [name]: data.url }));
-      }
       
-      toast({
-        title: "Artwork Generated!",
-        description: `Created artwork for ${name}`,
-      });
+      if (data && data.url) {
+        if (type === 'card') {
+          setCardArtwork(prev => ({ ...prev, [name]: data.url }));
+        } else if (type === 'miniature') {
+          setMiniatureArtwork(prev => ({ ...prev, [name]: data.url }));
+        } else {
+          setMapArtwork(prev => ({ ...prev, [name]: data.url }));
+        }
+        
+        toast({
+          title: "Artwork Generated!",
+          description: `Created artwork for ${name}`,
+        });
+      } else {
+        console.error("Invalid artwork response:", data);
+        toast({
+          title: "Artwork Generation Issue", 
+          description: `Received invalid response for ${name}`,
+          variant: "destructive",
+        });
+      }
     },
     onError: (error, variables) => {
+      console.error("Artwork generation error:", error, variables);
       toast({
         title: "Artwork Generation Failed", 
-        description: `Failed to generate artwork for ${variables.name}. Please try again.`,
+        description: `Failed to generate artwork for ${variables.name}: ${error.message}`,
         variant: "destructive",
       });
     },
@@ -822,23 +834,32 @@ export default function GameWizard() {
                 </Button>
                 <div className="flex gap-3">
                   <Button 
-                    onClick={() => {
-                      // Generate artwork for all selected items
-                      selectedCards.forEach(cardName => {
-                        const card = generatedContent.cardIdeas?.find(c => c.name === cardName);
-                        if (card) {
-                          handleGenerateArtwork('card', card.name, card.description);
+                    onClick={async () => {
+                      // Generate artwork for all selected items with delays to prevent overwhelming the API
+                      const allItems = [
+                        ...selectedCards.map(cardName => {
+                          const card = generatedContent.cardIdeas?.find(c => c.name === cardName);
+                          return card ? { type: 'card', name: card.name, description: card.description } : null;
+                        }).filter(Boolean),
+                        ...selectedMiniatures.map(miniatureName => {
+                          const miniature = generatedContent.miniatureIdeas?.find(m => m.name === miniatureName);
+                          return miniature ? { type: 'miniature', name: miniature.name, description: miniature.description } : null;
+                        }).filter(Boolean),
+                        ...generatedContent.mapIdeas?.map(map => ({ type: 'map', name: map.name, description: map.description })) || []
+                      ];
+
+                      console.log("Generating artwork for all items:", allItems);
+                      
+                      for (const item of allItems) {
+                        if (item) {
+                          try {
+                            await new Promise(resolve => setTimeout(resolve, 500)); // Small delay between requests
+                            handleGenerateArtwork(item.type, item.name, item.description);
+                          } catch (error) {
+                            console.error(`Failed to generate artwork for ${item.name}:`, error);
+                          }
                         }
-                      });
-                      selectedMiniatures.forEach(miniatureName => {
-                        const miniature = generatedContent.miniatureIdeas?.find(m => m.name === miniatureName);
-                        if (miniature) {
-                          handleGenerateArtwork('miniature', miniature.name, miniature.description);
-                        }
-                      });
-                      generatedContent.mapIdeas?.forEach(map => {
-                        handleGenerateArtwork('map', map.name, map.description);
-                      });
+                      }
                     }}
                     disabled={generateArtworkMutation.isPending}
                     variant="outline"
