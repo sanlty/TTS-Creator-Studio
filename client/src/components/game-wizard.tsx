@@ -92,6 +92,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   const { toast } = useToast();
   const [currentStep, setCurrentStep] = useState(initialData?.currentStep || 0);
   const [generatedScript, setGeneratedScript] = useState<string>("");
+  const [editableScript, setEditableScript] = useState<string>("");
+  const [isEditingScript, setIsEditingScript] = useState(false);
   const [generationProgress, setGenerationProgress] = useState(0);
   
   // Debug initial data loading
@@ -412,6 +414,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           currentStep,
           editableStory, // Include the editable story at top level for easier access
           generatedScript,
+          editableScript,
           wizardProgress: {
             conceptComplete: !!generatedContent,
             contentReviewed: currentStep >= 1,
@@ -469,6 +472,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     },
     onSuccess: (data) => {
       setGeneratedScript(data.script);
+      setEditableScript(data.script);
       toast({
         title: "Script Generated!",
         description: "TTS Lua script has been generated for your game.",
@@ -2005,25 +2009,67 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                   <div className="bg-navy rounded-lg p-4">
                     <div className="flex items-center justify-between mb-3">
                       <h4 className="font-medium">Generated Script</h4>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          navigator.clipboard.writeText(generatedScript);
-                          toast({
-                            title: "Copied!",
-                            description: "Script copied to clipboard.",
-                          });
-                        }}
-                      >
-                        Copy Script
-                      </Button>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            if (isEditingScript) {
+                              // Save edits and trigger save
+                              setIsEditingScript(false);
+                              saveProgress();
+                              toast({
+                                title: "Script Saved!",
+                                description: "Your script edits have been saved.",
+                              });
+                            } else {
+                              setIsEditingScript(true);
+                            }
+                          }}
+                        >
+                          {isEditingScript ? (
+                            <>
+                              <Check className="h-4 w-4 mr-1" />
+                              Save Edits
+                            </>
+                          ) : (
+                            <>
+                              <Edit className="h-4 w-4 mr-1" />
+                              Edit Script
+                            </>
+                          )}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            const scriptToCopy = editableScript || generatedScript;
+                            navigator.clipboard.writeText(scriptToCopy);
+                            toast({
+                              title: "Copied!",
+                              description: "Script copied to clipboard.",
+                            });
+                          }}
+                        >
+                          Copy Script
+                        </Button>
+                      </div>
                     </div>
-                    <div className="max-h-96 overflow-y-auto">
-                      <pre className="text-xs bg-black/50 rounded p-3 text-green-400 font-mono">
-                        {generatedScript}
-                      </pre>
-                    </div>
+                    
+                    {isEditingScript ? (
+                      <Textarea
+                        value={editableScript}
+                        onChange={(e) => setEditableScript(e.target.value)}
+                        className="min-h-96 font-mono text-sm bg-black/50 text-green-400 border-navy-light"
+                        placeholder="Edit your TTS Lua script..."
+                      />
+                    ) : (
+                      <div className="max-h-96 overflow-y-auto">
+                        <pre className="text-xs bg-black/50 rounded p-3 text-green-400 font-mono whitespace-pre-wrap">
+                          {editableScript || generatedScript}
+                        </pre>
+                      </div>
+                    )}
                   </div>
                   
                   <Button
@@ -2047,7 +2093,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
               >
                 Back to Artwork
               </Button>
-              {generatedScript && (
+              {(generatedScript || editableScript) && (
                 <Button
                   onClick={() => setCurrentStep(4)}
                   className="btn-primary"
