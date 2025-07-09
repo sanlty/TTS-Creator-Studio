@@ -144,7 +144,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   const [selectedMiniatures, setSelectedMiniatures] = useState<string[]>(initialData?.selectedMiniatures || []);
   const [selectedMaps, setSelectedMaps] = useState<string[]>(initialData?.selectedMaps || []);
   
-  // 3D model state
+  // 3D model state with persistence
   const [miniature3DModels, setMiniature3DModels] = useState<Generated3DModels>(initialData?.miniature3DModels || {});
   const [map3DModels, setMap3DModels] = useState<Generated3DModels>(initialData?.map3DModels || {});
   const [generating3DModels, setGenerating3DModels] = useState(false);
@@ -162,6 +162,64 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   
   // Project tracking state
   const [currentProjectId, setCurrentProjectId] = useState<number | null>(initialData?.projectId || null);
+
+  // Check for in-progress 3D generation on component load
+  useEffect(() => {
+    // Check if we should resume 3D generation based on persisted state
+    const storedGenerating = localStorage.getItem(`3d-generation-${currentProjectId}`);
+    const storedStartTime = localStorage.getItem(`3d-generation-start-${currentProjectId}`);
+    
+    if (storedGenerating === 'true' && storedStartTime) {
+      const startTime = parseInt(storedStartTime);
+      const elapsed = Date.now() - startTime;
+      const maxTime = 15 * 60 * 1000; // 15 minutes
+      
+      // Only resume if it hasn't timed out
+      if (elapsed < maxTime) {
+        setGenerating3DModels(true);
+        setModelGenerationStartTime(startTime);
+        console.log('Resuming 3D generation from previous session');
+        
+        // Check for completion periodically
+        const checkInterval = setInterval(async () => {
+          try {
+            // Try to get status update from the server
+            const response = await apiRequest("GET", `/api/ai/3d-generation-status/${currentProjectId}`);
+            const status = await response.json();
+            
+            if (status.completed) {
+              setGenerating3DModels(false);
+              setMiniature3DModels(status.miniature3DModels || {});
+              setMap3DModels(status.map3DModels || {});
+              setModelGenerationProgress(100);
+              localStorage.removeItem(`3d-generation-${currentProjectId}`);
+              localStorage.removeItem(`3d-generation-start-${currentProjectId}`);
+              clearInterval(checkInterval);
+              
+              toast({
+                title: "3D Models Completed!",
+                description: "Your 3D models finished generating while you were away.",
+              });
+            }
+          } catch (error) {
+            console.log('3D generation status check failed, may still be in progress');
+          }
+        }, 10000); // Check every 10 seconds
+        
+        // Clear interval after max time
+        setTimeout(() => {
+          clearInterval(checkInterval);
+          setGenerating3DModels(false);
+          localStorage.removeItem(`3d-generation-${currentProjectId}`);
+          localStorage.removeItem(`3d-generation-start-${currentProjectId}`);
+        }, maxTime - elapsed);
+      } else {
+        // Clear expired generation state
+        localStorage.removeItem(`3d-generation-${currentProjectId}`);
+        localStorage.removeItem(`3d-generation-start-${currentProjectId}`);
+      }
+    }
+  }, [currentProjectId]);
 
   // Initialize editable descriptions when content is generated
   useEffect(() => {
@@ -604,6 +662,12 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       setGenerating3DModels(false);
       setModelGenerationProgress(100);
       
+      // Clear localStorage on completion
+      if (currentProjectId) {
+        localStorage.removeItem(`3d-generation-${currentProjectId}`);
+        localStorage.removeItem(`3d-generation-start-${currentProjectId}`);
+      }
+      
       const modelCount = Object.keys(data.miniature3DModels || {}).length + Object.keys(data.map3DModels || {}).length;
       
       if (data.status === 'completed') {
@@ -629,6 +693,13 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       setGenerating3DModels(false);
       setModelGenerationProgress(0);
       setModelGenerationStartTime(null);
+      
+      // Clear localStorage on error
+      if (currentProjectId) {
+        localStorage.removeItem(`3d-generation-${currentProjectId}`);
+        localStorage.removeItem(`3d-generation-start-${currentProjectId}`);
+      }
+      
       toast({
         title: "3D Model Generation Issue",
         description: error.message || "3D model generation is taking longer than expected. You can skip this step and continue with your game.",
@@ -999,9 +1070,17 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       return;
     }
     
+    const startTime = Date.now();
     setGenerating3DModels(true);
     setModelGenerationProgress(0);
-    setModelGenerationStartTime(Date.now());
+    setModelGenerationStartTime(startTime);
+    
+    // Store generation state in localStorage
+    if (currentProjectId) {
+      localStorage.setItem(`3d-generation-${currentProjectId}`, 'true');
+      localStorage.setItem(`3d-generation-start-${currentProjectId}`, startTime.toString());
+    }
+    
     generate3DModelsMutation.mutate();
   };
 

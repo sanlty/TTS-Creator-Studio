@@ -599,6 +599,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Check 3D generation status endpoint
+  app.get("/api/ai/3d-generation-status/:projectId", isAuthenticated, async (req: any, res) => {
+    try {
+      const projectId = parseInt(req.params.projectId);
+      const userId = req.user.claims.sub;
+      const project = await storage.getProject(projectId);
+      
+      if (!project || project.userId !== userId) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+      
+      // Check if 3D models exist in project data
+      const projectData = project.data as any;
+      const has3DModels = (projectData.miniature3DModels && Object.keys(projectData.miniature3DModels).length > 0) ||
+                         (projectData.map3DModels && Object.keys(projectData.map3DModels).length > 0);
+      
+      res.json({
+        completed: has3DModels,
+        miniature3DModels: projectData.miniature3DModels || {},
+        map3DModels: projectData.map3DModels || {}
+      });
+    } catch (error) {
+      console.error("3D generation status check error:", error);
+      res.status(500).json({ error: "Failed to check generation status" });
+    }
+  });
+
   // TTS Plugin Export
   app.post('/api/export-tts-plugin', async (req, res) => {
     try {
