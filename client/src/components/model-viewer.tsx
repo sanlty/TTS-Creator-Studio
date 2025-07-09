@@ -74,13 +74,6 @@ export default function ModelViewer({ modelUrl, modelName, isOpen, onClose }: Mo
                 <ZoomIn className="w-4 h-4" />
                 Download GLB File
               </a>
-              <button
-                onClick={() => window.open(modelUrl, '_blank')}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-2"
-              >
-                <ZoomOut className="w-4 h-4" />
-                Open in New Tab
-              </button>
             </div>
 
             {/* Usage Instructions */}
