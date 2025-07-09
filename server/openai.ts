@@ -182,40 +182,20 @@ export async function generateMapArtwork(mapName: string, mapDescription: string
   }
 }
 
-export async function generateCardFrame(cardName: string, cardDescription: string, theme: string, cardType: string): Promise<{ url: string }> {
-  try {
-    const prompt = `Design a decorative border frame for a ${theme}-themed ${cardType} trading card - BORDER ONLY.
-
-CRITICAL: Generate ONLY the border/frame edge with a completely empty center:
-- Imagine a picture frame with the center completely cut out
-- Create only the thin decorative border around the perimeter
-- The center rectangle should be completely empty/transparent
-- No artwork, no background, no patterns in the center area
-- Think "donut shape" - border around the edge, empty hole in middle
-
-Frame specifications:
-- Theme: ${theme} aesthetic
-- Card type: ${cardType}
-- Thin ornate border (10% of image width maximum)
-- Empty transparent center (90% of image)
-- Portrait card dimensions
-- Professional decorative frame design
-
-Create a hollow frame border with completely transparent center - like looking through an empty window frame.`;
-
-    const response = await openai.images.generate({
-      model: "dall-e-3",
-      prompt: prompt,
-      n: 1,
-      size: "1024x1792", // Closest supported size to 2:3 card ratio
-      quality: "standard",
-    });
-
-    return { url: response.data[0].url };
-  } catch (error) {
-    console.error("Failed to generate card frame:", error);
-    throw new Error("Failed to generate card frame: " + (error as Error).message);
-  }
+export async function generateCardFrame(cardName: string, cardDescription: string, theme: string, cardType: string, frameColor?: string): Promise<{ url: string }> {
+  // Return a CSS-based frame instead of generating with AI
+  const color = frameColor || '#8B5CF6'; // Default purple
+  const frameData = {
+    color: color,
+    theme: theme,
+    cardType: cardType,
+    cardName: cardName
+  };
+  
+  // Return a data URL that indicates this is a CSS frame
+  return { 
+    url: `css-frame:${JSON.stringify(frameData)}` 
+  };
 }
 
 export async function regenerateStory(concept: GameConcept, currentStory?: string): Promise<string> {

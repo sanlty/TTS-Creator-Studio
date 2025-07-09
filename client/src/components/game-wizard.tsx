@@ -150,6 +150,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   // Card frame state
   const [cardFrames, setCardFrames] = useState<GeneratedArtwork>(initialData?.cardFrames || {});
   const [masterFrameUrl, setMasterFrameUrl] = useState<string>('');
+  const [frameColor, setFrameColor] = useState<string>('#8B5CF6'); // Default purple
   
   // Project tracking state
   const [currentProjectId, setCurrentProjectId] = useState<number | null>(initialData?.projectId || null);
@@ -951,12 +952,13 @@ export default function GameWizard({ initialData }: GameWizardProps) {
 
   // Card frame generation mutation
   const generateCardFrameMutation = useMutation({
-    mutationFn: async ({ cardName, cardDescription, cardType }: { cardName: string; cardDescription: string; cardType: string }) => {
+    mutationFn: async ({ cardName, cardDescription, cardType, frameColor: customFrameColor }: { cardName: string; cardDescription: string; cardType: string; frameColor?: string }) => {
       const response = await apiRequest("POST", "/api/ai/generate-card-frame", {
         cardName,
         cardDescription,
         theme: concept.theme,
-        cardType
+        cardType,
+        frameColor: customFrameColor || frameColor
       });
       return response.json();
     },
@@ -1645,7 +1647,17 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                         Generate transparent border frames that overlay on your card artwork. Frames have transparent centers to show the artwork underneath.
                       </p>
                       <div className="space-y-3">
-                        <div className="flex gap-3">
+                        <div className="flex items-center gap-3">
+                          <div className="flex items-center gap-2">
+                            <Label className="text-sm">Frame Color:</Label>
+                            <input
+                              type="color"
+                              value={frameColor}
+                              onChange={(e) => setFrameColor(e.target.value)}
+                              className="w-10 h-8 border rounded cursor-pointer"
+                            />
+                          </div>
+                          
                           <Button
                             onClick={() => {
                               if (selectedCards.length > 0) {
@@ -1655,7 +1667,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                   generateCardFrameMutation.mutate({
                                     cardName: firstCard,
                                     cardDescription: cardIdea.description,
-                                    cardType: cardIdea.type
+                                    cardType: cardIdea.type,
+                                    frameColor: frameColor
                                   });
                                 }
                               }
@@ -1758,7 +1771,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                         onClick={() => generateCardFrameMutation.mutate({
                                           cardName: deckCard.name,
                                           cardDescription: cardIdea.description,
-                                          cardType: cardIdea.type
+                                          cardType: cardIdea.type,
+                                          frameColor: frameColor
                                         })}
                                         disabled={generateCardFrameMutation.isPending}
                                         className="flex-1 btn-secondary text-sm"
@@ -1776,12 +1790,31 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                     {/* Frame preview */}
                                     {cardFrames[deckCard.name] && (
                                       <div className="text-xs text-center">
-                                        <img 
-                                          src={cardFrames[deckCard.name]} 
-                                          alt={`${deckCard.name} frame`}
-                                          className="w-full aspect-[2/3] object-cover rounded border-2 border-purple-300"
-                                        />
-                                        <p className="text-purple-600 mt-1">Transparent border overlay ready</p>
+                                        {cardFrames[deckCard.name].startsWith('css-frame:') ? (
+                                          <div className="relative">
+                                            <div 
+                                              className="w-full aspect-[2/3] rounded border-4"
+                                              style={{ 
+                                                borderColor: JSON.parse(cardFrames[deckCard.name].replace('css-frame:', '')).color,
+                                                backgroundColor: 'transparent'
+                                              }}
+                                            >
+                                              <div className="w-full h-full flex items-center justify-center text-gray-400">
+                                                Card artwork goes here
+                                              </div>
+                                            </div>
+                                            <p className="text-purple-600 mt-1">CSS frame overlay ready</p>
+                                          </div>
+                                        ) : (
+                                          <div>
+                                            <img 
+                                              src={cardFrames[deckCard.name]} 
+                                              alt={`${deckCard.name} frame`}
+                                              className="w-full aspect-[2/3] object-cover rounded border-2 border-purple-300"
+                                            />
+                                            <p className="text-purple-600 mt-1">Transparent border overlay ready</p>
+                                          </div>
+                                        )}
                                       </div>
                                     )}
                                   </div>

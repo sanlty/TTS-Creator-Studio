@@ -473,15 +473,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/ai/generate-card-frame", async (req, res) => {
     try {
-      const { cardName, cardDescription, theme, cardType } = req.body;
-      console.log("Card frame request:", { cardName, cardDescription, theme, cardType });
-      const frame = await generateCardFrame(cardName, cardDescription, theme, cardType);
+      const { cardName, cardDescription, theme, cardType, frameColor } = req.body;
+      console.log("Card frame request:", { cardName, cardDescription, theme, cardType, frameColor });
+      const frame = await generateCardFrame(cardName, cardDescription, theme, cardType, frameColor);
       
-      // Upload generated frame to Steam Cloud for TTS compatibility
-      const steamUrl = await uploadGeneratedImageToSteam(frame.url);
-      console.log("Card frame uploaded to Steam Cloud:", steamUrl);
-      
-      res.json({ ...frame, url: steamUrl });
+      // CSS-based frames don't need Steam upload
+      res.json(frame);
     } catch (error) {
       console.error("Card frame generation error:", error);
       res.status(500).json({ message: "Failed to generate card frame" });
