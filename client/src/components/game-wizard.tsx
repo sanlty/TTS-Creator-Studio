@@ -84,6 +84,8 @@ interface GameWizardProps {
     mapArtwork: GeneratedArtwork;
     currentStep: number;
     editableStory: string;
+    generatedScript?: string;
+    editableScript?: string;
     projectId?: number;
   };
 }
@@ -91,8 +93,8 @@ interface GameWizardProps {
 export default function GameWizard({ initialData }: GameWizardProps) {
   const { toast } = useToast();
   const [currentStep, setCurrentStep] = useState(initialData?.currentStep || 0);
-  const [generatedScript, setGeneratedScript] = useState<string>("");
-  const [editableScript, setEditableScript] = useState<string>("");
+  const [generatedScript, setGeneratedScript] = useState<string>(initialData?.generatedScript || "");
+  const [editableScript, setEditableScript] = useState<string>(initialData?.editableScript || initialData?.generatedScript || "");
   const [isEditingScript, setIsEditingScript] = useState(false);
   const [generationProgress, setGenerationProgress] = useState(0);
   
@@ -1965,6 +1967,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                 Generate comprehensive Tabletop Simulator Lua scripts that automate the game mechanics described in your rules.
               </p>
               
+              {console.log("Script display check:", { generatedScript: !!generatedScript, scriptLength: generatedScript?.length || 0 })}
               {!generatedScript ? (
                 <div className="space-y-4">
                   <div className="bg-navy rounded-lg p-4">
@@ -2072,15 +2075,30 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                     )}
                   </div>
                   
-                  <Button
-                    onClick={() => generateScriptMutation.mutate()}
-                    disabled={generateScriptMutation.isPending}
-                    variant="outline"
-                    className="btn-outline"
-                  >
-                    <RefreshCw className="mr-2 h-4 w-4" />
-                    Regenerate Scripts
-                  </Button>
+                  <div className="flex gap-3">
+                    <Button
+                      onClick={() => generateScriptMutation.mutate()}
+                      disabled={generateScriptMutation.isPending}
+                      variant="outline"
+                      className="btn-outline"
+                    >
+                      <RefreshCw className="mr-2 h-4 w-4" />
+                      Regenerate Scripts
+                    </Button>
+                    <Button 
+                      onClick={saveProgress}
+                      variant="outline"
+                      disabled={saveProjectMutation.isPending}
+                      className="btn-outline"
+                    >
+                      {saveProjectMutation.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                      ) : (
+                        <Save className="h-4 w-4 mr-2" />
+                      )}
+                      Save Progress
+                    </Button>
+                  </div>
                 </div>
               )}
             </div>
@@ -2093,15 +2111,14 @@ export default function GameWizard({ initialData }: GameWizardProps) {
               >
                 Back to Artwork
               </Button>
-              {(generatedScript || editableScript) && (
-                <Button
-                  onClick={() => setCurrentStep(4)}
-                  className="btn-primary"
-                >
-                  Continue to Final Review
-                  <CheckCircle className="ml-2 h-4 w-4" />
-                </Button>
-              )}
+              <Button
+                onClick={() => setCurrentStep(4)}
+                className="btn-primary"
+                disabled={!generatedScript && !editableScript}
+              >
+                Continue to Final Review
+                <CheckCircle className="ml-2 h-4 w-4" />
+              </Button>
             </div>
           </CardContent>
         </Card>
