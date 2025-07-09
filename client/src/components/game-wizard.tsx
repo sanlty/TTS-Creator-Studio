@@ -163,6 +163,29 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   // Project tracking state
   const [currentProjectId, setCurrentProjectId] = useState<number | null>(initialData?.projectId || null);
 
+  // Debug component initialization
+  useEffect(() => {
+    console.log('GameWizard component initialized with:', {
+      projectId: currentProjectId,
+      initialDataProjectId: initialData?.projectId,
+      hasInitialData: !!initialData,
+      generating3DModels,
+      modelGenerationProgress,
+      modelGenerationStartTime
+    });
+    
+    // Check localStorage immediately on mount
+    if (currentProjectId) {
+      const storedGenerating = localStorage.getItem(`3d-generation-${currentProjectId}`);
+      const storedStartTime = localStorage.getItem(`3d-generation-start-${currentProjectId}`);
+      console.log('Component mount - localStorage check:', {
+        projectId: currentProjectId,
+        storedGenerating,
+        storedStartTime
+      });
+    }
+  }, []);
+
   // Check for in-progress 3D generation on component load and when projectId changes
   useEffect(() => {
     const projectId = currentProjectId;
@@ -192,7 +215,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       if (elapsed < maxTime) {
         console.log('Resuming 3D generation from previous session');
         
-        // Set state immediately to show progress
+        // Set state immediately to show progress UI
         setGenerating3DModels(true);
         setModelGenerationStartTime(startTime);
         
@@ -201,6 +224,12 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         const initialProgress = Math.min(95, (elapsed / totalExpectedTime) * 100);
         setModelGenerationProgress(initialProgress);
         console.log('Set initial progress to:', initialProgress + '%');
+        
+        // Show immediate feedback to user
+        toast({
+          title: "Resuming 3D Generation",
+          description: `Continuing 3D model generation (${Math.floor(elapsed / 60000)}m ${Math.floor((elapsed % 60000) / 1000)}s elapsed)`,
+        });
         
         // Check for completion periodically
         const checkInterval = setInterval(async () => {
@@ -1104,6 +1133,14 @@ export default function GameWizard({ initialData }: GameWizardProps) {
 
   // Function to start 3D model generation with progress tracking
   const start3DModelGeneration = () => {
+    console.log('start3DModelGeneration called with state:', {
+      currentProjectId,
+      generating3DModels,
+      selectedMiniatures: selectedMiniatures.length,
+      selectedMaps: selectedMaps.length,
+      mutationPending: generate3DModelsMutation.isPending
+    });
+    
     if (selectedMiniatures.length === 0 && selectedMaps.length === 0) {
       toast({
         title: "No Assets Selected",
@@ -1116,7 +1153,9 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     // Check if generation is already in progress
     if (currentProjectId) {
       const isAlreadyGenerating = localStorage.getItem(`3d-generation-${currentProjectId}`);
-      if (isAlreadyGenerating === 'true') {
+      console.log('Checking existing generation state:', { isAlreadyGenerating, generating3DModels });
+      
+      if (isAlreadyGenerating === 'true' || generating3DModels) {
         console.log('3D generation already in progress for this project, skipping new request');
         toast({
           title: "Generation Already in Progress",
@@ -1128,6 +1167,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     }
     
     const startTime = Date.now();
+    console.log('Starting new 3D generation for project', currentProjectId, 'at', new Date(startTime).toLocaleTimeString());
+    
     setGenerating3DModels(true);
     setModelGenerationProgress(0);
     setModelGenerationStartTime(startTime);
@@ -1138,7 +1179,6 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       localStorage.setItem(`3d-generation-start-${currentProjectId}`, startTime.toString());
     }
     
-    console.log('Starting new 3D generation for project', currentProjectId);
     generate3DModelsMutation.mutate();
   };
 
