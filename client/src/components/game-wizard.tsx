@@ -95,13 +95,26 @@ export default function GameWizard() {
   const generateGameMutation = useMutation({
     mutationFn: async (concept: GameConcept) => {
       console.log("Sending concept to API:", concept); // Debug log
-      return apiRequest("POST", "/api/ai/generate-game", concept);
+      const response = await apiRequest("POST", "/api/ai/generate-game", concept);
+      const data = await response.json();
+      console.log("Raw API response data:", data);
+      return data;
     },
     onSuccess: (data) => {
       console.log("Generated content received:", data); // Debug log
-      console.log("Story content:", data.story); // Debug log
-      setGeneratedContent(data);
-      setEditableStory(data.story || "");
+      console.log("Data type:", typeof data);
+      console.log("Data keys:", data ? Object.keys(data) : "no data");
+      console.log("Story content:", data?.story); // Debug log
+      console.log("Story length:", data?.story?.length || 0);
+      
+      // Force set the content
+      if (data) {
+        setGeneratedContent(data);
+        setEditableStory(data.story || "");
+        console.log("Set generatedContent to:", data);
+        console.log("Set editableStory to:", data.story || "");
+      }
+      
       setCurrentStep(1);
       toast({
         title: "Game Content Generated!",
@@ -127,7 +140,8 @@ export default function GameWizard() {
                    type === 'miniature' ? { miniatureName: name, miniatureDescription: description, theme } :
                    { mapName: name, mapDescription: description, theme };
       
-      return apiRequest("POST", endpoint, body);
+      const response = await apiRequest("POST", endpoint, body);
+      return await response.json();
     },
     onSuccess: (data, variables) => {
       const { type, name } = variables;
@@ -155,10 +169,13 @@ export default function GameWizard() {
 
   const regenerateStoryMutation = useMutation({
     mutationFn: async () => {
-      return apiRequest("POST", "/api/ai/regenerate-story", {
+      const response = await apiRequest("POST", "/api/ai/regenerate-story", {
         concept,
         currentStory: editableStory
       });
+      const data = await response.json();
+      console.log("Story regeneration response:", data);
+      return data;
     },
     onSuccess: (data) => {
       setEditableStory(data.story);
