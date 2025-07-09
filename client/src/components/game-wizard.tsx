@@ -3639,55 +3639,6 @@ export default function GameWizard({ initialData }: GameWizardProps) {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
-
-            
-            <div className="flex justify-between">
-              <Button 
-                onClick={() => setCurrentStep(3)}
-                variant="outline"
-                className="btn-outline"
-              >
-                Back to 3D Models
-              </Button>
-              <div className="flex gap-3">
-                <Button 
-                  onClick={saveProgress}
-                  variant="outline"
-                  disabled={saveProjectMutation.isPending}
-                  className="btn-outline"
-                >
-                  {saveProjectMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  ) : (
-                    <Save className="h-4 w-4 mr-2" />
-                  )}
-                  Save Progress
-                </Button>
-                <Button 
-                  onClick={() => setCurrentStep(5)}
-                  disabled={saveProjectMutation.isPending}
-                  className="btn-primary"
-                >
-                  <CheckCircle className="h-4 w-4 mr-2" />
-                  Finalize Game
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-      
-
-
-      {currentStep === 4 && (
-        <Card className="navy-card border rounded-xl">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Code className="text-accent-teal" />
-              Generate TTS Scripts
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
             <div className="bg-navy-light rounded-lg p-6">
               <h3 className="text-lg font-semibold mb-3">Automated Script Generation</h3>
               <p className="text-text-secondary mb-4">
@@ -3771,18 +3722,50 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                     >
                       Copy Script
                     </Button>
-
                   </div>
                 </div>
               </div>
-              
-
             </div>
             
-
+            <div className="flex justify-between">
+              <Button 
+                onClick={() => setCurrentStep(3)}
+                variant="outline"
+                className="btn-outline"
+              >
+                Back to 3D Models
+              </Button>
+              <div className="flex gap-3">
+                <Button 
+                  onClick={saveProgress}
+                  variant="outline"
+                  disabled={saveProjectMutation.isPending}
+                  className="btn-outline"
+                >
+                  {saveProjectMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  ) : (
+                    <Save className="h-4 w-4 mr-2" />
+                  )}
+                  Save Progress
+                </Button>
+                <Button 
+                  onClick={() => setCurrentStep(5)}
+                  disabled={saveProjectMutation.isPending}
+                  className="btn-primary"
+                >
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Finalize Game
+                </Button>
+              </div>
+            </div>
           </CardContent>
         </Card>
       )}
+      
+
+
+
 
       {currentStep === 5 && (
         <Card className="navy-card border rounded-xl">
