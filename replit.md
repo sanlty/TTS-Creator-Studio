@@ -155,3 +155,13 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Changed UI to emphasize manual Steam Workshop upload process with clear instructions
   - Steam Workshop uploads must be done through Steam client or desktop applications with Steamworks integration
   - Export functionality provides all necessary files for manual Steam Workshop upload
+- **January 2025**: Fixed critical "object reference not set" TTS import errors with proper save file format
+  - Completely restructured TTS export to generate valid Tabletop Simulator save files (.json format)
+  - Added proper ObjectStates structure with Transform positions for all game objects
+  - Implemented CustomDeck definitions for card artwork compatibility
+  - Created individual card objects instead of complex deck structures to avoid null reference issues
+  - Changed miniatures from Custom_Model to Figurine_Custom for better TTS compatibility
+  - Added comprehensive null value handling throughout save file generation
+  - Updated UI from "Export TTS Plugin" to "Download TTS Save File" for clarity
+  - Save files now import directly via Games → Saved Games → Import in Tabletop Simulator
+  - Resolved all object reference errors that prevented TTS from loading generated games
