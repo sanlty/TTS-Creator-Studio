@@ -208,6 +208,92 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     
     console.log('Checking for 3D generation state for project:', projectId);
     
+    // Check for individual miniature progress restoration
+    const restoreIndividualProgress = () => {
+      const restoredGenerating: Record<string, boolean> = {};
+      const restoredProgress: Record<string, number> = {};
+      
+      selectedMiniatures.forEach(miniatureName => {
+        // Check if this miniature is currently being generated
+        const isGenerating = localStorage.getItem(`miniature-generating-${projectId}-${miniatureName}`);
+        const storedProgress = localStorage.getItem(`miniature-progress-${projectId}-${miniatureName}`);
+        const startTime = localStorage.getItem(`miniature-start-${projectId}-${miniatureName}`);
+        
+        if (isGenerating === 'true' && startTime && !miniature3DModels[miniatureName]) {
+          const elapsed = Date.now() - parseInt(startTime);
+          const maxTime = 15 * 60 * 1000; // 15 minutes
+          
+          // Only restore if within time limit
+          if (elapsed < maxTime) {
+            restoredGenerating[miniatureName] = true;
+            
+            // Calculate progress based on elapsed time
+            const progress = Math.min(95, Math.round((elapsed / maxTime) * 100));
+            restoredProgress[miniatureName] = progress;
+            
+            console.log(`Restoring individual progress for ${miniatureName}:`, {
+              elapsed: Math.floor(elapsed / 1000) + 's',
+              progress: progress + '%'
+            });
+            
+            // Continue polling for this miniature
+            const pollInterval = setInterval(async () => {
+              try {
+                const response = await apiRequest("GET", `/api/ai/3d-generation-status/${projectId}`);
+                const statusData = await response.json();
+                
+                if (statusData.miniature3DModels[miniatureName]) {
+                  // Model is ready
+                  setMiniature3DModels(prev => ({
+                    ...prev,
+                    [miniatureName]: statusData.miniature3DModels[miniatureName]
+                  }));
+                  
+                  setMiniatureGenerating(prev => ({ ...prev, [miniatureName]: false }));
+                  setMiniatureProgress(prev => ({ ...prev, [miniatureName]: 100 }));
+                  
+                  // Clear localStorage for this miniature
+                  localStorage.removeItem(`miniature-generating-${projectId}-${miniatureName}`);
+                  localStorage.removeItem(`miniature-progress-${projectId}-${miniatureName}`);
+                  localStorage.removeItem(`miniature-start-${projectId}-${miniatureName}`);
+                  
+                  clearInterval(pollInterval);
+                  
+                  toast({
+                    title: "3D Model Ready!",
+                    description: `3D model for ${miniatureName} has been generated successfully.`,
+                  });
+                }
+              } catch (error) {
+                console.error("Error polling individual 3D status:", error);
+              }
+            }, 10000); // Poll every 10 seconds
+          } else {
+            // Clean up expired localStorage entries
+            localStorage.removeItem(`miniature-generating-${projectId}-${miniatureName}`);
+            localStorage.removeItem(`miniature-progress-${projectId}-${miniatureName}`);
+            localStorage.removeItem(`miniature-start-${projectId}-${miniatureName}`);
+          }
+        }
+      });
+      
+      // Set restored state
+      if (Object.keys(restoredGenerating).length > 0) {
+        setMiniatureGenerating(restoredGenerating);
+        setMiniatureProgress(restoredProgress);
+        
+        toast({
+          title: "Resuming 3D Generation",
+          description: `Continuing 3D model generation for ${Object.keys(restoredGenerating).length} miniature(s)`,
+        });
+      }
+    };
+    
+    // Restore individual progress first
+    if (selectedMiniatures.length > 0) {
+      restoreIndividualProgress();
+    }
+    
     // Check if we should resume 3D generation based on persisted state
     const storedGenerating = localStorage.getItem(`3d-generation-${projectId}`);
     const storedStartTime = localStorage.getItem(`3d-generation-start-${projectId}`);
@@ -336,7 +422,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     } else {
       console.log('No stored 3D generation state found');
     }
-  }, [currentProjectId]);
+  }, [currentProjectId, selectedMiniatures]);
 
   // Initialize editable descriptions when content is generated
   useEffect(() => {
@@ -774,20 +860,38 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       setMiniatureGenerating(prev => ({ ...prev, [miniatureName]: true }));
       setMiniatureProgress(prev => ({ ...prev, [miniatureName]: 0 }));
       
+      // Save individual progress to localStorage
+      const startTime = Date.now();
+      if (currentProjectId) {
+        localStorage.setItem(`miniature-generating-${currentProjectId}-${miniatureName}`, 'true');
+        localStorage.setItem(`miniature-start-${currentProjectId}-${miniatureName}`, startTime.toString());
+        localStorage.setItem(`miniature-progress-${currentProjectId}-${miniatureName}`, '0');
+      }
+      
       toast({
         title: "3D Generation Started",
         description: `3D model generation started for ${miniatureName}. This may take 5-15 minutes.`,
       });
       
       // Start progress simulation and polling
-      const startTime = Date.now();
       const progressInterval = setInterval(() => {
         const elapsed = Date.now() - startTime;
         const minutes = elapsed / (1000 * 60);
         
         // Simulate progress over 15 minutes
         const progress = Math.min(95, Math.round((minutes / 15) * 100));
-        setMiniatureProgress(prev => ({ ...prev, [miniatureName]: progress }));
+        setMiniatureProgress(prev => ({ 
+          ...prev, 
+          [miniatureName]: Math.max(prev[miniatureName] || 0, progress) // Prevent backwards movement
+        }));
+        
+        // Update localStorage with current progress (only if increased)
+        if (currentProjectId) {
+          const storedProgress = localStorage.getItem(`miniature-progress-${currentProjectId}-${miniatureName}`);
+          const currentStored = storedProgress ? parseInt(storedProgress) : 0;
+          const newProgress = Math.max(currentStored, progress);
+          localStorage.setItem(`miniature-progress-${currentProjectId}-${miniatureName}`, newProgress.toString());
+        }
         
         if (progress >= 95) {
           clearInterval(progressInterval);
@@ -811,6 +915,13 @@ export default function GameWizard({ initialData }: GameWizardProps) {
             
             setMiniatureGenerating(prev => ({ ...prev, [miniatureName]: false }));
             setMiniatureProgress(prev => ({ ...prev, [miniatureName]: 100 }));
+            
+            // Clear localStorage for this miniature
+            if (currentProjectId) {
+              localStorage.removeItem(`miniature-generating-${currentProjectId}-${miniatureName}`);
+              localStorage.removeItem(`miniature-progress-${currentProjectId}-${miniatureName}`);
+              localStorage.removeItem(`miniature-start-${currentProjectId}-${miniatureName}`);
+            }
             
             clearInterval(pollInterval);
             clearInterval(progressInterval);
