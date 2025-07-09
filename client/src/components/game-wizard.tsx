@@ -3206,7 +3206,10 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                           {Object.entries(miniature3DModels).map(([name, url]) => (
                             <div key={name} className="bg-navy rounded-lg border border-green-500/30 overflow-hidden hover:border-green-400/50 transition-colors">
                               {/* Enhanced Model Preview */}
-                              <div className="aspect-square bg-gradient-to-br from-green-900/20 to-green-800/20 flex items-center justify-center relative group">
+                              <div 
+                                className="aspect-square bg-gradient-to-br from-green-900/20 to-green-800/20 flex items-center justify-center relative group cursor-pointer"
+                                onClick={() => window.open(url, '_blank')}
+                              >
                                 {miniatureArtwork[name] ? (
                                   <img 
                                     src={miniatureArtwork[name]} 
@@ -3290,7 +3293,10 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                           {Object.entries(map3DModels).map(([name, url]) => (
                             <div key={name} className="bg-navy rounded-lg border border-green-500/30 overflow-hidden hover:border-green-400/50 transition-colors">
                               {/* Enhanced Model Preview */}
-                              <div className="aspect-video bg-gradient-to-br from-green-900/20 to-green-800/20 flex items-center justify-center relative group">
+                              <div 
+                                className="aspect-video bg-gradient-to-br from-green-900/20 to-green-800/20 flex items-center justify-center relative group cursor-pointer"
+                                onClick={() => window.open(url, '_blank')}
+                              >
                                 {mapArtwork[name] ? (
                                   <img 
                                     src={mapArtwork[name]} 
