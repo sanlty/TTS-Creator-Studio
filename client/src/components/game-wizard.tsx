@@ -3072,11 +3072,22 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                   onClick={() => {
                     // Force check for completed models
                     console.log('Force checking for completed 3D models');
+                    console.log('Current state before check:');
+                    console.log('- miniature3DModels keys:', Object.keys(miniature3DModels));
+                    console.log('- map3DModels keys:', Object.keys(map3DModels));
+                    console.log('- selectedMiniatures:', selectedMiniatures);
+                    console.log('- selectedMaps:', selectedMaps);
+                    
                     if (currentProjectId) {
                       fetch(`/api/ai/3d-generation-status/${currentProjectId}`)
                         .then(res => res.json())
                         .then(data => {
                           console.log('Force check result:', data);
+                          console.log('- Server miniature3DModels keys:', data.miniature3DModels ? Object.keys(data.miniature3DModels) : 'none');
+                          console.log('- Server map3DModels keys:', data.map3DModels ? Object.keys(data.map3DModels) : 'none');
+                          console.log('- Server miniature3DModels data:', data.miniature3DModels);
+                          console.log('- Server map3DModels data:', data.map3DModels);
+                          
                           if (data.completed && (data.miniature3DModels || data.map3DModels)) {
                             setMiniature3DModels(data.miniature3DModels || {});
                             setMap3DModels(data.map3DModels || {});
@@ -3088,9 +3099,11 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                             localStorage.removeItem(`3d-generation-start-${currentProjectId}`);
                             localStorage.removeItem(`3d-generation-progress-${currentProjectId}`);
                             
+                            const totalModels = Object.keys(data.miniature3DModels || {}).length + Object.keys(data.map3DModels || {}).length;
+                            
                             toast({
                               title: "🎉 3D Models Found!",
-                              description: "Your completed 3D models are now visible. Scroll down to view them.",
+                              description: `Found ${totalModels} completed 3D models. Scroll down to view them.`,
                               duration: 6000,
                             });
                             
