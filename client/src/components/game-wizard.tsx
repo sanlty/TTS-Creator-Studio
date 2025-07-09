@@ -3750,11 +3750,16 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                   Save Progress
                 </Button>
                 <Button 
-                  onClick={() => setCurrentStep(5)}
+                  onClick={() => saveProjectMutation.mutate(true)}
+                  disabled={saveProjectMutation.isPending}
                   className="btn-primary"
                 >
-                  Continue to Export
-                  <Crown className="ml-2 h-4 w-4" />
+                  {saveProjectMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  ) : (
+                    <Save className="h-4 w-4 mr-2" />
+                  )}
+                  Complete & Save Game
                 </Button>
               </div>
             </div>
@@ -3762,249 +3767,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         </Card>
       )}
       
-      {currentStep === 5 && (
-        <Card className="navy-card border rounded-xl">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Download className="text-accent-teal" />
-              Export & Share
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="bg-navy-light rounded-lg p-6">
-              <h3 className="text-lg font-semibold mb-3">Export Complete Game</h3>
-              <p className="text-text-secondary mb-4">
-                Download a complete TTS save file with all your generated content ready for Tabletop Simulator.
-              </p>
-              
-              <div className="grid md:grid-cols-2 gap-6 mb-6">
-                <div className="space-y-3">
-                  <h4 className="font-medium">Package Contents:</h4>
-                  <ul className="text-sm text-text-secondary space-y-1">
-                    <li>• Complete TTS save file (.json)</li>
-                    <li>• All card artwork and layouts</li>
-                    <li>• Miniature 3D models (if generated)</li>
-                    <li>• Map assets and components</li>
-                    <li>• Automated Lua scripts</li>
-                    <li>• Setup instructions</li>
-                  </ul>
-                </div>
-                
-                <div className="space-y-3">
-                  <h4 className="font-medium">Asset Summary:</h4>
-                  <div className="bg-navy rounded p-3 text-sm">
-                    <div className="flex justify-between">
-                      <span>Cards:</span>
-                      <span className="text-accent-teal">{selectedCards.length}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Miniatures:</span>
-                      <span className="text-accent-teal">{selectedMiniatures.length}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Maps:</span>
-                      <span className="text-accent-teal">{selectedMaps.length}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>3D Models:</span>
-                      <span className="text-accent-teal">
-                        {Object.keys(miniature3DModels).length + Object.keys(map3DModels).length}
-                      </span>
-                    </div>
-                    <div className="flex justify-between border-t border-gray-600 pt-2 mt-2">
-                      <span className="font-medium">Script Size:</span>
-                      <span className="text-accent-teal">
-                        {generatedScript ? `${Math.round(generatedScript.length / 1024)}KB` : '0KB'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              
-              <div className="flex gap-3">
-                <Button
-                  onClick={() => {
-                    const saveData = {
-                      SaveName: concept.description.substring(0, 50),
-                      GameMode: concept.genre,
-                      Date: new Date().toISOString().split('T')[0],
-                      Table: "Table_Custom",
-                      Sky: "Sky_Museum",
-                      Note: generatedContent.story,
-                      Rules: generatedContent.rules,
-                      Script: editableScript || generatedScript || "",
-                      ObjectStates: [
-                        // Cards
-                        ...selectedCards.map((cardName, index) => ({
-                          GUID: `card_${index.toString(16).padStart(6, '0')}`,
-                          Name: "Card",
-                          Transform: {
-                            posX: -2 + (index % 4) * 1,
-                            posY: 1,
-                            posZ: -2 + Math.floor(index / 4) * 1.5,
-                            rotX: 0,
-                            rotY: 180,
-                            rotZ: 0,
-                            scaleX: 1,
-                            scaleY: 1,
-                            scaleZ: 1
-                          },
-                          Nickname: cardName,
-                          Description: generatedContent.cardIdeas.find(c => c.name === cardName)?.description || "",
-                          CardID: index + 1,
-                          SidewaysCard: false,
-                          CustomDeck: {
-                            [Math.floor(index / 52) + 1]: {
-                              FaceURL: cardArtwork[cardName] || "",
-                              BackURL: "https://steamusercontent-a.akamaihd.net/ugc/1290538444336752361/1E1C2AC9FD113BB6CB160F5DB99B03B3925A428F/",
-                              NumWidth: 1,
-                              NumHeight: 1,
-                              BackIsHidden: false,
-                              UniqueBack: false
-                            }
-                          }
-                        })),
-                        // Miniatures  
-                        ...selectedMiniatures.map((miniatureName, index) => ({
-                          GUID: `mini_${index.toString(16).padStart(6, '0')}`,
-                          Name: "Figurine_Custom",
-                          Transform: {
-                            posX: 2 + (index % 3) * 2,
-                            posY: 1,
-                            posZ: -2 + Math.floor(index / 3) * 2,
-                            rotX: 0,
-                            rotY: 0,
-                            rotZ: 0,
-                            scaleX: 1,
-                            scaleY: 1,
-                            scaleZ: 1
-                          },
-                          Nickname: miniatureName,
-                          Description: generatedContent.miniatureIdeas.find(m => m.name === miniatureName)?.description || "",
-                          CustomMesh: {
-                            MeshURL: miniature3DModels[miniatureName] || "",
-                            DiffuseURL: miniatureArtwork[miniatureName] || "",
-                            ColliderURL: "",
-                            Convex: true,
-                            MaterialIndex: 0,
-                            TypeIndex: 1,
-                            CustomShader: {
-                              SpecularColor: { r: 0.9, g: 0.9, b: 0.9 },
-                              SpecularIntensity: 0,
-                              SpecularSharpness: 2,
-                              FresnelStrength: 0.1
-                            },
-                            CastShadows: true
-                          }
-                        })),
-                        // Maps
-                        ...selectedMaps.map((mapName, index) => ({
-                          GUID: `map_${index.toString(16).padStart(6, '0')}`,
-                          Name: "Custom_Board",
-                          Transform: {
-                            posX: 0,
-                            posY: 0.98,
-                            posZ: 0 + index * 15,
-                            rotX: 0,
-                            rotY: 0,
-                            rotZ: 0,
-                            scaleX: 1,
-                            scaleY: 1,
-                            scaleZ: 1
-                          },
-                          Nickname: mapName,
-                          Description: generatedContent.mapIdeas.find(m => m.name === mapName)?.description || "",
-                          CustomImage: {
-                            ImageURL: mapArtwork[mapName] || "",
-                            ImageSecondaryURL: "",
-                            WidthScale: 0,
-                            CustomTile: {
-                              Type: 0,
-                              Thickness: 0.1,
-                              Stackable: false,
-                              Stretch: true
-                            }
-                          }
-                        }))
-                      ].filter(obj => obj !== null),
-                      TabStates: {},
-                      VersionNumber: "13.3.0"
-                    };
 
-                    const blob = new Blob([JSON.stringify(saveData, null, 2)], { type: 'application/json' });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = `${concept.description.substring(0, 30).replace(/[^a-zA-Z0-9]/g, '_')}_TTS_Save.json`;
-                    document.body.appendChild(a);
-                    a.click();
-                    document.body.removeChild(a);
-                    URL.revokeObjectURL(url);
-
-                    toast({
-                      title: "TTS Save File Downloaded!",
-                      description: `Complete game package downloaded. Import via Games → Saved Games → Import in Tabletop Simulator.`,
-                      duration: 6000,
-                    });
-                  }}
-                  className="btn-primary flex-1"
-                >
-                  <Download className="mr-2 h-4 w-4" />
-                  Download TTS Save File
-                </Button>
-              </div>
-              
-              <div className="bg-blue-900/20 border border-blue-500/20 rounded-lg p-4 mt-4">
-                <h5 className="text-blue-400 font-medium mb-2">Import Instructions:</h5>
-                <ol className="text-blue-300/80 text-sm space-y-1">
-                  <li>1. Open Tabletop Simulator</li>
-                  <li>2. Go to Games → Saved Games → Import</li>
-                  <li>3. Select the downloaded .json file</li>
-                  <li>4. Your complete game will load with all assets and scripts</li>
-                </ol>
-              </div>
-            </div>
-            
-            <div className="flex justify-between">
-              <Button 
-                onClick={() => setCurrentStep(4)}
-                variant="outline"
-                className="btn-outline"
-              >
-                Back to Scripts
-              </Button>
-              <div className="flex gap-3">
-                <Button 
-                  onClick={saveProgress}
-                  variant="outline"
-                  disabled={saveProjectMutation.isPending}
-                  className="btn-outline"
-                >
-                  {saveProjectMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  ) : (
-                    <Save className="h-4 w-4 mr-2" />
-                  )}
-                  Save Progress
-                </Button>
-                <Button 
-                  onClick={() => {
-                    // Reset to step 1 to create another game
-                    toast({
-                      title: "Ready for New Game!",
-                      description: "You can now create another game or save this project with a new name.",
-                    });
-                  }}
-                  className="btn-primary"
-                >
-                  Create Another Game
-                  <Sparkles className="ml-2 h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
 
       {currentStep === 4 && (
         <Card className="navy-card border rounded-xl">
@@ -4359,38 +4122,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                 )}
                 Download TTS Save File
               </Button>
-              <Button 
-                onClick={() => uploadToWorkshopMutation.mutate()}
-                disabled={uploadToWorkshopMutation.isPending || !generatedScript}
-                className="btn-primary"
-              >
-                {uploadToWorkshopMutation.isPending ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <Upload className="mr-2 h-4 w-4" />
-                )}
-                Workshop Upload Guide
-              </Button>
-              <Button 
-                onClick={() => {
-                  setCurrentStep(0);
-                  setGeneratedContent(null);
-                  setConcept({
-                    genre: "",
-                    theme: "",
-                    mechanics: [],
-                    playerCount: "",
-                    duration: "",
-                    complexity: "",
-                    description: ""
-                  });
-                }}
-                variant="outline" 
-                className="btn-outline"
-              >
-                <RefreshCw className="mr-2 h-4 w-4" />
-                Create Another Game
-              </Button>
+
             </div>
           </CardContent>
         </Card>
