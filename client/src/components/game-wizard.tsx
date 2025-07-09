@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { 
@@ -25,7 +27,10 @@ import {
   Loader2,
   Edit,
   X,
-  Check
+  Check,
+  Upload,
+  Crop,
+  RotateCw
 } from "lucide-react";
 
 interface GameConcept {
@@ -91,6 +96,16 @@ export default function GameWizard() {
   const [selectedCards, setSelectedCards] = useState<string[]>([]);
   const [selectedMiniatures, setSelectedMiniatures] = useState<string[]>([]);
   const [selectedMaps, setSelectedMaps] = useState<string[]>([]);
+  
+  // Image editing state
+  const [editingImage, setEditingImage] = useState<{
+    type: 'card' | 'miniature' | 'map';
+    name: string;
+    currentUrl: string;
+  } | null>(null);
+  const [cropSettings, setCropSettings] = useState({ x: 0, y: 0, width: 100, height: 100 });
+  const [resizeSettings, setResizeSettings] = useState({ width: 512, height: 512 });
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const generateGameMutation = useMutation({
     mutationFn: async (concept: GameConcept) => {
@@ -241,6 +256,138 @@ export default function GameWizard() {
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
     },
   });
+
+  // Image upload mutation
+  const uploadImageMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append('image', file);
+      
+      const response = await fetch('/api/upload-image', {
+        method: 'POST',
+        body: formData,
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to upload image');
+      }
+      
+      return response.json();
+    },
+    onSuccess: (data) => {
+      if (editingImage && data.url) {
+        const { type, name } = editingImage;
+        
+        // Update the appropriate artwork state
+        if (type === 'card') {
+          setCardArtwork(prev => ({ ...prev, [name]: data.url }));
+        } else if (type === 'miniature') {
+          setMiniatureArtwork(prev => ({ ...prev, [name]: data.url }));
+        } else {
+          setMapArtwork(prev => ({ ...prev, [name]: data.url }));
+        }
+        
+        setEditingImage(null);
+        toast({
+          title: "Image Uploaded!",
+          description: "Your custom artwork has been uploaded successfully.",
+        });
+      }
+    },
+    onError: () => {
+      toast({
+        title: "Upload Failed",
+        description: "Failed to upload image. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Image processing functions
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file && editingImage) {
+      uploadImageMutation.mutate(file);
+    }
+  };
+
+  const handleCropImage = async () => {
+    if (!editingImage) return;
+    
+    try {
+      const response = await apiRequest("POST", "/api/crop-image", {
+        imageUrl: editingImage.currentUrl,
+        x: cropSettings.x,
+        y: cropSettings.y,
+        width: cropSettings.width,
+        height: cropSettings.height,
+      });
+      
+      const data = await response.json();
+      
+      if (data.url) {
+        const { type, name } = editingImage;
+        
+        if (type === 'card') {
+          setCardArtwork(prev => ({ ...prev, [name]: data.url }));
+        } else if (type === 'miniature') {
+          setMiniatureArtwork(prev => ({ ...prev, [name]: data.url }));
+        } else {
+          setMapArtwork(prev => ({ ...prev, [name]: data.url }));
+        }
+        
+        setEditingImage(null);
+        toast({
+          title: "Image Cropped!",
+          description: "Your artwork has been cropped successfully.",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Crop Failed",
+        description: "Failed to crop image. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleResizeImage = async () => {
+    if (!editingImage) return;
+    
+    try {
+      const response = await apiRequest("POST", "/api/resize-image", {
+        imageUrl: editingImage.currentUrl,
+        width: resizeSettings.width,
+        height: resizeSettings.height,
+      });
+      
+      const data = await response.json();
+      
+      if (data.url) {
+        const { type, name } = editingImage;
+        
+        if (type === 'card') {
+          setCardArtwork(prev => ({ ...prev, [name]: data.url }));
+        } else if (type === 'miniature') {
+          setMiniatureArtwork(prev => ({ ...prev, [name]: data.url }));
+        } else {
+          setMapArtwork(prev => ({ ...prev, [name]: data.url }));
+        }
+        
+        setEditingImage(null);
+        toast({
+          title: "Image Resized!",
+          description: "Your artwork has been resized successfully.",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Resize Failed",
+        description: "Failed to resize image. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
 
   const handleMechanicToggle = (mechanic: string) => {
     setConcept(prev => ({
@@ -744,19 +891,162 @@ export default function GameWizard() {
                                 <ImageIcon className="text-text-secondary" />
                               </div>
                             )}
-                            <Button
-                              onClick={() => handleGenerateArtwork('card', card.name, card.description)}
-                              disabled={generateArtworkMutation.isPending}
-                              className="w-full btn-secondary text-sm"
-                            >
-                              {generateArtworkMutation.isPending ? (
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                              ) : cardArtwork[cardName] ? (
-                                "✓ Generated"
-                              ) : (
-                                "Generate Art"
+                            <div className="flex gap-2">
+                              <Button
+                                onClick={() => handleGenerateArtwork('card', card.name, card.description)}
+                                disabled={generateArtworkMutation.isPending}
+                                className="flex-1 btn-secondary text-sm"
+                              >
+                                {generateArtworkMutation.isPending ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : cardArtwork[cardName] ? (
+                                  "✓ Generated"
+                                ) : (
+                                  "Generate Art"
+                                )}
+                              </Button>
+                              
+                              {cardArtwork[cardName] && (
+                                <Dialog>
+                                  <DialogTrigger asChild>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => setEditingImage({
+                                        type: 'card',
+                                        name: cardName,
+                                        currentUrl: cardArtwork[cardName]
+                                      })}
+                                    >
+                                      <Edit className="h-4 w-4" />
+                                    </Button>
+                                  </DialogTrigger>
+                                  <DialogContent className="max-w-4xl">
+                                    <DialogHeader>
+                                      <DialogTitle>Edit Artwork: {card.name}</DialogTitle>
+                                    </DialogHeader>
+                                    
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                      {/* Image Preview */}
+                                      <div className="space-y-4">
+                                        <div className="aspect-[2/3] bg-navy-light rounded border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden">
+                                          <img 
+                                            src={cardArtwork[cardName]} 
+                                            alt={card.name}
+                                            className="w-full h-full object-cover"
+                                          />
+                                        </div>
+                                        
+                                        {/* Upload New Image */}
+                                        <div className="space-y-2">
+                                          <Label>Upload New Image</Label>
+                                          <input
+                                            ref={fileInputRef}
+                                            type="file"
+                                            accept="image/*"
+                                            onChange={handleFileUpload}
+                                            className="hidden"
+                                          />
+                                          <Button
+                                            onClick={() => fileInputRef.current?.click()}
+                                            className="w-full"
+                                            variant="outline"
+                                          >
+                                            <Upload className="h-4 w-4 mr-2" />
+                                            Upload Custom Image
+                                          </Button>
+                                        </div>
+                                      </div>
+                                      
+                                      {/* Editing Controls */}
+                                      <div className="space-y-6">
+                                        {/* Crop Controls */}
+                                        <div className="space-y-3">
+                                          <Label className="text-lg font-semibold">Crop Settings</Label>
+                                          <div className="grid grid-cols-2 gap-3">
+                                            <div>
+                                              <Label className="text-sm">X Position</Label>
+                                              <Input
+                                                type="number"
+                                                value={cropSettings.x}
+                                                onChange={(e) => setCropSettings(prev => ({ ...prev, x: parseInt(e.target.value) || 0 }))}
+                                                min="0"
+                                                max="100"
+                                              />
+                                            </div>
+                                            <div>
+                                              <Label className="text-sm">Y Position</Label>
+                                              <Input
+                                                type="number"
+                                                value={cropSettings.y}
+                                                onChange={(e) => setCropSettings(prev => ({ ...prev, y: parseInt(e.target.value) || 0 }))}
+                                                min="0"
+                                                max="100"
+                                              />
+                                            </div>
+                                            <div>
+                                              <Label className="text-sm">Width</Label>
+                                              <Input
+                                                type="number"
+                                                value={cropSettings.width}
+                                                onChange={(e) => setCropSettings(prev => ({ ...prev, width: parseInt(e.target.value) || 100 }))}
+                                                min="1"
+                                                max="100"
+                                              />
+                                            </div>
+                                            <div>
+                                              <Label className="text-sm">Height</Label>
+                                              <Input
+                                                type="number"
+                                                value={cropSettings.height}
+                                                onChange={(e) => setCropSettings(prev => ({ ...prev, height: parseInt(e.target.value) || 100 }))}
+                                                min="1"
+                                                max="100"
+                                              />
+                                            </div>
+                                          </div>
+                                          <Button onClick={handleCropImage} className="w-full">
+                                            <Crop className="h-4 w-4 mr-2" />
+                                            Apply Crop
+                                          </Button>
+                                        </div>
+                                        
+                                        {/* Resize Controls */}
+                                        <div className="space-y-3">
+                                          <Label className="text-lg font-semibold">Resize Settings</Label>
+                                          <div className="grid grid-cols-2 gap-3">
+                                            <div>
+                                              <Label className="text-sm">Width (px)</Label>
+                                              <Input
+                                                type="number"
+                                                value={resizeSettings.width}
+                                                onChange={(e) => setResizeSettings(prev => ({ ...prev, width: parseInt(e.target.value) || 512 }))}
+                                                min="64"
+                                                max="2048"
+                                              />
+                                            </div>
+                                            <div>
+                                              <Label className="text-sm">Height (px)</Label>
+                                              <Input
+                                                type="number"
+                                                value={resizeSettings.height}
+                                                onChange={(e) => setResizeSettings(prev => ({ ...prev, height: parseInt(e.target.value) || 512 }))}
+                                                min="64"
+                                                max="2048"
+                                              />
+                                            </div>
+                                          </div>
+                                          <Button onClick={handleResizeImage} className="w-full">
+                                            <RotateCw className="h-4 w-4 mr-2" />
+                                            Apply Resize
+                                          </Button>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </DialogContent>
+                                </Dialog>
                               )}
-                            </Button>
+                            </div>
                           </CardContent>
                         </Card>
                       );
@@ -785,19 +1075,157 @@ export default function GameWizard() {
                                 <Crown className="text-text-secondary" />
                               </div>
                             )}
-                            <Button
-                              onClick={() => handleGenerateArtwork('miniature', miniature.name, miniature.description)}
-                              disabled={generateArtworkMutation.isPending}
-                              className="w-full btn-secondary text-sm"
-                            >
-                              {generateArtworkMutation.isPending ? (
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                              ) : miniatureArtwork[miniatureName] ? (
-                                "✓ Generated"
-                              ) : (
-                                "Generate Art"
+                            <div className="flex gap-2">
+                              <Button
+                                onClick={() => handleGenerateArtwork('miniature', miniature.name, miniature.description)}
+                                disabled={generateArtworkMutation.isPending}
+                                className="flex-1 btn-secondary text-sm"
+                              >
+                                {generateArtworkMutation.isPending ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : miniatureArtwork[miniatureName] ? (
+                                  "✓ Generated"
+                                ) : (
+                                  "Generate Art"
+                                )}
+                              </Button>
+                              
+                              {miniatureArtwork[miniatureName] && (
+                                <Dialog>
+                                  <DialogTrigger asChild>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => setEditingImage({
+                                        type: 'miniature',
+                                        name: miniatureName,
+                                        currentUrl: miniatureArtwork[miniatureName]
+                                      })}
+                                    >
+                                      <Edit className="h-4 w-4" />
+                                    </Button>
+                                  </DialogTrigger>
+                                  <DialogContent className="max-w-4xl">
+                                    <DialogHeader>
+                                      <DialogTitle>Edit Artwork: {miniature.name}</DialogTitle>
+                                    </DialogHeader>
+                                    
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                      <div className="space-y-4">
+                                        <div className="aspect-square bg-navy-light rounded border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden">
+                                          <img 
+                                            src={miniatureArtwork[miniatureName]} 
+                                            alt={miniature.name}
+                                            className="w-full h-full object-cover"
+                                          />
+                                        </div>
+                                        
+                                        <div className="space-y-2">
+                                          <Label>Upload New Image</Label>
+                                          <input
+                                            ref={fileInputRef}
+                                            type="file"
+                                            accept="image/*"
+                                            onChange={handleFileUpload}
+                                            className="hidden"
+                                          />
+                                          <Button
+                                            onClick={() => fileInputRef.current?.click()}
+                                            className="w-full"
+                                            variant="outline"
+                                          >
+                                            <Upload className="h-4 w-4 mr-2" />
+                                            Upload Custom Image
+                                          </Button>
+                                        </div>
+                                      </div>
+                                      
+                                      <div className="space-y-6">
+                                        <div className="space-y-3">
+                                          <Label className="text-lg font-semibold">Crop Settings</Label>
+                                          <div className="grid grid-cols-2 gap-3">
+                                            <div>
+                                              <Label className="text-sm">X Position</Label>
+                                              <Input
+                                                type="number"
+                                                value={cropSettings.x}
+                                                onChange={(e) => setCropSettings(prev => ({ ...prev, x: parseInt(e.target.value) || 0 }))}
+                                                min="0"
+                                                max="100"
+                                              />
+                                            </div>
+                                            <div>
+                                              <Label className="text-sm">Y Position</Label>
+                                              <Input
+                                                type="number"
+                                                value={cropSettings.y}
+                                                onChange={(e) => setCropSettings(prev => ({ ...prev, y: parseInt(e.target.value) || 0 }))}
+                                                min="0"
+                                                max="100"
+                                              />
+                                            </div>
+                                            <div>
+                                              <Label className="text-sm">Width</Label>
+                                              <Input
+                                                type="number"
+                                                value={cropSettings.width}
+                                                onChange={(e) => setCropSettings(prev => ({ ...prev, width: parseInt(e.target.value) || 100 }))}
+                                                min="1"
+                                                max="100"
+                                              />
+                                            </div>
+                                            <div>
+                                              <Label className="text-sm">Height</Label>
+                                              <Input
+                                                type="number"
+                                                value={cropSettings.height}
+                                                onChange={(e) => setCropSettings(prev => ({ ...prev, height: parseInt(e.target.value) || 100 }))}
+                                                min="1"
+                                                max="100"
+                                              />
+                                            </div>
+                                          </div>
+                                          <Button onClick={handleCropImage} className="w-full">
+                                            <Crop className="h-4 w-4 mr-2" />
+                                            Apply Crop
+                                          </Button>
+                                        </div>
+                                        
+                                        <div className="space-y-3">
+                                          <Label className="text-lg font-semibold">Resize Settings</Label>
+                                          <div className="grid grid-cols-2 gap-3">
+                                            <div>
+                                              <Label className="text-sm">Width (px)</Label>
+                                              <Input
+                                                type="number"
+                                                value={resizeSettings.width}
+                                                onChange={(e) => setResizeSettings(prev => ({ ...prev, width: parseInt(e.target.value) || 512 }))}
+                                                min="64"
+                                                max="2048"
+                                              />
+                                            </div>
+                                            <div>
+                                              <Label className="text-sm">Height (px)</Label>
+                                              <Input
+                                                type="number"
+                                                value={resizeSettings.height}
+                                                onChange={(e) => setResizeSettings(prev => ({ ...prev, height: parseInt(e.target.value) || 512 }))}
+                                                min="64"
+                                                max="2048"
+                                              />
+                                            </div>
+                                          </div>
+                                          <Button onClick={handleResizeImage} className="w-full">
+                                            <RotateCw className="h-4 w-4 mr-2" />
+                                            Apply Resize
+                                          </Button>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </DialogContent>
+                                </Dialog>
                               )}
-                            </Button>
+                            </div>
                           </CardContent>
                         </Card>
                       );
@@ -822,19 +1250,157 @@ export default function GameWizard() {
                               <Map className="text-text-secondary" />
                             </div>
                           )}
-                          <Button
-                            onClick={() => handleGenerateArtwork('map', map.name, map.description)}
-                            disabled={generateArtworkMutation.isPending}
-                            className="w-full btn-secondary text-sm"
-                          >
-                            {generateArtworkMutation.isPending ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : mapArtwork[map.name] ? (
-                              "✓ Generated"
-                            ) : (
-                              "Generate Art"
+                          <div className="flex gap-2">
+                            <Button
+                              onClick={() => handleGenerateArtwork('map', map.name, map.description)}
+                              disabled={generateArtworkMutation.isPending}
+                              className="flex-1 btn-secondary text-sm"
+                            >
+                              {generateArtworkMutation.isPending ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : mapArtwork[map.name] ? (
+                                "✓ Generated"
+                              ) : (
+                                "Generate Art"
+                              )}
+                            </Button>
+                            
+                            {mapArtwork[map.name] && (
+                              <Dialog>
+                                <DialogTrigger asChild>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => setEditingImage({
+                                      type: 'map',
+                                      name: map.name,
+                                      currentUrl: mapArtwork[map.name]
+                                    })}
+                                  >
+                                    <Edit className="h-4 w-4" />
+                                  </Button>
+                                </DialogTrigger>
+                                <DialogContent className="max-w-4xl">
+                                  <DialogHeader>
+                                    <DialogTitle>Edit Artwork: {map.name}</DialogTitle>
+                                  </DialogHeader>
+                                  
+                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div className="space-y-4">
+                                      <div className="aspect-square bg-navy-light rounded border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden">
+                                        <img 
+                                          src={mapArtwork[map.name]} 
+                                          alt={map.name}
+                                          className="w-full h-full object-cover"
+                                        />
+                                      </div>
+                                      
+                                      <div className="space-y-2">
+                                        <Label>Upload New Image</Label>
+                                        <input
+                                          ref={fileInputRef}
+                                          type="file"
+                                          accept="image/*"
+                                          onChange={handleFileUpload}
+                                          className="hidden"
+                                        />
+                                        <Button
+                                          onClick={() => fileInputRef.current?.click()}
+                                          className="w-full"
+                                          variant="outline"
+                                        >
+                                          <Upload className="h-4 w-4 mr-2" />
+                                          Upload Custom Image
+                                        </Button>
+                                      </div>
+                                    </div>
+                                    
+                                    <div className="space-y-6">
+                                      <div className="space-y-3">
+                                        <Label className="text-lg font-semibold">Crop Settings</Label>
+                                        <div className="grid grid-cols-2 gap-3">
+                                          <div>
+                                            <Label className="text-sm">X Position</Label>
+                                            <Input
+                                              type="number"
+                                              value={cropSettings.x}
+                                              onChange={(e) => setCropSettings(prev => ({ ...prev, x: parseInt(e.target.value) || 0 }))}
+                                              min="0"
+                                              max="100"
+                                            />
+                                          </div>
+                                          <div>
+                                            <Label className="text-sm">Y Position</Label>
+                                            <Input
+                                              type="number"
+                                              value={cropSettings.y}
+                                              onChange={(e) => setCropSettings(prev => ({ ...prev, y: parseInt(e.target.value) || 0 }))}
+                                              min="0"
+                                              max="100"
+                                            />
+                                          </div>
+                                          <div>
+                                            <Label className="text-sm">Width</Label>
+                                            <Input
+                                              type="number"
+                                              value={cropSettings.width}
+                                              onChange={(e) => setCropSettings(prev => ({ ...prev, width: parseInt(e.target.value) || 100 }))}
+                                              min="1"
+                                              max="100"
+                                            />
+                                          </div>
+                                          <div>
+                                            <Label className="text-sm">Height</Label>
+                                            <Input
+                                              type="number"
+                                              value={cropSettings.height}
+                                              onChange={(e) => setCropSettings(prev => ({ ...prev, height: parseInt(e.target.value) || 100 }))}
+                                              min="1"
+                                              max="100"
+                                            />
+                                          </div>
+                                        </div>
+                                        <Button onClick={handleCropImage} className="w-full">
+                                          <Crop className="h-4 w-4 mr-2" />
+                                          Apply Crop
+                                        </Button>
+                                      </div>
+                                      
+                                      <div className="space-y-3">
+                                        <Label className="text-lg font-semibold">Resize Settings</Label>
+                                        <div className="grid grid-cols-2 gap-3">
+                                          <div>
+                                            <Label className="text-sm">Width (px)</Label>
+                                            <Input
+                                              type="number"
+                                              value={resizeSettings.width}
+                                              onChange={(e) => setResizeSettings(prev => ({ ...prev, width: parseInt(e.target.value) || 512 }))}
+                                              min="64"
+                                              max="2048"
+                                            />
+                                          </div>
+                                          <div>
+                                            <Label className="text-sm">Height (px)</Label>
+                                            <Input
+                                              type="number"
+                                              value={resizeSettings.height}
+                                              onChange={(e) => setResizeSettings(prev => ({ ...prev, height: parseInt(e.target.value) || 512 }))}
+                                              min="64"
+                                              max="2048"
+                                            />
+                                          </div>
+                                        </div>
+                                        <Button onClick={handleResizeImage} className="w-full">
+                                          <RotateCw className="h-4 w-4 mr-2" />
+                                          Apply Resize
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </DialogContent>
+                              </Dialog>
                             )}
-                          </Button>
+                          </div>
                         </CardContent>
                       </Card>
                     ))}

@@ -181,6 +181,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Game Wizard image upload endpoint
+  app.post('/api/upload-image', upload.single('image'), (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: 'No image file provided' });
+      }
+
+      // Return the URL for the uploaded image
+      const imageUrl = `/uploads/${req.file.filename}`;
+      res.json({ url: imageUrl });
+    } catch (error) {
+      console.error('Image upload error:', error);
+      res.status(500).json({ message: 'Failed to upload image' });
+    }
+  });
+
+  // Image crop endpoint (simplified - for now returns original URL)
+  app.post('/api/crop-image', async (req, res) => {
+    try {
+      const { imageUrl, x, y, width, height } = req.body;
+      
+      // For now, we'll return the original URL
+      // In a real implementation, you'd use a library like Sharp to crop the image
+      console.log('Crop request:', { imageUrl, x, y, width, height });
+      
+      // Simulate processing time
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      res.json({ url: imageUrl });
+    } catch (error) {
+      console.error('Image crop error:', error);
+      res.status(500).json({ message: 'Failed to crop image' });
+    }
+  });
+
+  // Image resize endpoint (simplified - for now returns original URL)
+  app.post('/api/resize-image', async (req, res) => {
+    try {
+      const { imageUrl, width, height } = req.body;
+      
+      // For now, we'll return the original URL
+      // In a real implementation, you'd use a library like Sharp to resize the image
+      console.log('Resize request:', { imageUrl, width, height });
+      
+      // Simulate processing time
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      res.json({ url: imageUrl });
+    } catch (error) {
+      console.error('Image resize error:', error);
+      res.status(500).json({ message: 'Failed to resize image' });
+    }
+  });
+
   // Miniatures
   app.get("/api/miniatures", async (req, res) => {
     try {
