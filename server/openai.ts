@@ -208,7 +208,7 @@ The result should be like a decorative picture frame - beautiful ornate borders 
       model: "dall-e-3",
       prompt: prompt,
       n: 1,
-      size: "1024x1536", // 2:3 aspect ratio for trading cards
+      size: "1024x1792", // Closest supported size to 2:3 card ratio
       quality: "standard",
     });
 
