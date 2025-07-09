@@ -457,9 +457,17 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         }
         
         setEditingImage(null);
+        
+        // Auto-save progress after crop
+        setTimeout(() => {
+          if (concept.genre && concept.theme) {
+            saveProjectMutation.mutate(false);
+          }
+        }, 500);
+        
         toast({
           title: "Image Cropped!",
-          description: "Your artwork has been cropped successfully.",
+          description: "Your artwork has been cropped and saved successfully.",
         });
       }
     } catch (error) {
@@ -495,9 +503,17 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         }
         
         setEditingImage(null);
+        
+        // Auto-save progress after resize
+        setTimeout(() => {
+          if (concept.genre && concept.theme) {
+            saveProjectMutation.mutate(false);
+          }
+        }, 500);
+        
         toast({
           title: "Image Resized!",
-          description: "Your artwork has been resized successfully.",
+          description: "Your artwork has been resized and saved successfully.",
         });
       }
     } catch (error) {

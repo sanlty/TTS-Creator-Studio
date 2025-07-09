@@ -208,15 +208,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const response = await axios.get(imageUrl, { responseType: 'arraybuffer' });
       const imageBuffer = Buffer.from(response.data);
       
-      // Crop the image
+      // Crop the image and optimize for storage
       const croppedBuffer = await sharp(imageBuffer)
         .extract({ left: Math.round(x), top: Math.round(y), width: Math.round(width), height: Math.round(height) })
-        .png()
+        .jpeg({ quality: 80 }) // Use JPEG with compression to reduce size
         .toBuffer();
       
       // Convert to base64 data URL for immediate use
       const base64Image = croppedBuffer.toString('base64');
-      const dataUrl = `data:image/png;base64,${base64Image}`;
+      const dataUrl = `data:image/jpeg;base64,${base64Image}`;
       
       res.json({ url: dataUrl });
     } catch (error) {
@@ -234,15 +234,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const response = await axios.get(imageUrl, { responseType: 'arraybuffer' });
       const imageBuffer = Buffer.from(response.data);
       
-      // Resize the image
+      // Resize the image and optimize for storage
       const resizedBuffer = await sharp(imageBuffer)
         .resize(Math.round(width), Math.round(height))
-        .png()
+        .jpeg({ quality: 80 }) // Use JPEG with compression to reduce size
         .toBuffer();
       
       // Convert to base64 data URL for immediate use
       const base64Image = resizedBuffer.toString('base64');
-      const dataUrl = `data:image/png;base64,${base64Image}`;
+      const dataUrl = `data:image/jpeg;base64,${base64Image}`;
       
       res.json({ url: dataUrl });
     } catch (error) {

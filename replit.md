@@ -106,3 +106,9 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Replaced numerical crop/resize inputs with intuitive click-and-drag interface
   - Added visual crop selection overlay with real-time feedback
   - Improved user experience with crosshair cursor and selection display
+- **January 2025**: Resolved image persistence issue in project saving
+  - Fixed "PayloadTooLargeError" by optimizing base64 images with JPEG compression
+  - Increased server request limits to handle larger image data
+  - Added automatic project saving after crop/resize operations
+  - Implemented Sharp library for actual image processing instead of mock operations
+  - Compressed images to reduce storage size while maintaining quality
