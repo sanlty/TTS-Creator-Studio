@@ -972,25 +972,92 @@ export async function registerRoutes(app: Express): Promise<Server> {
         timestamp: new Date().toISOString()
       };
 
-      // Create a working TTS save file using official TTS format
+      // Create TTS save file matching the official autosave format
       const ttsSaveFile = {
-        "SaveName": "Generated Game", 
+        "SaveName": "Generated Game",
+        "EpochTime": Math.floor(Date.now() / 1000),
+        "Date": new Date().toLocaleString("en-US"),
+        "VersionNumber": "v13.3",
         "GameMode": "None",
-        "Date": "1/1/2024 12:00:00 AM",
+        "GameType": "",
+        "GameComplexity": "",
+        "Tags": [],
+        "Gravity": 0.5,
+        "PlayArea": 0.5,
         "Table": "Table_RPG",
-        "Sky": "Sky_Sunset", 
+        "Sky": "Sky_Sunset",
         "Note": "",
-        "Rules": "",
-        "PlayerTurn": "",
+        "TabStates": {},
         "Grid": {
           "Type": 0,
           "Lines": false,
+          "Color": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0
+          },
+          "Opacity": 0.75,
+          "ThickLines": false,
           "Snapping": false,
           "Offset": false,
+          "BothSnapping": false,
           "xSize": 2.0,
-          "ySize": 2.0
+          "ySize": 2.0,
+          "PosOffset": {
+            "x": 0.0,
+            "y": 1.0,
+            "z": 0.0
+          }
         },
-        "DrawImage": "",
+        "Lighting": {
+          "LightIntensity": 0.54,
+          "LightColor": {
+            "r": 1.0,
+            "g": 0.9804,
+            "b": 0.8902
+          },
+          "AmbientIntensity": 1.3,
+          "AmbientType": 0,
+          "AmbientSkyColor": {
+            "r": 0.5,
+            "g": 0.5,
+            "b": 0.5
+          },
+          "AmbientEquatorColor": {
+            "r": 0.5,
+            "g": 0.5,
+            "b": 0.5
+          },
+          "AmbientGroundColor": {
+            "r": 0.5,
+            "g": 0.5,
+            "b": 0.5
+          },
+          "ReflectionIntensity": 1.0,
+          "LutIndex": 0,
+          "LutContribution": 1.0
+        },
+        "Hands": {
+          "Enable": true,
+          "DisableUnused": false,
+          "Hiding": 0
+        },
+        "ComponentTags": {
+          "labels": []
+        },
+        "Turns": {
+          "Enable": false,
+          "Type": 0,
+          "TurnOrder": [],
+          "Reverse": false,
+          "SkipEmpty": false,
+          "DisableInteractions": false,
+          "PassTurns": true
+        },
+        "DecalPallet": [],
+        "LuaScript": "",
+        "LuaScriptState": "",
+        "XmlUI": "",
         "ObjectStates": [
           {
             "GUID": "abc123",
@@ -1009,84 +1076,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
             "Nickname": "Test Block",
             "Description": "Red test block",
             "GMNotes": "",
-            "ColorDiffuse": {
-              "r": 1.0,
-              "g": 0.0,
-              "b": 0.0
-            },
-            "Locked": false,
-            "Grid": true,
-            "Snap": true,
-            "IgnoreFoW": false,
-            "MeasureMovement": false,
-            "DragSelectable": true,
-            "Autoraise": true,
-            "Sticky": true,
-            "Tooltip": true,
-            "GridProjection": false,
-            "HideWhenFaceDown": false,
-            "Hands": false,
-            "LuaScript": "",
-            "LuaScriptState": "",
-            "XmlUI": ""
-          },
-          {
-            "GUID": "def456",
-            "Name": "Die_6",
-            "Transform": {
-              "posX": 3.0,
-              "posY": 2.0,
-              "posZ": 0.0,
-              "rotX": 0.0,
-              "rotY": 0.0,
-              "rotZ": 0.0,
-              "scaleX": 2.0,
-              "scaleY": 2.0,
-              "scaleZ": 2.0
-            },
-            "Nickname": "Test Die",
-            "Description": "Blue test die",
-            "GMNotes": "",
-            "ColorDiffuse": {
-              "r": 0.0,
-              "g": 0.0,
-              "b": 1.0
-            },
-            "Locked": false,
-            "Grid": true,
-            "Snap": true,
-            "IgnoreFoW": false,
-            "MeasureMovement": false,
-            "DragSelectable": true,
-            "Autoraise": true,
-            "Sticky": true,
-            "Tooltip": true,
-            "GridProjection": false,
-            "HideWhenFaceDown": false,
-            "Hands": false,
-            "LuaScript": "",
-            "LuaScriptState": "",
-            "XmlUI": ""
-          }
-        ],
-        "TabStates": {},
-        "CameraStates": [
-          {
-            "Position": {
+            "AltLookAngle": {
               "x": 0.0,
-              "y": 8.0,
-              "z": -8.0
-            },
-            "Rotation": {
-              "x": 30.0,
               "y": 0.0,
               "z": 0.0
             },
-            "Distance": 10.0,
-            "Zoomed": false
+            "ColorDiffuse": {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 0.0,
+              "a": 1.0
+            },
+            "LayoutGroupSortIndex": 0,
+            "Value": 0,
+            "Locked": false,
+            "Grid": true,
+            "Snap": true,
+            "IgnoreFoW": false,
+            "MeasureMovement": false,
+            "DragSelectable": true,
+            "Autoraise": true,
+            "Sticky": true,
+            "Tooltip": true,
+            "GridProjection": false,
+            "HideWhenFaceDown": false,
+            "Hands": false,
+            "LuaScript": "",
+            "LuaScriptState": "",
+            "XmlUI": ""
           }
-        ],
-        "VersionNumber": ""
+        ]
       };
 
       // Create a comprehensive package with both save file and documentation
