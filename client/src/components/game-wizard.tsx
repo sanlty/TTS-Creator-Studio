@@ -1644,7 +1644,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                     <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
                       <h3 className="font-semibold text-purple-700 mb-3">Card Frame Options</h3>
                       <p className="text-sm text-purple-600 mb-3">
-                        Create customizable border frames that overlay on your card artwork. Pick a color and see the live preview with your artwork.
+                        Create customizable border frames with text overlays. Pick a color and see the complete card preview with artwork, frame, name, description, and type.
                       </p>
                       <div className="space-y-3">
                         <div className="flex items-center gap-3">
@@ -1787,7 +1787,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                       </Button>
                                     </div>
                                     
-                                    {/* Frame preview with artwork overlay */}
+                                    {/* Complete card preview with artwork, frame, and description overlay */}
                                     {cardFrames[deckCard.name] && (
                                       <div className="text-xs text-center">
                                         {cardFrames[deckCard.name].startsWith('css-frame:') ? (
@@ -1813,8 +1813,23 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                                   borderColor: JSON.parse(cardFrames[deckCard.name].replace('css-frame:', '')).color
                                                 }}
                                               />
+                                              
+                                              {/* Card name overlay - top */}
+                                              <div className="absolute top-1 left-1 right-1 bg-black bg-opacity-75 text-white text-center py-1 px-2 rounded text-xs font-semibold">
+                                                {deckCard.name}
+                                              </div>
+                                              
+                                              {/* Description overlay - bottom */}
+                                              <div className="absolute bottom-1 left-1 right-1 bg-black bg-opacity-75 text-white text-center py-1 px-2 rounded text-xs leading-tight">
+                                                {cardIdea.description}
+                                              </div>
+                                              
+                                              {/* Card type badge - top right */}
+                                              <div className="absolute top-1 right-1 bg-blue-600 text-white text-xs px-2 py-1 rounded">
+                                                {cardIdea.type}
+                                              </div>
                                             </div>
-                                            <p className="text-purple-600 mt-1">Frame with artwork preview</p>
+                                            <p className="text-purple-600 mt-1">Complete card preview</p>
                                           </div>
                                         ) : (
                                           <div>
