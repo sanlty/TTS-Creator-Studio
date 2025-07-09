@@ -480,7 +480,13 @@ export default function GameWizard() {
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => setIsEditingStory(true)}
+                              onClick={() => {
+                                setIsEditingStory(true);
+                                // Ensure the editable story is properly initialized
+                                if (!editableStory && generatedContent?.story) {
+                                  setEditableStory(generatedContent.story);
+                                }
+                              }}
                               className="flex items-center space-x-2"
                             >
                               <Edit className="h-4 w-4" />
@@ -529,7 +535,7 @@ export default function GameWizard() {
                     </div>
                     {isEditingStory ? (
                       <Textarea
-                        value={editableStory}
+                        value={editableStory || generatedContent?.story || ""}
                         onChange={(e) => setEditableStory(e.target.value)}
                         className="min-h-48 w-full text-navy-dark"
                         placeholder="Edit your game story..."
