@@ -280,11 +280,21 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     onSuccess: (data) => {
       setEditableRules(data.rules);
       if (generatedContent) {
-        setGeneratedContent({ ...generatedContent, rules: data.rules });
+        setGeneratedContent({ 
+          ...generatedContent, 
+          rules: data.rules,
+          componentList: data.componentList 
+        });
       }
+      
+      // Auto-sync assets with the new rules and component list
+      if (data.componentList) {
+        syncAssetsWithComponentList(data.componentList);
+      }
+      
       toast({
         title: "Rules Regenerated!",
-        description: "New rules have been generated for your game.",
+        description: "New rules and component list generated. Syncing assets...",
       });
     },
     onError: () => {
@@ -328,6 +338,52 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       });
     },
   });
+
+  // Helper function to sync assets with component list
+  const syncAssetsWithComponentList = (componentList: {cards: string[], miniatures: string[], maps: string[]}) => {
+    if (!generatedContent) return;
+    
+    // Create assets based on component list
+    const newCardIdeas = componentList.cards.map(name => ({
+      name,
+      type: "component",
+      description: `A game component referenced in the rules`,
+      mechanics: "As described in the rules"
+    }));
+    
+    const newMiniatureIdeas = componentList.miniatures.map(name => ({
+      name,
+      type: "component",
+      description: `A game piece referenced in the rules`,
+      role: "As described in the rules"
+    }));
+    
+    const newMapIdeas = componentList.maps.map(name => ({
+      name,
+      type: "component",
+      description: `A game location referenced in the rules`,
+      features: ["As described in the rules"]
+    }));
+    
+    // Update generated content with new assets
+    setGeneratedContent({
+      ...generatedContent,
+      componentList,
+      cardIdeas: newCardIdeas,
+      miniatureIdeas: newMiniatureIdeas,
+      mapIdeas: newMapIdeas
+    });
+    
+    // Clear artwork to force regeneration
+    setCardArtwork({});
+    setMiniatureArtwork({});
+    setMapArtwork({});
+    
+    // Reset selections
+    setSelectedCards([]);
+    setSelectedMiniatures([]);
+    setSelectedMaps([]);
+  };
 
   const saveProjectMutation = useMutation({
     mutationFn: async (finalSave = false) => {
@@ -1083,8 +1139,60 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                         placeholder="Edit your game rules..."
                       />
                     ) : (
-                      <div className="whitespace-pre-line">
-                        {editableRules || generatedContent?.rules || "No rules content available"}
+                      <div className="space-y-6">
+                        <div className="whitespace-pre-line">
+                          {editableRules || generatedContent?.rules || "No rules content available"}
+                        </div>
+                        
+                        {/* Component List Display */}
+                        {generatedContent?.componentList && (
+                          <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                            <h4 className="font-semibold mb-3 text-gray-700">Required Components:</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                              {generatedContent.componentList.cards && generatedContent.componentList.cards.length > 0 && (
+                                <div>
+                                  <h5 className="font-medium text-sm text-gray-600 mb-2">Cards ({generatedContent.componentList.cards.length})</h5>
+                                  <ul className="text-sm text-gray-700 space-y-1">
+                                    {generatedContent.componentList.cards.map((card, index) => (
+                                      <li key={index} className="flex items-center space-x-2">
+                                        <span className="w-1 h-1 bg-blue-500 rounded-full"></span>
+                                        <span>{card}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                              
+                              {generatedContent.componentList.miniatures && generatedContent.componentList.miniatures.length > 0 && (
+                                <div>
+                                  <h5 className="font-medium text-sm text-gray-600 mb-2">Miniatures ({generatedContent.componentList.miniatures.length})</h5>
+                                  <ul className="text-sm text-gray-700 space-y-1">
+                                    {generatedContent.componentList.miniatures.map((miniature, index) => (
+                                      <li key={index} className="flex items-center space-x-2">
+                                        <span className="w-1 h-1 bg-green-500 rounded-full"></span>
+                                        <span>{miniature}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                              
+                              {generatedContent.componentList.maps && generatedContent.componentList.maps.length > 0 && (
+                                <div>
+                                  <h5 className="font-medium text-sm text-gray-600 mb-2">Maps ({generatedContent.componentList.maps.length})</h5>
+                                  <ul className="text-sm text-gray-700 space-y-1">
+                                    {generatedContent.componentList.maps.map((map, index) => (
+                                      <li key={index} className="flex items-center space-x-2">
+                                        <span className="w-1 h-1 bg-purple-500 rounded-full"></span>
+                                        <span>{map}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>

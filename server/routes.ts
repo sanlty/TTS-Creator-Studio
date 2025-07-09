@@ -462,8 +462,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/ai/regenerate-rules", async (req, res) => {
     try {
       const { concept, currentRules } = req.body;
-      const newRules = await regenerateRules(concept, currentRules);
-      res.json({ rules: newRules });
+      const result = await regenerateRules(concept, currentRules);
+      res.json(result);
     } catch (error) {
       console.error("Rules regeneration error:", error);
       res.status(500).json({ message: "Failed to regenerate rules" });

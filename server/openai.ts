@@ -16,6 +16,11 @@ export interface GameConcept {
 export interface GeneratedContent {
   rules: string;
   story: string;
+  componentList: {
+    cards: string[];
+    miniatures: string[];
+    maps: string[];
+  };
   cardIdeas: Array<{
     name: string;
     type: string;
@@ -53,6 +58,11 @@ export async function generateGameContent(concept: GameConcept): Promise<Generat
           {
             "rules": "Complete game rules that specifically name and reference the cards, miniatures, and maps you create. Include setup mentioning specific components, turn structure using specific card types, and victory conditions involving specific miniatures or map features.",
             "story": "Engaging backstory that explains the world where these specific components exist",
+            "componentList": {
+              "cards": ["Card Name 1", "Card Name 2", "Card Name 3"],
+              "miniatures": ["Miniature Name 1", "Miniature Name 2"],
+              "maps": ["Map Name 1", "Map Name 2"]
+            },
             "cardIdeas": [{"name": "Card Name", "type": "spell/action/character", "description": "What the card does in the context of the rules", "mechanics": "Specific game mechanics from the rules"}],
             "miniatureIdeas": [{"name": "Miniature Name", "type": "character/monster/token", "description": "Visual description matching rules context", "role": "Specific role mentioned in the rules"}],
             "mapIdeas": [{"name": "Map Name", "type": "board/terrain", "description": "Map description with features mentioned in rules", "features": ["feature1", "feature2"]}]
@@ -75,8 +85,11 @@ export async function generateGameContent(concept: GameConcept): Promise<Generat
           - If you create a "Wizard" miniature, the rules should explain what Wizards do
           - If you create a "Haunted Forest" map, the rules should describe special abilities or events that happen there
           
-          Make sure every component has a clear purpose in the game mechanics. The player should be able to read the rules and understand exactly how each card, miniature, and map fits into gameplay.
+          First, create a comprehensive list of all components needed for the game in the componentList field.
+          Then, write rules that reference these exact components by name.
+          Finally, generate the detailed card, miniature, and map ideas that match the component list exactly.
           
+          Make sure every component in the componentList has a corresponding detailed idea and is mentioned in the rules.
           Generate 8-12 card ideas, 6-10 miniature ideas, and 3-5 map ideas that are ALL mentioned and utilized in the rules.`
         }
       ],
@@ -180,14 +193,14 @@ export async function regenerateStory(concept: GameConcept, currentStory?: strin
   }
 }
 
-export async function regenerateRules(concept: GameConcept, currentRules?: string): Promise<string> {
+export async function regenerateRules(concept: GameConcept, currentRules?: string): Promise<{rules: string, componentList: {cards: string[], miniatures: string[], maps: string[]}}> {
   try {
     const response = await openai.chat.completions.create({
       model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
       messages: [
         {
           role: "system",
-          content: "You are a professional tabletop game designer. Generate clear, balanced, and engaging game rules that enhance gameplay experience."
+          content: "You are a professional tabletop game designer. Generate clear, balanced, and engaging game rules that enhance gameplay experience. Include a specific list of components needed for the game."
         },
         {
           role: "user",
@@ -202,12 +215,30 @@ export async function regenerateRules(concept: GameConcept, currentRules?: strin
           
           ${currentRules ? `Current rules to improve upon:\n${currentRules}\n\n` : ""}
           
-          Generate detailed, well-structured rules that include setup, turn structure, win conditions, and clear explanations of game mechanics. Make sure the rules are balanced for ${concept.playerCount} players and match the ${concept.complexity} complexity level.`
+          Generate detailed, well-structured rules that include setup, turn structure, win conditions, and clear explanations of game mechanics. Make sure the rules are balanced for ${concept.playerCount} players and match the ${concept.complexity} complexity level.
+          
+          IMPORTANT: Create a comprehensive list of all components needed for the game, then write rules that reference these components by name.
+          
+          Respond with JSON in this exact format:
+          {
+            "rules": "Complete game rules that specifically name and reference the cards, miniatures, and maps",
+            "componentList": {
+              "cards": ["Card Name 1", "Card Name 2", "Card Name 3"],
+              "miniatures": ["Miniature Name 1", "Miniature Name 2"],
+              "maps": ["Map Name 1", "Map Name 2"]
+            }
+          }`
         }
       ],
+      response_format: { type: "json_object" },
     });
 
-    return response.choices[0].message.content || currentRules || "";
+    const rawContent = response.choices[0].message.content || "{}";
+    const result = JSON.parse(rawContent);
+    return {
+      rules: result.rules || currentRules || "",
+      componentList: result.componentList || { cards: [], miniatures: [], maps: [] }
+    };
   } catch (error) {
     console.error("Failed to regenerate rules:", error);
     throw new Error("Failed to regenerate rules: " + (error as Error).message);
@@ -221,23 +252,33 @@ export async function syncAssetsWithRules(currentRules: string, currentAssets: G
       messages: [
         {
           role: "system",
-          content: "You are a professional tabletop game designer. Analyze the provided game rules and create assets (cards, miniatures, maps) that match exactly what is described or referenced in the rules. Ensure perfect alignment between rules and components."
+          content: "You are a professional tabletop game designer. Analyze the provided game rules and create assets (cards, miniatures, maps) that match exactly what is described or referenced in the rules. Use the component list to ensure perfect alignment between rules and components."
         },
         {
           role: "user",
           content: `Current Game Rules:\n${currentRules}
+
+Component List from Rules:
+Cards: ${currentAssets.componentList?.cards?.join(', ') || 'Extract from rules'}
+Miniatures: ${currentAssets.componentList?.miniatures?.join(', ') || 'Extract from rules'}
+Maps: ${currentAssets.componentList?.maps?.join(', ') || 'Extract from rules'}
 
 Current Assets:
 Cards: ${currentAssets.cardIdeas?.map(c => `${c.name} (${c.type}): ${c.description}`).join(', ') || 'None'}
 Miniatures: ${currentAssets.miniatureIdeas?.map(m => `${m.name} (${m.type}): ${m.description}`).join(', ') || 'None'}
 Maps: ${currentAssets.mapIdeas?.map(m => `${m.name} (${m.type}): ${m.description}`).join(', ') || 'None'}
 
-Please create new assets that perfectly match what's described in the rules. If the rules mention specific card types, create those cards. If the rules reference certain character types, create those miniatures. If the rules describe specific locations or terrains, create those maps.
+Please create new assets that perfectly match the component list and rules. Create detailed descriptions for each component mentioned in the rules.
 
 Respond with JSON in this exact format:
 {
   "rules": "${currentRules}",
   "story": "${currentAssets.story || ''}",
+  "componentList": {
+    "cards": ["Card Name 1", "Card Name 2"],
+    "miniatures": ["Miniature Name 1", "Miniature Name 2"],
+    "maps": ["Map Name 1", "Map Name 2"]
+  },
   "cardIdeas": [{"name": "Card Name", "type": "spell/action/character", "description": "What the card does", "mechanics": "Game mechanics"}],
   "miniatureIdeas": [{"name": "Miniature Name", "type": "character/monster/token", "description": "Visual description", "role": "Role in game"}],
   "mapIdeas": [{"name": "Map Name", "type": "board/terrain", "description": "Map description", "features": ["feature1", "feature2"]}]
