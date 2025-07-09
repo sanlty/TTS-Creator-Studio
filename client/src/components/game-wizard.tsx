@@ -150,6 +150,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   const [generating3DModels, setGenerating3DModels] = useState(false);
   const [modelGenerationProgress, setModelGenerationProgress] = useState(0);
   const [modelGenerationStartTime, setModelGenerationStartTime] = useState<number | null>(null);
+  const [restoringGeneration, setRestoringGeneration] = useState(false);
   
   // Card frame state
   const [cardFrames, setCardFrames] = useState<GeneratedArtwork>(initialData?.cardFrames || {});
@@ -215,6 +216,9 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       if (elapsed < maxTime) {
         console.log('Resuming 3D generation from previous session');
         
+        // Set restoration flag immediately to disable button
+        setRestoringGeneration(true);
+        
         // Calculate progress first
         const totalExpectedTime = 15 * 60 * 1000;
         const initialProgress = Math.min(95, (elapsed / totalExpectedTime) * 100);
@@ -229,6 +233,11 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         setModelGenerationStartTime(startTime);
         setModelGenerationProgress(initialProgress);
         setGenerating3DModels(true); // Set this last to trigger progress effect with correct values
+        
+        // Clear restoration flag after state is set
+        setTimeout(() => {
+          setRestoringGeneration(false);
+        }, 500);
         
         console.log('State restoration complete - progress should be:', initialProgress + '%');
         
@@ -254,6 +263,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
             if (status.completed) {
               console.log('3D generation completed - cleaning up state');
               setGenerating3DModels(false);
+              setRestoringGeneration(false);
               setMiniature3DModels(status.miniature3DModels || {});
               setMap3DModels(status.map3DModels || {});
               setModelGenerationProgress(100);
@@ -276,6 +286,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           console.log('3D generation timed out - cleaning up');
           clearInterval(checkInterval);
           setGenerating3DModels(false);
+          setRestoringGeneration(false);
           setModelGenerationProgress(0);
           setModelGenerationStartTime(null);
           localStorage.removeItem(`3d-generation-${projectId}`);
@@ -1236,13 +1247,13 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       return;
     }
     
-    // Check if generation is already in progress
+    // Check if generation is already in progress or restoring
     if (currentProjectId) {
       const isAlreadyGenerating = localStorage.getItem(`3d-generation-${currentProjectId}`);
-      console.log('Checking existing generation state:', { isAlreadyGenerating, generating3DModels });
+      console.log('Checking existing generation state:', { isAlreadyGenerating, generating3DModels, restoringGeneration });
       
-      if (isAlreadyGenerating === 'true' || generating3DModels) {
-        console.log('3D generation already in progress for this project, skipping new request');
+      if (isAlreadyGenerating === 'true' || generating3DModels || restoringGeneration) {
+        console.log('3D generation already in progress or restoring for this project, skipping new request');
         toast({
           title: "Generation Already in Progress",
           description: "3D models are already being generated for this project.",
@@ -2991,10 +3002,15 @@ export default function GameWizard({ initialData }: GameWizardProps) {
               <div className="space-y-3">
                 <Button
                   onClick={start3DModelGeneration}
-                  disabled={generating3DModels || generate3DModelsMutation.isPending || (selectedMiniatures.length === 0 && selectedMaps.length === 0)}
+                  disabled={generating3DModels || generate3DModelsMutation.isPending || restoringGeneration || (selectedMiniatures.length === 0 && selectedMaps.length === 0)}
                   className="btn-primary w-full"
                 >
-                  {generating3DModels || generate3DModelsMutation.isPending ? (
+                  {restoringGeneration ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Restoring Generation...
+                    </>
+                  ) : generating3DModels || generate3DModelsMutation.isPending ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       Generating 3D Models... (This may take 5-15 minutes)
