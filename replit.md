@@ -274,7 +274,6 @@ The application follows a monorepo structure with shared TypeScript types and sc
 - **January 2025**: Streamlined Game Wizard completion flow by removing export complexity
   - Removed "Workshop Upload Guide" and "Create Another Game" buttons from final step as requested
   - Eliminated entire "Export & Share" section to simplify the workflow
-  - Removed complete script generation interface from Step 4 including textarea, edit controls, and generation buttons
-  - Game Wizard now ends cleanly at Step 4 (Generate Scripts) with minimal interface and "Complete & Save Game" functionality
+  - Game Wizard now ends cleanly at Step 4 (Generate Scripts) with "Complete & Save Game" functionality
   - Simplified user experience by removing multiple export options and focusing on core game creation
   - Maintains all project saving and "Save As" functionality for version management

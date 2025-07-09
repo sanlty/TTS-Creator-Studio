@@ -3692,7 +3692,211 @@ export default function GameWizard({ initialData }: GameWizardProps) {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
-
+            <div className="bg-navy-light rounded-lg p-6">
+              <h3 className="text-lg font-semibold mb-3">Automated Script Generation</h3>
+              <p className="text-text-secondary mb-4">
+                Generate comprehensive Tabletop Simulator Lua scripts that automate the game mechanics described in your rules.
+              </p>
+              
+              <div className="space-y-4">
+                {!generatedScript && !editableScript && (
+                  <div className="bg-navy rounded-lg p-4">
+                    <h4 className="font-medium mb-2">Script Features:</h4>
+                    <ul className="text-sm text-text-secondary space-y-1">
+                      <li>• Game setup and component spawning</li>
+                      <li>• Turn management and player actions</li>
+                      <li>• Card mechanics and deck management</li>
+                      <li>• Miniature movement and combat</li>
+                      <li>• Victory condition checking</li>
+                      <li>• UI elements for game state tracking</li>
+                    </ul>
+                  </div>
+                )}
+                
+                <Button
+                  onClick={() => generateScriptMutation.mutate()}
+                  disabled={generateScriptMutation.isPending}
+                  className="btn-primary w-full"
+                >
+                  {generateScriptMutation.isPending ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Generating TTS Scripts...
+                    </>
+                  ) : (
+                    <>
+                      <Code className="mr-2 h-4 w-4" />
+                      Generate TTS Scripts
+                    </>
+                  )}
+                </Button>
+                
+                {/* Script display area */}
+                <div className="bg-navy rounded-lg p-4 border border-gray-600">
+                  <h4 className="font-medium mb-3">Generated TTS Script</h4>
+                  <Textarea
+                    value={editableScript || generatedScript || ""}
+                    onChange={(e) => setEditableScript(e.target.value)}
+                    className="min-h-96 font-mono text-sm bg-black/50 text-green-400 border-gray-600"
+                    placeholder="Generated TTS Lua script will appear here..."
+                    readOnly={!isEditingScript}
+                  />
+                  <div className="text-xs text-gray-400 mt-2">
+                    Debug: Script length: {(editableScript || generatedScript || "").length} characters
+                    <br />
+                    Has generatedScript: {!!generatedScript} | Has editableScript: {!!editableScript}
+                    <br />
+                    Generated preview: {generatedScript ? generatedScript.substring(0, 50) + "..." : "none"}
+                  </div>
+                  <div className="flex gap-2 mt-3">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setIsEditingScript(!isEditingScript)}
+                    >
+                      {isEditingScript ? (
+                        <>
+                          <Check className="h-4 w-4 mr-1" />
+                          Save Edits
+                        </>
+                      ) : (
+                        <>
+                          <Edit className="h-4 w-4 mr-1" />
+                          Edit Script
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        const scriptToCopy = editableScript || generatedScript;
+                        navigator.clipboard.writeText(scriptToCopy);
+                        toast({
+                          title: "Copied!",
+                          description: "Script copied to clipboard.",
+                        });
+                      }}
+                      disabled={!generatedScript && !editableScript}
+                    >
+                      Copy Script
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        console.log("Debug script state:", { generatedScript, editableScript });
+                        setEditableScript("-- Test script content\nfunction onLoad()\n    print('Hello TTS!')\nend");
+                      }}
+                    >
+                      Test Script
+                    </Button>
+                  </div>
+                </div>
+              </div>
+              
+              {(generatedScript || editableScript) && (
+                <div className="space-y-4">
+                  <div className="bg-green-900/20 border border-green-500/20 rounded-lg p-4">
+                    <h4 className="text-green-400 font-medium mb-2">Scripts Generated Successfully!</h4>
+                    <p className="text-green-300/80 text-sm">
+                      TTS Lua scripts have been generated based on your game rules and components.
+                    </p>
+                  </div>
+                  
+                  <div className="bg-navy rounded-lg p-4">
+                    <div className="flex items-center justify-between mb-3">
+                      <h4 className="font-medium">Generated Script</h4>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            if (isEditingScript) {
+                              // Save edits and trigger save
+                              setIsEditingScript(false);
+                              saveProgress();
+                              toast({
+                                title: "Script Saved!",
+                                description: "Your script edits have been saved.",
+                              });
+                            } else {
+                              setIsEditingScript(true);
+                            }
+                          }}
+                        >
+                          {isEditingScript ? (
+                            <>
+                              <Check className="h-4 w-4 mr-1" />
+                              Save Edits
+                            </>
+                          ) : (
+                            <>
+                              <Edit className="h-4 w-4 mr-1" />
+                              Edit Script
+                            </>
+                          )}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            const scriptToCopy = editableScript || generatedScript;
+                            navigator.clipboard.writeText(scriptToCopy);
+                            toast({
+                              title: "Copied!",
+                              description: "Script copied to clipboard.",
+                            });
+                          }}
+                        >
+                          Copy Script
+                        </Button>
+                      </div>
+                    </div>
+                    
+                    {isEditingScript ? (
+                      <Textarea
+                        value={editableScript || generatedScript}
+                        onChange={(e) => setEditableScript(e.target.value)}
+                        className="min-h-96 font-mono text-sm bg-black/50 text-green-400 border-navy-light"
+                        placeholder="Edit your TTS Lua script..."
+                      />
+                    ) : (
+                      <div className="max-h-96 overflow-y-auto border border-gray-600 rounded">
+                        <pre className="text-xs bg-black/50 rounded p-3 text-green-400 font-mono whitespace-pre-wrap">
+                          {editableScript || generatedScript || "No script generated yet"}
+                        </pre>
+                      </div>
+                    )}
+                  </div>
+                  
+                  <div className="flex gap-3">
+                    <Button
+                      onClick={() => generateScriptMutation.mutate()}
+                      disabled={generateScriptMutation.isPending}
+                      variant="outline"
+                      className="btn-outline"
+                    >
+                      <RefreshCw className="mr-2 h-4 w-4" />
+                      Regenerate Scripts
+                    </Button>
+                    <Button 
+                      onClick={saveProgress}
+                      variant="outline"
+                      disabled={saveProjectMutation.isPending}
+                      className="btn-outline"
+                    >
+                      {saveProjectMutation.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                      ) : (
+                        <Save className="h-4 w-4 mr-2" />
+                      )}
+                      Save Progress
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
             
             <div className="flex justify-between">
               <Button
