@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation } from "wouter";
 import Navigation from "@/components/navigation";
 import ScriptGenerator from "@/components/script-generator";
 import DeckBuilder from "@/components/deck-builder";
@@ -17,13 +18,14 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator 
 } from "@/components/ui/dropdown-menu";
-import { Box, Code, Layers, Crown, BookOpen, Clock, ExternalLink, Play, Rocket, Wand2, LogOut, User, Gamepad2 } from "lucide-react";
+import { Box, Code, Layers, Crown, BookOpen, Clock, ExternalLink, Play, Rocket, Wand2, LogOut, User, Gamepad2, FolderOpen } from "lucide-react";
 
 type ActiveTool = 'game-wizard' | 'script-generator' | 'deck-builder' | 'miniature-manager' | 'rules-generator' | 'async-tools';
 
 export default function Home() {
   const [activeTool, setActiveTool] = useState<ActiveTool>('game-wizard');
   const { user } = useAuth();
+  const [, setLocation] = useLocation();
 
   const tools = [
     {
@@ -162,6 +164,11 @@ export default function Home() {
                   <DropdownMenuItem className="flex-col items-start">
                     <div className="text-sm font-medium">{user.firstName} {user.lastName}</div>
                     <div className="text-xs text-muted-foreground">{user.email}</div>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => setLocation('/projects')}>
+                    <FolderOpen className="mr-2 h-4 w-4" />
+                    <span>My Projects</span>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout}>
