@@ -770,6 +770,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   };
 
   const handleMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
+    event.preventDefault();
     if (!imageRef.current) return;
     
     const rect = imageRef.current.getBoundingClientRect();
@@ -787,12 +788,13 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
     if (!isDragging || !imageRef.current) return;
     
+    event.preventDefault();
     const rect = imageRef.current.getBoundingClientRect();
     const scaleX = imageSize.width / rect.width;
     const scaleY = imageSize.height / rect.height;
     
-    const currentX = (event.clientX - rect.left) * scaleX;
-    const currentY = (event.clientY - rect.top) * scaleY;
+    const currentX = Math.max(0, Math.min(imageSize.width, (event.clientX - rect.left) * scaleX));
+    const currentY = Math.max(0, Math.min(imageSize.height, (event.clientY - rect.top) * scaleY));
     
     setCropBox({
       x: Math.min(dragStart.x, currentX),
@@ -1859,7 +1861,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                                       className="w-full h-full object-cover"
                                                       onLoad={handleImageLoad}
                                                     />
-                                                    {isDragging && (
+                                                    {/* Crop selection overlay - always visible when crop area is defined */}
+                                                    {(cropBox.width > 0 || cropBox.height > 0) && (
                                                       <div 
                                                         className="absolute border-2 border-red-500 bg-red-200 bg-opacity-30 pointer-events-none"
                                                         style={{
@@ -1874,12 +1877,28 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                                 </div>
                                                 
                                                 <div className="space-y-2">
-                                                  <Button onClick={handleCropImage} className="w-full">
-                                                    <Crop className="h-4 w-4 mr-2" />
-                                                    Apply Crop
-                                                  </Button>
+                                                  <div className="flex gap-2">
+                                                    <Button 
+                                                      onClick={handleCropImage} 
+                                                      className="flex-1"
+                                                      disabled={cropBox.width === 0 || cropBox.height === 0}
+                                                    >
+                                                      <Crop className="h-4 w-4 mr-2" />
+                                                      Apply Crop
+                                                    </Button>
+                                                    <Button 
+                                                      onClick={() => setCropBox({ x: 0, y: 0, width: 0, height: 0 })}
+                                                      variant="outline"
+                                                      disabled={cropBox.width === 0 || cropBox.height === 0}
+                                                    >
+                                                      Clear
+                                                    </Button>
+                                                  </div>
                                                   <div className="text-sm text-gray-600">
-                                                    Selected: {Math.round(cropBox.width)} x {Math.round(cropBox.height)}
+                                                    Selected: {Math.round(cropBox.width)} x {Math.round(cropBox.height)} pixels
+                                                  </div>
+                                                  <div className="text-xs text-gray-500">
+                                                    Click and drag on the image to select crop area
                                                   </div>
                                                 </div>
                                                 
