@@ -837,10 +837,17 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     });
     
     if (generating3DModels || generate3DModelsMutation.isPending) {
-      // Use existing start time or current time
-      const startTime = modelGenerationStartTime || Date.now();
-      if (!modelGenerationStartTime) {
-        console.log('Setting new start time:', startTime);
+      // Use existing start time or restore from localStorage
+      let startTime = modelGenerationStartTime;
+      
+      if (!startTime && currentProjectId) {
+        const storedStartTime = localStorage.getItem(`3d-generation-start-${currentProjectId}`);
+        startTime = storedStartTime ? parseInt(storedStartTime) : Date.now();
+        console.log('Restored start time from localStorage:', new Date(startTime).toLocaleTimeString());
+        setModelGenerationStartTime(startTime);
+      } else if (!startTime) {
+        startTime = Date.now();
+        console.log('Setting new start time:', new Date(startTime).toLocaleTimeString());
         setModelGenerationStartTime(startTime);
       }
       
@@ -3084,9 +3091,20 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                       <div className="flex justify-between items-center mb-2">
                         <span className="text-sm text-amber-300">Progress: {Math.round(modelGenerationProgress)}%</span>
                         <span className="text-sm text-amber-300">
-                          {modelGenerationStartTime && (
-                            `${Math.floor((Date.now() - modelGenerationStartTime) / 60000)}m ${Math.floor(((Date.now() - modelGenerationStartTime) % 60000) / 1000)}s`
-                          )}
+                          {(() => {
+                            // Use modelGenerationStartTime or fallback to localStorage
+                            let startTime = modelGenerationStartTime;
+                            if (!startTime && currentProjectId) {
+                              const storedStartTime = localStorage.getItem(`3d-generation-start-${currentProjectId}`);
+                              startTime = storedStartTime ? parseInt(storedStartTime) : null;
+                            }
+                            
+                            if (startTime) {
+                              const elapsed = Date.now() - startTime;
+                              return `${Math.floor(elapsed / 60000)}m ${Math.floor((elapsed % 60000) / 1000)}s`;
+                            }
+                            return '0s';
+                          })()}
                         </span>
                       </div>
                       <Progress value={modelGenerationProgress} className="w-full" />
