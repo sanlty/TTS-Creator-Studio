@@ -3249,36 +3249,6 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                 </div>
                               </div>
                               
-                              {/* Model Actions */}
-                              <div className="p-3 space-y-2">
-                                <div className="flex gap-2">
-                                  <Button
-                                    size="sm"
-                                    onClick={() => window.open(url, '_blank')}
-                                    className="flex-1 bg-green-600 hover:bg-green-700 text-white text-xs"
-                                  >
-                                    <Crown className="h-3 w-3 mr-1" />
-                                    View 3D Model
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => {
-                                      navigator.clipboard.writeText(url);
-                                      toast({
-                                        title: "Copied!",
-                                        description: "3D model URL copied to clipboard.",
-                                      });
-                                    }}
-                                    className="text-xs border-green-500/30 text-green-300 hover:bg-green-500/10"
-                                  >
-                                    Copy
-                                  </Button>
-                                </div>
-                                <div className="text-xs text-green-300/60">
-                                  GLB format • Ready for TTS import
-                                </div>
-                              </div>
                             </div>
                           ))}
                         </div>
@@ -3336,36 +3306,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                 </div>
                               </div>
                               
-                              {/* Model Actions */}
-                              <div className="p-3 space-y-2">
-                                <div className="flex gap-2">
-                                  <Button
-                                    size="sm"
-                                    onClick={() => window.open(url, '_blank')}
-                                    className="flex-1 bg-green-600 hover:bg-green-700 text-white text-xs"
-                                  >
-                                    <Crown className="h-3 w-3 mr-1" />
-                                    View 3D Model
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => {
-                                      navigator.clipboard.writeText(url);
-                                      toast({
-                                        title: "Copied!",
-                                        description: "3D model URL copied to clipboard.",
-                                      });
-                                    }}
-                                    className="text-xs border-green-500/30 text-green-300 hover:bg-green-500/10"
-                                  >
-                                    Copy
-                                  </Button>
-                                </div>
-                                <div className="text-xs text-green-300/60">
-                                  GLB format • Ready for TTS import
-                                </div>
-                              </div>
+
                             </div>
                           ))}
                         </div>
@@ -3377,7 +3318,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                   <div className="mt-6 bg-green-900/10 border border-green-500/20 rounded-lg p-4">
                     <h6 className="text-green-400 font-medium mb-2">How to Use Your 3D Models:</h6>
                     <ul className="text-green-300/80 text-sm space-y-1">
-                      <li>• Click "View 3D Model" to see the model in your browser</li>
+                      <li>• Click any model preview to download the GLB file</li>
                       <li>• Copy URLs for direct use in Tabletop Simulator</li>
                       <li>• Models are in GLB format for optimal TTS compatibility</li>
                       <li>• 3D models will be included in your TTS export package</li>
