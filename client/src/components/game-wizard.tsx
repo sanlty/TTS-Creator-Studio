@@ -3238,8 +3238,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                 <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                                   <div className="text-center text-white">
                                     <Crown className="w-8 h-8 mx-auto mb-2" />
-                                    <div className="text-sm font-medium">Click to View 3D Model</div>
-                                    <div className="text-xs opacity-75">Interactive GLB Preview</div>
+                                    <div className="text-sm font-medium">Download GLB File</div>
+                                    <div className="text-xs opacity-75">Click to access model</div>
                                   </div>
                                 </div>
                                 
@@ -3325,8 +3325,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                 <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                                   <div className="text-center text-white">
                                     <Crown className="w-8 h-8 mx-auto mb-2" />
-                                    <div className="text-sm font-medium">Click to View 3D Model</div>
-                                    <div className="text-xs opacity-75">Interactive GLB Preview</div>
+                                    <div className="text-sm font-medium">Download GLB File</div>
+                                    <div className="text-xs opacity-75">Click to access model</div>
                                   </div>
                                 </div>
                                 
