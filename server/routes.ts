@@ -633,6 +633,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Manual endpoint to add completed 3D models (for fixing current generation)
+  app.post("/api/ai/add-completed-3d-models/:projectId", isAuthenticated, async (req: any, res) => {
+    try {
+      const projectId = parseInt(req.params.projectId);
+      const userId = req.user.claims.sub;
+      const project = await storage.getProject(projectId);
+      
+      if (!project || project.userId !== userId) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+      
+      const { miniature3DModels, map3DModels } = req.body;
+      const projectData = project.data as any;
+      
+      // Add the completed models to the project
+      const updatedData = {
+        ...projectData,
+        miniature3DModels: { ...(projectData.miniature3DModels || {}), ...(miniature3DModels || {}) },
+        map3DModels: { ...(projectData.map3DModels || {}), ...(map3DModels || {}) }
+      };
+      
+      await storage.updateProject(projectId, { data: updatedData });
+      
+      res.json({
+        success: true,
+        miniature3DModels: updatedData.miniature3DModels,
+        map3DModels: updatedData.map3DModels
+      });
+    } catch (error) {
+      console.error("Error adding completed 3D models:", error);
+      res.status(500).json({ error: "Failed to add completed 3D models" });
+    }
+  });
+
   // TTS Plugin Export
   app.post('/api/export-tts-plugin', async (req, res) => {
     try {
