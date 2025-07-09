@@ -90,11 +90,13 @@ async function pollForCompletion(taskId: string): Promise<string> {
       const result = response.data;
 
       if (result.status === 'SUCCEEDED') {
-        if (result.model_urls?.obj) {
-          console.log(`3D model generation completed: ${result.model_urls.obj}`);
-          return result.model_urls.obj;
+        // Prioritize GLB format for better browser compatibility, fallback to OBJ
+        const modelUrl = result.model_urls?.glb || result.model_urls?.obj;
+        if (modelUrl) {
+          console.log(`3D model generation completed: ${modelUrl}`);
+          return modelUrl;
         } else {
-          throw new Error('3D model generation completed but no OBJ file available');
+          throw new Error('3D model generation completed but no model file available');
         }
       } else if (result.status === 'FAILED') {
         throw new Error(`3D model generation failed: ${result.task_error?.message || 'Unknown error'}`);
