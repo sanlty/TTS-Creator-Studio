@@ -43,10 +43,10 @@ export async function generateGameContent(concept: GameConcept): Promise<Generat
       messages: [
         {
           role: "system",
-          content: `You are a professional tabletop game designer. Generate comprehensive game content based on the provided concept. Focus on creating balanced, engaging mechanics that work well in Tabletop Simulator. Respond with JSON in this exact format:
+          content: `You are a professional tabletop game designer. Generate comprehensive game content based on the provided concept. Use ALL the provided information including genre, theme, mechanics, player count, duration, complexity, and especially the description to create cohesive content. Respond with JSON in this exact format:
           {
             "rules": "Complete game rules with setup, turn structure, and victory conditions",
-            "story": "Engaging backstory and theme description",
+            "story": "Engaging backstory and theme description that brings the game concept to life",
             "cardIdeas": [{"name": "Card Name", "type": "spell/action/character", "description": "What the card does", "mechanics": "Game mechanics"}],
             "miniatureIdeas": [{"name": "Miniature Name", "type": "character/monster/token", "description": "Visual description", "role": "Role in game"}],
             "mapIdeas": [{"name": "Map Name", "type": "board/terrain", "description": "Map description", "features": ["feature1", "feature2"]}]

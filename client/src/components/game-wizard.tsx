@@ -94,10 +94,12 @@ export default function GameWizard() {
 
   const generateGameMutation = useMutation({
     mutationFn: async (concept: GameConcept) => {
+      console.log("Sending concept to API:", concept); // Debug log
       return apiRequest("POST", "/api/ai/generate-game", concept);
     },
     onSuccess: (data) => {
-      console.log("Generated content:", data); // Debug log
+      console.log("Generated content received:", data); // Debug log
+      console.log("Story content:", data.story); // Debug log
       setGeneratedContent(data);
       setEditableStory(data.story || "");
       setCurrentStep(1);
@@ -548,7 +550,9 @@ export default function GameWizard() {
                         placeholder="Edit your game story..."
                       />
                     ) : (
-                      <div className="whitespace-pre-line">{editableStory || generatedContent?.story}</div>
+                      <div className="whitespace-pre-line">
+                        {editableStory || generatedContent?.story || "No story content available"}
+                      </div>
                     )}
                   </div>
                 </TabsContent>
@@ -556,7 +560,9 @@ export default function GameWizard() {
                 <TabsContent value="rules" className="mt-6">
                   <div className="bg-white text-navy-dark rounded-lg p-6">
                     <h3 className="text-xl font-bold mb-4">Game Rules</h3>
-                    <div className="whitespace-pre-line">{generatedContent.rules}</div>
+                    <div className="whitespace-pre-line">
+                      {generatedContent.rules || "No rules content available"}
+                    </div>
                   </div>
                 </TabsContent>
 
