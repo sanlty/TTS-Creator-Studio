@@ -47,6 +47,15 @@ interface GameConcept {
   duration: string;
   complexity: string;
   description: string;
+  // Enhanced fields for better AI prompts
+  setting: string;
+  atmosphere: string;
+  victoryConditions: string[];
+  keyFeatures: string;
+  targetAudience: string;
+  storyElements: string;
+  componentTypes: string[];
+  conflict: string;
 }
 
 interface GeneratedContent {
@@ -132,7 +141,15 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     playerCount: "",
     duration: "",
     complexity: "",
-    description: ""
+    description: "",
+    setting: "",
+    atmosphere: "",
+    victoryConditions: [],
+    keyFeatures: "",
+    targetAudience: "",
+    storyElements: "",
+    componentTypes: [],
+    conflict: ""
   });
   
   // Generated content state - initialize from props if available
@@ -1463,6 +1480,24 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     }));
   };
 
+  const handleVictoryConditionToggle = (condition: string) => {
+    setConcept(prev => ({
+      ...prev,
+      victoryConditions: prev.victoryConditions.includes(condition)
+        ? prev.victoryConditions.filter(c => c !== condition)
+        : [...prev.victoryConditions, condition]
+    }));
+  };
+
+  const handleComponentTypeToggle = (componentType: string) => {
+    setConcept(prev => ({
+      ...prev,
+      componentTypes: prev.componentTypes.includes(componentType)
+        ? prev.componentTypes.filter(c => c !== componentType)
+        : [...prev.componentTypes, componentType]
+    }));
+  };
+
   const handleGenerateGame = () => {
     if (!concept.genre || !concept.theme || !concept.description) {
       toast({
@@ -1730,6 +1765,24 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     "Engine Building", "Drafting", "Bluffing", "Auction", "Cooperative Play"
   ];
 
+  const victoryConditionOptions = [
+    "Eliminate All Opponents", "Reach Victory Points", "Control Territory", 
+    "Complete Objectives", "Survive Until End", "First to Goal", 
+    "Most Resources", "Escape/Rescue", "Build Structure", "Decode Mystery"
+  ];
+
+  const componentTypeOptions = [
+    "Character Cards", "Action Cards", "Resource Cards", "Event Cards",
+    "Miniature Figures", "Tokens", "Dice", "Counters", "Game Board",
+    "Player Boards", "Reference Cards", "Rulebook", "Score Track"
+  ];
+
+  const atmosphereOptions = [
+    "Dark & Gritty", "Light & Whimsical", "Epic & Heroic", "Mysterious & Suspenseful",
+    "Tense & Competitive", "Cooperative & Friendly", "Fast-Paced & Exciting", 
+    "Strategic & Thoughtful", "Chaotic & Unpredictable", "Immersive & Thematic"
+  ];
+
   const steps = [
     { title: "Game Concept", icon: Wand2 },
     { title: "Review Content", icon: FileText },
@@ -1834,105 +1887,227 @@ export default function GameWizard({ initialData }: GameWizardProps) {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="grid md:grid-cols-2 gap-6">
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium mb-2">Genre *</label>
-                  <Select value={concept.genre} onValueChange={(value) => setConcept(prev => ({ ...prev, genre: value }))}>
-                    <SelectTrigger className="navy-input">
-                      <SelectValue placeholder="Select game genre" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {genres.map(genre => (
-                        <SelectItem key={genre} value={genre}>{genre}</SelectItem>
+            <Tabs defaultValue="basics" className="w-full">
+              <TabsList className="grid w-full grid-cols-4">
+                <TabsTrigger value="basics">Basics</TabsTrigger>
+                <TabsTrigger value="mechanics">Mechanics & Goals</TabsTrigger>
+                <TabsTrigger value="narrative">Story & Atmosphere</TabsTrigger>
+                <TabsTrigger value="components">Components & Features</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="basics" className="space-y-4 mt-6">
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Genre *</label>
+                      <Select value={concept.genre} onValueChange={(value) => setConcept(prev => ({ ...prev, genre: value }))}>
+                        <SelectTrigger className="navy-input">
+                          <SelectValue placeholder="Select game genre" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {genres.map(genre => (
+                            <SelectItem key={genre} value={genre}>{genre}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Theme *</label>
+                      <Input
+                        placeholder="e.g., Medieval kingdoms, Space exploration, Zombie apocalypse"
+                        value={concept.theme}
+                        onChange={(e) => setConcept(prev => ({ ...prev, theme: e.target.value }))}
+                        className="navy-input"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Setting</label>
+                      <Input
+                        placeholder="e.g., Post-apocalyptic wasteland, Ancient Egypt, Space station"
+                        value={concept.setting}
+                        onChange={(e) => setConcept(prev => ({ ...prev, setting: e.target.value }))}
+                        className="navy-input"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Target Audience</label>
+                      <Input
+                        placeholder="e.g., Family-friendly, Hardcore strategists, Casual gamers"
+                        value={concept.targetAudience}
+                        onChange={(e) => setConcept(prev => ({ ...prev, targetAudience: e.target.value }))}
+                        className="navy-input"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Player Count</label>
+                      <Select value={concept.playerCount} onValueChange={(value) => setConcept(prev => ({ ...prev, playerCount: value }))}>
+                        <SelectTrigger className="navy-input">
+                          <SelectValue placeholder="Number of players" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="1-2">1-2 Players</SelectItem>
+                          <SelectItem value="2-4">2-4 Players</SelectItem>
+                          <SelectItem value="3-6">3-6 Players</SelectItem>
+                          <SelectItem value="4-8">4-8 Players</SelectItem>
+                          <SelectItem value="6+">6+ Players</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Game Duration</label>
+                      <Select value={concept.duration} onValueChange={(value) => setConcept(prev => ({ ...prev, duration: value }))}>
+                        <SelectTrigger className="navy-input">
+                          <SelectValue placeholder="Expected play time" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="15-30 mins">15-30 minutes</SelectItem>
+                          <SelectItem value="30-60 mins">30-60 minutes</SelectItem>
+                          <SelectItem value="60-90 mins">60-90 minutes</SelectItem>
+                          <SelectItem value="90+ mins">90+ minutes</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Complexity</label>
+                      <Select value={concept.complexity} onValueChange={(value) => setConcept(prev => ({ ...prev, complexity: value }))}>
+                        <SelectTrigger className="navy-input">
+                          <SelectValue placeholder="Game complexity" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Light">Light (Easy to learn)</SelectItem>
+                          <SelectItem value="Medium">Medium (Moderate complexity)</SelectItem>
+                          <SelectItem value="Heavy">Heavy (Complex strategy)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Atmosphere</label>
+                      <Select value={concept.atmosphere} onValueChange={(value) => setConcept(prev => ({ ...prev, atmosphere: value }))}>
+                        <SelectTrigger className="navy-input">
+                          <SelectValue placeholder="Game feel and tone" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {atmosphereOptions.map(atmosphere => (
+                            <SelectItem key={atmosphere} value={atmosphere}>{atmosphere}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="mechanics" className="space-y-4 mt-6">
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Game Mechanics</label>
+                    <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2 border rounded">
+                      {mechanics.map(mechanic => (
+                        <div key={mechanic} className="flex items-center space-x-2">
+                          <Checkbox
+                            checked={concept.mechanics.includes(mechanic)}
+                            onCheckedChange={() => handleMechanicToggle(mechanic)}
+                          />
+                          <label className="text-sm">{mechanic}</label>
+                        </div>
                       ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                    </div>
+                  </div>
 
-                <div>
-                  <label className="block text-sm font-medium mb-2">Theme *</label>
-                  <Input
-                    placeholder="e.g., Medieval kingdoms, Space exploration, Zombie apocalypse"
-                    value={concept.theme}
-                    onChange={(e) => setConcept(prev => ({ ...prev, theme: e.target.value }))}
-                    className="navy-input"
-                  />
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Victory Conditions</label>
+                    <div className="grid grid-cols-1 gap-2 max-h-48 overflow-y-auto p-2 border rounded">
+                      {victoryConditionOptions.map(condition => (
+                        <div key={condition} className="flex items-center space-x-2">
+                          <Checkbox
+                            checked={concept.victoryConditions.includes(condition)}
+                            onCheckedChange={() => handleVictoryConditionToggle(condition)}
+                          />
+                          <label className="text-sm">{condition}</label>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </div>
+              </TabsContent>
 
-                <div>
-                  <label className="block text-sm font-medium mb-2">Player Count</label>
-                  <Select value={concept.playerCount} onValueChange={(value) => setConcept(prev => ({ ...prev, playerCount: value }))}>
-                    <SelectTrigger className="navy-input">
-                      <SelectValue placeholder="Number of players" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1-2">1-2 Players</SelectItem>
-                      <SelectItem value="2-4">2-4 Players</SelectItem>
-                      <SelectItem value="3-6">3-6 Players</SelectItem>
-                      <SelectItem value="4-8">4-8 Players</SelectItem>
-                      <SelectItem value="6+">6+ Players</SelectItem>
-                    </SelectContent>
-                  </Select>
+              <TabsContent value="narrative" className="space-y-4 mt-6">
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Story Elements</label>
+                      <Textarea
+                        placeholder="Describe key characters, plot points, lore, or backstory that should influence the game..."
+                        value={concept.storyElements}
+                        onChange={(e) => setConcept(prev => ({ ...prev, storyElements: e.target.value }))}
+                        className="navy-input min-h-32"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Central Conflict</label>
+                      <Textarea
+                        placeholder="What is the main struggle or challenge players face? What drives the tension?"
+                        value={concept.conflict}
+                        onChange={(e) => setConcept(prev => ({ ...prev, conflict: e.target.value }))}
+                        className="navy-input min-h-24"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Game Description *</label>
+                      <Textarea
+                        placeholder="Describe your game idea, what makes it unique, key features..."
+                        value={concept.description}
+                        onChange={(e) => setConcept(prev => ({ ...prev, description: e.target.value }))}
+                        className="navy-input min-h-32"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Key Features</label>
+                      <Textarea
+                        placeholder="What are the most innovative or exciting aspects of your game?"
+                        value={concept.keyFeatures}
+                        onChange={(e) => setConcept(prev => ({ ...prev, keyFeatures: e.target.value }))}
+                        className="navy-input min-h-24"
+                      />
+                    </div>
+                  </div>
                 </div>
+              </TabsContent>
 
+              <TabsContent value="components" className="space-y-4 mt-6">
                 <div>
-                  <label className="block text-sm font-medium mb-2">Game Duration</label>
-                  <Select value={concept.duration} onValueChange={(value) => setConcept(prev => ({ ...prev, duration: value }))}>
-                    <SelectTrigger className="navy-input">
-                      <SelectValue placeholder="Expected play time" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="15-30 mins">15-30 minutes</SelectItem>
-                      <SelectItem value="30-60 mins">30-60 minutes</SelectItem>
-                      <SelectItem value="60-90 mins">60-90 minutes</SelectItem>
-                      <SelectItem value="90+ mins">90+ minutes</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium mb-2">Complexity</label>
-                  <Select value={concept.complexity} onValueChange={(value) => setConcept(prev => ({ ...prev, complexity: value }))}>
-                    <SelectTrigger className="navy-input">
-                      <SelectValue placeholder="Game complexity" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Light">Light (Easy to learn)</SelectItem>
-                      <SelectItem value="Medium">Medium (Moderate complexity)</SelectItem>
-                      <SelectItem value="Heavy">Heavy (Complex strategy)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium mb-2">Game Mechanics</label>
-                  <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto">
-                    {mechanics.map(mechanic => (
-                      <div key={mechanic} className="flex items-center space-x-2">
+                  <label className="block text-sm font-medium mb-2">Expected Component Types</label>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2 p-2 border rounded max-h-48 overflow-y-auto">
+                    {componentTypeOptions.map(componentType => (
+                      <div key={componentType} className="flex items-center space-x-2">
                         <Checkbox
-                          checked={concept.mechanics.includes(mechanic)}
-                          onCheckedChange={() => handleMechanicToggle(mechanic)}
+                          checked={concept.componentTypes.includes(componentType)}
+                          onCheckedChange={() => handleComponentTypeToggle(componentType)}
                         />
-                        <label className="text-sm">{mechanic}</label>
+                        <label className="text-sm">{componentType}</label>
                       </div>
                     ))}
                   </div>
+                  <p className="text-xs text-text-secondary mt-2">
+                    Select the types of components you expect your game to include. This helps the AI generate more accurate rules and component lists.
+                  </p>
                 </div>
-
-                <div>
-                  <label className="block text-sm font-medium mb-2">Game Description *</label>
-                  <Textarea
-                    placeholder="Describe your game idea, what makes it unique, target audience, key features..."
-                    value={concept.description}
-                    onChange={(e) => setConcept(prev => ({ ...prev, description: e.target.value }))}
-                    className="navy-input min-h-32"
-                  />
-                </div>
-              </div>
-            </div>
+              </TabsContent>
+            </Tabs>
 
             <div className="flex justify-end">
               <Button 

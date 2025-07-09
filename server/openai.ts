@@ -11,6 +11,15 @@ export interface GameConcept {
   duration: string;
   complexity: string;
   description: string;
+  // Enhanced fields for better AI prompts
+  setting: string;
+  atmosphere: string;
+  victoryConditions: string[];
+  keyFeatures: string;
+  targetAudience: string;
+  storyElements: string;
+  componentTypes: string[];
+  conflict: string;
 }
 
 export interface GeneratedContent {
@@ -91,29 +100,51 @@ export async function generateGameContent(concept: GameConcept): Promise<Generat
         },
         {
           role: "user",
-          content: `Core Game Concept: "${concept.description}"
+          content: `Design a complete ${concept.genre} game with detailed specifications:
 
-          Design a complete ${concept.genre} game with ${concept.theme} theme that implements this concept.
+          **Core Concept**: ${concept.description}
           
-          Game Parameters:
-          - Mechanics: ${concept.mechanics.join(", ")}
+          **Game World**:
+          - Theme: ${concept.theme}
+          - Setting: ${concept.setting || "Not specified"}
+          - Atmosphere: ${concept.atmosphere || "Balanced"}
+          - Central Conflict: ${concept.conflict || "Players compete for victory"}
+          
+          **Story & Narrative**:
+          - Story Elements: ${concept.storyElements || "Create an engaging backstory that fits the theme"}
+          - Target Audience: ${concept.targetAudience || "General board game enthusiasts"}
+          
+          **Game Parameters**:
+          - Mechanics: ${concept.mechanics.join(", ") || "Design appropriate mechanics"}
+          - Victory Conditions: ${concept.victoryConditions.join(", ") || "Determine optimal win conditions"}
           - Players: ${concept.playerCount}
           - Duration: ${concept.duration}  
           - Complexity: ${concept.complexity}
           
-          IMPORTANT: Create rules that specifically reference the components you design. For example:
-          - If you create a "Fire Spell" card, the rules should mention how Fire Spells work
-          - If you create a "Wizard" miniature, the rules should explain what Wizards do
-          - If you create a "Haunted Forest" map, the rules should describe special abilities or events that happen there
+          **Component Guidance**:
+          - Expected Component Types: ${concept.componentTypes.join(", ") || "Design comprehensive components"}
+          - Key Features to Include: ${concept.keyFeatures || "Focus on innovation and engagement"}
           
-          First, create a comprehensive list of all components needed for the game in the componentList field.
-          Organize cards into logical decks (e.g., Action Cards, Event Cards, Character Cards) and specify quantities needed for each card type.
-          Then, write rules that reference these exact components by name and deck.
-          Finally, generate the detailed card, miniature, and map ideas that match the component list exactly.
+          DESIGN REQUIREMENTS:
+          1. **Story Integration**: Weave the specified story elements and central conflict throughout the narrative
+          2. **Atmosphere Consistency**: Ensure all components reflect the desired atmosphere and tone
+          3. **Component Coherence**: Create rules that specifically reference the components you design
+          4. **Victory Alignment**: Implement the specified victory conditions within the game mechanics
+          5. **Audience Appropriateness**: Design complexity and themes suitable for the target audience
           
-          Make sure every component in the componentList has a corresponding detailed idea and is mentioned in the rules.
-          Organize cards into 2-4 different decks with 3-6 unique cards per deck, specifying quantities for gameplay balance.
-          Generate 6-10 miniature ideas and 3-5 map ideas that are ALL mentioned and utilized in the rules.`
+          COMPONENT SPECIFICATION:
+          - Create ${concept.componentTypes.length > 0 ? concept.componentTypes.join(", ") : "a comprehensive set of game components"}
+          - Organize cards into logical decks with meaningful quantities
+          - Design miniatures that represent key characters or pieces from the story
+          - Create maps that feature locations central to the conflict and gameplay
+          
+          RULES INTEGRATION:
+          - Reference ALL components by name in the rules
+          - Explain how each component type functions within the game system
+          - Connect victory conditions to specific component interactions
+          - Include setup instructions that use the exact component names and quantities
+          
+          Generate 8-12 total components with cohesive theming and clear mechanical integration.`
         }
       ],
       response_format: { type: "json_object" },
