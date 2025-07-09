@@ -243,3 +243,6 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Removed 3D model generation for maps to focus on miniature 3D conversion only
   - Maps display as "2D Battle Map" status instead of showing missing 3D models
   - Improved user experience by setting clear expectations about map format
+  - Enhanced tactical battle map prompts with specific grid requirements (5ft x 5ft squares)
+  - Added comprehensive editing capabilities for maps (crop, resize, upload custom images)
+  - Removed external service recommendations to keep everything integrated in one platform
