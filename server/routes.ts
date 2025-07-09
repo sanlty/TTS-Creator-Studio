@@ -1065,7 +1065,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const cardId = 100 + index;
             const deckId = Math.floor(cardId / 100);
             
-            if (cardArtworkUrl) {
+            if (cardArtworkUrl && cardArtworkUrl.startsWith('data:image/')) {
+              // Use base64 embedded image data for reliable TTS compatibility
               return {
                 "GUID": `card_${index.toString().padStart(6, '0')}`,
                 "Name": "Card",
@@ -1162,57 +1163,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const miniatureModelUrl = miniature3DModels[miniatureName];
             const miniatureArtworkUrl = miniatureArtwork[miniatureName];
             
-            if (miniatureModelUrl) {
-              return {
-                "GUID": `mini_${index.toString().padStart(6, '0')}`,
-                "Name": "Custom_Model",
-                "Transform": {
-                  "posX": 5.0 + (index % 3) * 3.0,
-                  "posY": 1.0,
-                  "posZ": -3.0 + Math.floor(index / 3) * 3.0,
-                  "rotX": 0.0,
-                  "rotY": 0.0,
-                  "rotZ": 0.0,
-                  "scaleX": 1.0,
-                  "scaleY": 1.0,
-                  "scaleZ": 1.0
-                },
-                "Nickname": miniatureName,
-                "Description": generatedContent?.miniatureIdeas?.find((mini: any) => mini.name === miniatureName)?.description || "",
-                "GMNotes": "",
-                "AltLookAngle": { "x": 0.0, "y": 0.0, "z": 0.0 },
-                "ColorDiffuse": { "r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0 },
-                "LayoutGroupSortIndex": 0,
-                "Value": 0,
-                "Locked": false,
-                "Grid": true,
-                "Snap": true,
-                "IgnoreFoW": false,
-                "MeasureMovement": false,
-                "DragSelectable": true,
-                "Autoraise": true,
-                "Sticky": true,
-                "Tooltip": true,
-                "GridProjection": false,
-                "HideWhenFaceDown": false,
-                "Hands": false,
-                "CustomMesh": {
-                  "MeshURL": miniatureModelUrl,
-                  "DiffuseURL": miniatureArtworkUrl || "",
-                  "NormalURL": "",
-                  "ColliderURL": "",
-                  "Convex": true,
-                  "MaterialIndex": 0,
-                  "TypeIndex": 0,
-                  "CastShadows": true
-                },
-                "LuaScript": "",
-                "LuaScriptState": "",
-                "XmlUI": ""
-              };
-            } else {
-              // Fallback to colored block
-              return {
+            // Always use colored blocks for miniatures since 3D models aren't accessible
+            return {
                 "GUID": `mini_${index.toString().padStart(6, '0')}`,
                 "Name": "BlockSquare",
                 "Transform": {
@@ -1254,14 +1206,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 "LuaScriptState": "",
                 "XmlUI": ""
               };
-            }
           }),
 
           // Create map objects with artwork
           ...selectedMaps.map((mapName: string, index: number) => {
             const mapArtworkUrl = mapArtwork[mapName];
             
-            if (mapArtworkUrl) {
+            if (mapArtworkUrl && mapArtworkUrl.startsWith('data:image/')) {
               return {
                 "GUID": `map_${index.toString().padStart(6, '0')}`,
                 "Name": "Custom_Tile",
