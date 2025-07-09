@@ -3783,23 +3783,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
 
             </div>
             
-            <div className="flex justify-between">
-              <Button
-                onClick={() => setCurrentStep(3)}
-                variant="outline"
-                className="btn-outline"
-              >
-                Back to 3D Models
-              </Button>
-              <Button
-                onClick={() => setCurrentStep(5)}
-                className="btn-primary"
-                disabled={!generatedScript && !editableScript}
-              >
-                Continue to Final Review
-                <CheckCircle className="ml-2 h-4 w-4" />
-              </Button>
-            </div>
+
           </CardContent>
         </Card>
       )}
