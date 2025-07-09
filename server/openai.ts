@@ -17,7 +17,13 @@ export interface GeneratedContent {
   rules: string;
   story: string;
   componentList: {
-    cards: string[];
+    decks: Array<{
+      deckName: string;
+      cards: Array<{
+        name: string;
+        quantity: number;
+      }>;
+    }>;
     miniatures: string[];
     maps: string[];
   };
@@ -26,6 +32,7 @@ export interface GeneratedContent {
     type: string;
     description: string;
     mechanics: string;
+    deckName: string;
   }>;
   miniatureIdeas: Array<{
     name: string;
@@ -59,11 +66,25 @@ export async function generateGameContent(concept: GameConcept): Promise<Generat
             "rules": "Complete game rules that specifically name and reference the cards, miniatures, and maps you create. Include setup mentioning specific components, turn structure using specific card types, and victory conditions involving specific miniatures or map features.",
             "story": "Engaging backstory that explains the world where these specific components exist",
             "componentList": {
-              "cards": ["Card Name 1", "Card Name 2", "Card Name 3"],
+              "decks": [
+                {
+                  "deckName": "Action Cards",
+                  "cards": [
+                    {"name": "Attack", "quantity": 4},
+                    {"name": "Defend", "quantity": 3}
+                  ]
+                },
+                {
+                  "deckName": "Event Cards", 
+                  "cards": [
+                    {"name": "Storm", "quantity": 2}
+                  ]
+                }
+              ],
               "miniatures": ["Miniature Name 1", "Miniature Name 2"],
               "maps": ["Map Name 1", "Map Name 2"]
             },
-            "cardIdeas": [{"name": "Card Name", "type": "spell/action/character", "description": "What the card does in the context of the rules", "mechanics": "Specific game mechanics from the rules"}],
+            "cardIdeas": [{"name": "Card Name", "type": "spell/action/character", "description": "What the card does in the context of the rules", "mechanics": "Specific game mechanics from the rules", "deckName": "Deck Name"}],
             "miniatureIdeas": [{"name": "Miniature Name", "type": "character/monster/token", "description": "Visual description matching rules context", "role": "Specific role mentioned in the rules"}],
             "mapIdeas": [{"name": "Map Name", "type": "board/terrain", "description": "Map description with features mentioned in rules", "features": ["feature1", "feature2"]}]
           }`
@@ -86,11 +107,13 @@ export async function generateGameContent(concept: GameConcept): Promise<Generat
           - If you create a "Haunted Forest" map, the rules should describe special abilities or events that happen there
           
           First, create a comprehensive list of all components needed for the game in the componentList field.
-          Then, write rules that reference these exact components by name.
+          Organize cards into logical decks (e.g., Action Cards, Event Cards, Character Cards) and specify quantities needed for each card type.
+          Then, write rules that reference these exact components by name and deck.
           Finally, generate the detailed card, miniature, and map ideas that match the component list exactly.
           
           Make sure every component in the componentList has a corresponding detailed idea and is mentioned in the rules.
-          Generate 8-12 card ideas, 6-10 miniature ideas, and 3-5 map ideas that are ALL mentioned and utilized in the rules.`
+          Organize cards into 2-4 different decks with 3-6 unique cards per deck, specifying quantities for gameplay balance.
+          Generate 6-10 miniature ideas and 3-5 map ideas that are ALL mentioned and utilized in the rules.`
         }
       ],
       response_format: { type: "json_object" },
@@ -217,13 +240,21 @@ export async function regenerateRules(concept: GameConcept, currentRules?: strin
           
           Generate detailed, well-structured rules that include setup, turn structure, win conditions, and clear explanations of game mechanics. Make sure the rules are balanced for ${concept.playerCount} players and match the ${concept.complexity} complexity level.
           
-          IMPORTANT: Create a comprehensive list of all components needed for the game, then write rules that reference these components by name.
+          IMPORTANT: Create a comprehensive list of all components needed for the game, organizing cards into logical decks with quantities, then write rules that reference these components by name.
           
           Respond with JSON in this exact format:
           {
             "rules": "Complete game rules that specifically name and reference the cards, miniatures, and maps",
             "componentList": {
-              "cards": ["Card Name 1", "Card Name 2", "Card Name 3"],
+              "decks": [
+                {
+                  "deckName": "Action Cards",
+                  "cards": [
+                    {"name": "Attack", "quantity": 4},
+                    {"name": "Defend", "quantity": 3}
+                  ]
+                }
+              ],
               "miniatures": ["Miniature Name 1", "Miniature Name 2"],
               "maps": ["Map Name 1", "Map Name 2"]
             }
@@ -237,7 +268,7 @@ export async function regenerateRules(concept: GameConcept, currentRules?: strin
     const result = JSON.parse(rawContent);
     return {
       rules: result.rules || currentRules || "",
-      componentList: result.componentList || { cards: [], miniatures: [], maps: [] }
+      componentList: result.componentList || { decks: [], miniatures: [], maps: [] }
     };
   } catch (error) {
     console.error("Failed to regenerate rules:", error);
@@ -259,7 +290,9 @@ export async function syncAssetsWithRules(currentRules: string, currentAssets: G
           content: `Current Game Rules:\n${currentRules}
 
 Component List from Rules:
-Cards: ${currentAssets.componentList?.cards?.join(', ') || 'Extract from rules'}
+Decks: ${currentAssets.componentList?.decks?.map(deck => 
+  `${deck.deckName}: ${deck.cards.map(card => `${card.name} (x${card.quantity})`).join(', ')}`
+).join('; ') || 'Extract from rules'}
 Miniatures: ${currentAssets.componentList?.miniatures?.join(', ') || 'Extract from rules'}
 Maps: ${currentAssets.componentList?.maps?.join(', ') || 'Extract from rules'}
 
@@ -275,11 +308,19 @@ Respond with JSON in this exact format:
   "rules": "${currentRules}",
   "story": "${currentAssets.story || ''}",
   "componentList": {
-    "cards": ["Card Name 1", "Card Name 2"],
+    "decks": [
+      {
+        "deckName": "Action Cards",
+        "cards": [
+          {"name": "Attack", "quantity": 4},
+          {"name": "Defend", "quantity": 3}
+        ]
+      }
+    ],
     "miniatures": ["Miniature Name 1", "Miniature Name 2"],
     "maps": ["Map Name 1", "Map Name 2"]
   },
-  "cardIdeas": [{"name": "Card Name", "type": "spell/action/character", "description": "What the card does", "mechanics": "Game mechanics"}],
+  "cardIdeas": [{"name": "Card Name", "type": "spell/action/character", "description": "What the card does", "mechanics": "Game mechanics", "deckName": "Deck Name"}],
   "miniatureIdeas": [{"name": "Miniature Name", "type": "character/monster/token", "description": "Visual description", "role": "Role in game"}],
   "mapIdeas": [{"name": "Map Name", "type": "board/terrain", "description": "Map description", "features": ["feature1", "feature2"]}]
 }`

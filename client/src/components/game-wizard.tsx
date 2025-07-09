@@ -340,16 +340,19 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   });
 
   // Helper function to sync assets with component list
-  const syncAssetsWithComponentList = (componentList: {cards: string[], miniatures: string[], maps: string[]}) => {
+  const syncAssetsWithComponentList = (componentList: {decks: Array<{deckName: string, cards: Array<{name: string, quantity: number}>}>, miniatures: string[], maps: string[]}) => {
     if (!generatedContent) return;
     
-    // Create assets based on component list
-    const newCardIdeas = componentList.cards.map(name => ({
-      name,
-      type: "component",
-      description: `A game component referenced in the rules`,
-      mechanics: "As described in the rules"
-    }));
+    // Create card assets based on deck structure
+    const newCardIdeas = componentList.decks.flatMap(deck => 
+      deck.cards.map(card => ({
+        name: card.name,
+        type: "component",
+        description: `A game component from ${deck.deckName} referenced in the rules`,
+        mechanics: "As described in the rules",
+        deckName: deck.deckName
+      }))
+    );
     
     const newMiniatureIdeas = componentList.miniatures.map(name => ({
       name,
@@ -1148,20 +1151,32 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                         {generatedContent?.componentList && (
                           <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
                             <h4 className="font-semibold mb-3 text-gray-700">Required Components:</h4>
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                              {generatedContent.componentList.cards && generatedContent.componentList.cards.length > 0 && (
+                            <div className="grid grid-cols-1 gap-4">
+                              {generatedContent.componentList.decks && generatedContent.componentList.decks.length > 0 && (
                                 <div>
-                                  <h5 className="font-medium text-sm text-gray-600 mb-2">Cards ({generatedContent.componentList.cards.length})</h5>
-                                  <ul className="text-sm text-gray-700 space-y-1">
-                                    {generatedContent.componentList.cards.map((card, index) => (
-                                      <li key={index} className="flex items-center space-x-2">
-                                        <span className="w-1 h-1 bg-blue-500 rounded-full"></span>
-                                        <span>{card}</span>
-                                      </li>
+                                  <h5 className="font-medium text-sm text-gray-600 mb-2">Card Decks</h5>
+                                  <div className="space-y-3">
+                                    {generatedContent.componentList.decks.map((deck, deckIndex) => (
+                                      <div key={deckIndex} className="bg-blue-50 p-3 rounded border border-blue-200">
+                                        <h6 className="font-medium text-blue-700 mb-2">{deck.deckName}</h6>
+                                        <ul className="text-sm text-gray-700 space-y-1">
+                                          {deck.cards.map((card, cardIndex) => (
+                                            <li key={cardIndex} className="flex items-center justify-between">
+                                              <div className="flex items-center space-x-2">
+                                                <span className="w-1 h-1 bg-blue-500 rounded-full"></span>
+                                                <span>{card.name}</span>
+                                              </div>
+                                              <span className="text-xs bg-blue-100 px-2 py-1 rounded">x{card.quantity}</span>
+                                            </li>
+                                          ))}
+                                        </ul>
+                                      </div>
                                     ))}
-                                  </ul>
+                                  </div>
                                 </div>
                               )}
+                              
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                               
                               {generatedContent.componentList.miniatures && generatedContent.componentList.miniatures.length > 0 && (
                                 <div>
@@ -1190,6 +1205,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                   </ul>
                                 </div>
                               )}
+                              </div>
                             </div>
                           </div>
                         )}
@@ -1330,60 +1346,74 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                 </TabsList>
 
                 <TabsContent value="cards" className="mt-6">
-                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {selectedCards.map(cardName => {
-                      const card = (generatedContent.cardIdeas || []).find(c => c.name === cardName);
-                      if (!card) return null;
-                      
-                      return (
-                        <Card key={cardName} className="navy-card border">
-                          <CardContent className="p-4">
-                            <h4 className="font-semibold mb-2">{card.name}</h4>
-                            {cardArtwork[cardName] ? (
-                              <img 
-                                src={cardArtwork[cardName]} 
-                                alt={card.name}
-                                className="w-full aspect-[2/3] object-cover rounded mb-2"
-                              />
-                            ) : (
-                              <div className="w-full aspect-[2/3] bg-navy-light rounded mb-2 flex items-center justify-center">
-                                <ImageIcon className="text-text-secondary" />
-                              </div>
-                            )}
-                            <div className="flex gap-2">
-                              <Button
-                                onClick={() => handleGenerateArtwork('card', card.name, card.description)}
-                                disabled={generateArtworkMutation.isPending}
-                                className="flex-1 btn-secondary text-sm"
-                              >
-                                {generateArtworkMutation.isPending ? (
-                                  <Loader2 className="h-4 w-4 animate-spin" />
-                                ) : cardArtwork[cardName] ? (
-                                  "✓ Generated"
-                                ) : (
-                                  "Generate Art"
-                                )}
-                              </Button>
-                              
-                              {cardArtwork[cardName] && (
-                                <Dialog>
-                                  <DialogTrigger asChild>
+                  <div className="space-y-6">
+                    {generatedContent.componentList?.decks?.map((deck, deckIndex) => (
+                      <div key={deckIndex} className="space-y-4">
+                        <div className="bg-blue-50 p-3 rounded-lg border border-blue-200">
+                          <h3 className="font-semibold text-blue-700 mb-2">{deck.deckName}</h3>
+                          <p className="text-sm text-gray-600">
+                            {deck.cards.reduce((total, card) => total + card.quantity, 0)} total cards across {deck.cards.length} unique types
+                          </p>
+                        </div>
+                        
+                        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                          {deck.cards.map((deckCard, cardIndex) => {
+                            const cardIdea = generatedContent.cardIdeas?.find(c => c.name === deckCard.name);
+                            if (!cardIdea || !selectedCards.includes(deckCard.name)) return null;
+                            
+                            return (
+                              <Card key={cardIndex} className="navy-card border">
+                                <CardContent className="p-4">
+                                  <div className="flex items-center justify-between mb-2">
+                                    <h4 className="font-semibold">{deckCard.name}</h4>
+                                    <span className="text-xs bg-blue-100 px-2 py-1 rounded">x{deckCard.quantity}</span>
+                                  </div>
+                                  <p className="text-xs text-gray-600 mb-2">{cardIdea.description}</p>
+                                  {cardArtwork[deckCard.name] ? (
+                                    <img 
+                                      src={cardArtwork[deckCard.name]} 
+                                      alt={deckCard.name}
+                                      className="w-full aspect-[2/3] object-cover rounded mb-2"
+                                    />
+                                  ) : (
+                                    <div className="w-full aspect-[2/3] bg-navy-light rounded mb-2 flex items-center justify-center">
+                                      <ImageIcon className="text-text-secondary" />
+                                    </div>
+                                  )}
+                                  <div className="flex gap-2">
                                     <Button
-                                      size="sm"
-                                      variant="outline"
-                                      onClick={() => setEditingImage({
-                                        type: 'card',
-                                        name: cardName,
-                                        currentUrl: cardArtwork[cardName]
-                                      })}
+                                      onClick={() => handleGenerateArtwork('card', deckCard.name, cardIdea.description)}
+                                      disabled={generateArtworkMutation.isPending}
+                                      className="flex-1 btn-secondary text-sm"
                                     >
-                                      <Edit className="h-4 w-4" />
+                                      {generateArtworkMutation.isPending ? (
+                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                      ) : cardArtwork[deckCard.name] ? (
+                                        "✓ Generated"
+                                      ) : (
+                                        "Generate Art"
+                                      )}
                                     </Button>
-                                  </DialogTrigger>
-                                  <DialogContent className="max-w-4xl">
-                                    <DialogHeader>
-                                      <DialogTitle>Edit Artwork: {card.name}</DialogTitle>
-                                    </DialogHeader>
+                              
+                                    {cardArtwork[deckCard.name] && (
+                                      <Dialog>
+                                        <DialogTrigger asChild>
+                                          <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => setEditingImage({
+                                              type: 'card',
+                                              name: deckCard.name,
+                                              currentUrl: cardArtwork[deckCard.name]
+                                            })}
+                                          >
+                                            <Edit className="h-4 w-4" />
+                                          </Button>
+                                        </DialogTrigger>
+                                        <DialogContent className="max-w-4xl">
+                                          <DialogHeader>
+                                            <DialogTitle>Edit Artwork: {deckCard.name}</DialogTitle>
+                                          </DialogHeader>
                                     
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                       <div className="space-y-4">
@@ -1398,8 +1428,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                           >
                                             <img 
                                               ref={imageRef}
-                                              src={cardArtwork[cardName]} 
-                                              alt={card.name}
+                                              src={cardArtwork[deckCard.name]} 
+                                              alt={deckCard.name}
                                               className="w-full h-full object-cover"
                                               onLoad={handleImageLoad}
                                               draggable={false}
@@ -1491,11 +1521,14 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                   </DialogContent>
                                 </Dialog>
                               )}
-                            </div>
-                          </CardContent>
-                        </Card>
-                      );
-                    })}
+                                  </div>
+                                </CardContent>
+                              </Card>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </TabsContent>
 

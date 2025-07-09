@@ -126,3 +126,10 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Implemented asset alignment indicator showing how many components are mentioned in rules
   - Enhanced prompt engineering to ensure all generated components work together cohesively
   - Rules now specifically reference card names, miniature types, and map features by design
+- **January 2025**: Implemented deck organization system with individual card artwork generation
+  - Component lists now specify deck quantities and organize cards into logical deck folders
+  - Rules generation creates comprehensive deck structures (Action Cards, Event Cards, etc.)
+  - Each deck shows total card count and unique card types for better game balance
+  - Individual artwork generation for each card organized by deck folders
+  - Visual component list displays deck organization with quantity specifications
+  - Automatic asset synchronization with deck-based component structure
