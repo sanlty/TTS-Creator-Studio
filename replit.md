@@ -112,9 +112,11 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Added automatic project saving after crop/resize operations
   - Implemented Sharp library for actual image processing instead of mock operations
   - Compressed images to reduce storage size while maintaining quality
-- **January 2025**: Integrated Imgur API for Tabletop Simulator compatibility
-  - Added automatic Imgur uploads for all generated and edited images
-  - Implemented fallback to base64 when Imgur client ID is not configured
-  - All AI-generated artwork now uploads to Imgur for direct TTS compatibility
-  - Crop and resize operations automatically upload results to Imgur
-  - User file uploads processed through Imgur integration
+- **January 2025**: Integrated Steam Cloud for optimal Tabletop Simulator compatibility
+  - Replaced Imgur with Steam Workshop API for native TTS integration
+  - Added automatic Steam Cloud uploads for all generated and edited images
+  - Implemented fallback to base64 when Steam API key is not configured
+  - All AI-generated artwork now uploads to Steam Cloud for seamless TTS access
+  - Crop and resize operations automatically upload results to Steam Workshop
+  - User file uploads processed through Steam Cloud integration
+  - Steam Cloud provides superior TTS compatibility since Steam owns both services
