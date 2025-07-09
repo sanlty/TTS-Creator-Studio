@@ -169,12 +169,36 @@ export default function ModelViewer({ modelUrl, modelName, isOpen, onClose }: Mo
 
     try {
       const loader = new GLTFLoader();
+      
+      // Try to load the model directly first
       const gltf = await new Promise<any>((resolve, reject) => {
         loader.load(
           modelUrl,
           resolve,
-          undefined,
-          reject
+          (progress) => {
+            console.log('Loading progress:', progress);
+          },
+          async (error) => {
+            console.error('Direct GLTFLoader error:', error);
+            
+            // If direct loading fails, try through our proxy
+            try {
+              const proxyUrl = `/api/proxy-model?url=${encodeURIComponent(modelUrl)}`;
+              loader.load(
+                proxyUrl,
+                resolve,
+                (progress) => {
+                  console.log('Proxy loading progress:', progress);
+                },
+                (proxyError) => {
+                  console.error('Proxy GLTFLoader error:', proxyError);
+                  reject(proxyError);
+                }
+              );
+            } catch (proxyError) {
+              reject(error); // Return original error if proxy fails
+            }
+          }
         );
       });
 
@@ -186,12 +210,21 @@ export default function ModelViewer({ modelUrl, modelName, isOpen, onClose }: Mo
       const model = gltf.scene;
       modelRef.current = model;
 
+      // Check if model has content
+      if (!model.children || model.children.length === 0) {
+        throw new Error('Model appears to be empty or invalid');
+      }
+
       // Center and scale the model
       const box = new THREE.Box3().setFromObject(model);
       const center = box.getCenter(new THREE.Vector3());
       const size = box.getSize(new THREE.Vector3());
       
       const maxDim = Math.max(size.x, size.y, size.z);
+      if (maxDim === 0) {
+        throw new Error('Model has no dimensions');
+      }
+      
       const scale = 2 / maxDim;
       model.scale.setScalar(scale);
       
@@ -209,7 +242,23 @@ export default function ModelViewer({ modelUrl, modelName, isOpen, onClose }: Mo
       setIsLoading(false);
     } catch (error) {
       console.error('Error loading model:', error);
-      setLoadError('Failed to load 3D model. The file may be corrupted or in an unsupported format.');
+      let errorMessage = 'Unable to load 3D model for preview. ';
+      
+      if (error instanceof TypeError) {
+        errorMessage += 'This may be due to network restrictions or CORS policy.';
+      } else if (error.message?.includes('404')) {
+        errorMessage += 'Model file not found.';
+      } else if (error.message?.includes('CORS')) {
+        errorMessage += 'Cross-origin request blocked.';
+      } else if (error.message?.includes('empty') || error.message?.includes('dimensions')) {
+        errorMessage += 'The model file appears to be empty or invalid.';
+      } else {
+        errorMessage += 'The file may be corrupted or in an unsupported format.';
+      }
+      
+      errorMessage += ' You can still download the GLB file directly for use in Tabletop Simulator.';
+      
+      setLoadError(errorMessage);
       setIsLoading(false);
     }
   };

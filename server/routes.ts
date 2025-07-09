@@ -1113,6 +1113,38 @@ Generated using TTS Creator Studio - AI-powered game creation platform.
     }
   });
 
+  // Proxy endpoint for 3D models (to handle CORS)
+  app.get('/api/proxy-model', async (req, res) => {
+    try {
+      const modelUrl = req.query.url as string;
+      if (!modelUrl) {
+        return res.status(400).json({ error: 'Model URL is required' });
+      }
+
+      // Fetch the model from the external URL
+      const response = await fetch(modelUrl);
+      
+      if (!response.ok) {
+        return res.status(response.status).json({ error: 'Failed to fetch model' });
+      }
+
+      // Set appropriate headers for GLB files
+      res.setHeader('Content-Type', 'model/gltf-binary');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Methods', 'GET');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+      
+      // Stream the file back to the client
+      const arrayBuffer = await response.arrayBuffer();
+      const buffer = Buffer.from(arrayBuffer);
+      
+      res.send(buffer);
+    } catch (error) {
+      console.error('Error proxying model:', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
