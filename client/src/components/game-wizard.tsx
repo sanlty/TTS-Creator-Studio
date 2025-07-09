@@ -3333,15 +3333,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                 </div>
               </div>
               
-              <div className="bg-navy rounded-lg p-4 mb-4">
-                <h4 className="font-medium mb-2">3D Miniature Benefits:</h4>
-                <ul className="text-sm text-text-secondary space-y-1">
-                  <li>• Enhanced visual gameplay with dimensional miniatures</li>
-                  <li>• Automatic physics and collision detection</li>
-                  <li>• Professional appearance in Tabletop Simulator</li>
-                  <li>• Maps remain as 2D table-sized boards for strategic gameplay</li>
-                </ul>
-              </div>
+
               
               <div className="space-y-3">
                 <div className="bg-navy-light rounded-lg p-4 text-center">
