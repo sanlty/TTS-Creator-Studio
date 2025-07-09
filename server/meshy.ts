@@ -135,34 +135,78 @@ export async function generateMultiple3DModels(request: Generate3DModelsRequest)
   const map3DModels: { [key: string]: string } = {};
   const errors: string[] = [];
 
+  // Check if we have API key configured
+  if (!process.env.MESHY_API_KEY) {
+    errors.push('3D model generation requires a Meshy API key. Please configure MESHY_API_KEY in your environment.');
+    return {
+      miniature3DModels,
+      map3DModels,
+      status: 'failed',
+      errors
+    };
+  }
+
+  let planLimitReached = false;
+
   // Generate 3D models for selected miniatures
   for (const miniatureId of request.selectedMiniatures) {
+    if (planLimitReached) break;
+    
     const imageUrl = request.miniatureArtwork[miniatureId];
     if (imageUrl) {
       try {
         const objUrl = await generateImageTo3D(imageUrl, 'miniature');
         miniature3DModels[miniatureId] = objUrl;
       } catch (error: any) {
-        errors.push(`Failed to generate 3D model for miniature ${miniatureId}: ${error.message}`);
+        console.error(`Error generating 3D model for miniature ${miniatureId}:`, error);
+        
+        // Handle specific Meshy API errors
+        if (error.message && error.message.includes('free plan is no longer supported')) {
+          errors.push('3D model generation requires a paid Meshy plan. The free plan no longer supports new tasks. Please upgrade at https://www.meshy.ai/settings/subscription');
+          planLimitReached = true;
+          break;
+        } else if (error.message && error.message.includes('quota')) {
+          errors.push('Meshy API quota exceeded. Please wait or upgrade your plan.');
+          planLimitReached = true;
+          break;
+        } else {
+          errors.push(`Failed to generate 3D model for miniature ${miniatureId}: ${error.message}`);
+        }
       }
     }
   }
 
-  // Generate 3D models for selected maps (as terrain pieces)
-  for (const mapId of request.selectedMaps) {
-    const imageUrl = request.mapArtwork[mapId];
-    if (imageUrl) {
-      try {
-        const objUrl = await generateImageTo3D(imageUrl, 'map');
-        map3DModels[mapId] = objUrl;
-      } catch (error: any) {
-        errors.push(`Failed to generate 3D model for map ${mapId}: ${error.message}`);
+  // Generate 3D models for selected maps (as terrain pieces) - only if no plan limit reached
+  if (!planLimitReached) {
+    for (const mapId of request.selectedMaps) {
+      const imageUrl = request.mapArtwork[mapId];
+      if (imageUrl) {
+        try {
+          const objUrl = await generateImageTo3D(imageUrl, 'map');
+          map3DModels[mapId] = objUrl;
+        } catch (error: any) {
+          console.error(`Error generating 3D model for map ${mapId}:`, error);
+          
+          // Handle specific Meshy API errors
+          if (error.message && error.message.includes('free plan is no longer supported')) {
+            errors.push('3D model generation requires a paid Meshy plan. The free plan no longer supports new tasks. Please upgrade at https://www.meshy.ai/settings/subscription');
+            planLimitReached = true;
+            break;
+          } else if (error.message && error.message.includes('quota')) {
+            errors.push('Meshy API quota exceeded. Please wait or upgrade your plan.');
+            planLimitReached = true;
+            break;
+          } else {
+            errors.push(`Failed to generate 3D model for map ${mapId}: ${error.message}`);
+          }
+        }
       }
     }
   }
 
-  const status = errors.length === 0 ? 'completed' : 
-                 (Object.keys(miniature3DModels).length > 0 || Object.keys(map3DModels).length > 0) ? 'partial' : 'failed';
+  const status = planLimitReached ? 'failed' : 
+                 (errors.length === 0 ? 'completed' : 
+                 (Object.keys(miniature3DModels).length > 0 || Object.keys(map3DModels).length > 0) ? 'partial' : 'failed');
 
   return {
     miniature3DModels,

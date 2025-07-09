@@ -2288,6 +2288,13 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                 </Button>
                 <Button 
                   onClick={() => setCurrentStep(4)}
+                  variant="outline"
+                  className="btn-outline"
+                >
+                  Skip 3D Models
+                </Button>
+                <Button 
+                  onClick={() => setCurrentStep(4)}
                   className="btn-primary"
                 >
                   Continue to Script Generation
