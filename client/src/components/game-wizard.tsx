@@ -749,7 +749,13 @@ export default function GameWizard() {
                               disabled={generateArtworkMutation.isPending}
                               className="w-full btn-secondary text-sm"
                             >
-                              {generateArtworkMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Generate Art"}
+                              {generateArtworkMutation.isPending ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : cardArtwork[cardName] ? (
+                                "✓ Generated"
+                              ) : (
+                                "Generate Art"
+                              )}
                             </Button>
                           </CardContent>
                         </Card>
@@ -784,7 +790,13 @@ export default function GameWizard() {
                               disabled={generateArtworkMutation.isPending}
                               className="w-full btn-secondary text-sm"
                             >
-                              {generateArtworkMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Generate Art"}
+                              {generateArtworkMutation.isPending ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : miniatureArtwork[miniatureName] ? (
+                                "✓ Generated"
+                              ) : (
+                                "Generate Art"
+                              )}
                             </Button>
                           </CardContent>
                         </Card>
@@ -815,7 +827,13 @@ export default function GameWizard() {
                             disabled={generateArtworkMutation.isPending}
                             className="w-full btn-secondary text-sm"
                           >
-                            {generateArtworkMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Generate Art"}
+                            {generateArtworkMutation.isPending ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : mapArtwork[map.name] ? (
+                              "✓ Generated"
+                            ) : (
+                              "Generate Art"
+                            )}
                           </Button>
                         </CardContent>
                       </Card>
@@ -834,45 +852,17 @@ export default function GameWizard() {
                 </Button>
                 <div className="flex gap-3">
                   <Button 
-                    onClick={async () => {
-                      // Generate artwork for all selected items with delays to prevent overwhelming the API
-                      const allItems = [
-                        ...selectedCards.map(cardName => {
-                          const card = generatedContent.cardIdeas?.find(c => c.name === cardName);
-                          return card ? { type: 'card', name: card.name, description: card.description } : null;
-                        }).filter(Boolean),
-                        ...selectedMiniatures.map(miniatureName => {
-                          const miniature = generatedContent.miniatureIdeas?.find(m => m.name === miniatureName);
-                          return miniature ? { type: 'miniature', name: miniature.name, description: miniature.description } : null;
-                        }).filter(Boolean),
-                        ...generatedContent.mapIdeas?.map(map => ({ type: 'map', name: map.name, description: map.description })) || []
-                      ];
-
-                      console.log("Generating artwork for all items:", allItems);
-                      
-                      for (const item of allItems) {
-                        if (item) {
-                          try {
-                            await new Promise(resolve => setTimeout(resolve, 500)); // Small delay between requests
-                            handleGenerateArtwork(item.type, item.name, item.description);
-                          } catch (error) {
-                            console.error(`Failed to generate artwork for ${item.name}:`, error);
-                          }
-                        }
-                      }
+                    onClick={() => {
+                      // Show a helpful message about individual generation
+                      toast({
+                        title: "Artwork Generation Tip",
+                        description: "For best results, generate artwork individually using the 'Generate Art' buttons on each item.",
+                      });
                     }}
-                    disabled={generateArtworkMutation.isPending}
                     variant="outline"
                     className="btn-outline"
                   >
-                    {generateArtworkMutation.isPending ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                        Generating...
-                      </>
-                    ) : (
-                      "Generate All Artwork"
-                    )}
+                    💡 Generation Tips
                   </Button>
                   <Button 
                     onClick={() => setCurrentStep(3)}
