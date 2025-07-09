@@ -226,3 +226,10 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Improved 3D model viewer with blob URL handling for better cross-origin file loading
   - Added comprehensive debugging and recovery tools for troubleshooting model visibility issues
   - System now correctly displays all generated models with proper name associations
+- **January 2025**: Enhanced Game Wizard with step navigation and improved cancel functionality
+  - Added navigation buttons to 3D Models and Scripts steps allowing users to review previous steps
+  - Fixed cancel button to properly stop 3D generation and prevent auto-restoration when returning to projects
+  - Implemented cancellation flag system that prevents resuming cancelled generations
+  - Enhanced user experience during long 3D generation processes with step-by-step navigation
+  - Users can now freely navigate between wizard steps while background processes continue
+  - Cancel functionality now saves cancellation state and respects user decisions across sessions
