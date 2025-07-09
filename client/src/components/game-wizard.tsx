@@ -132,6 +132,8 @@ export default function GameWizard() {
 
   const generateArtworkMutation = useMutation({
     mutationFn: async ({ type, name, description, theme }: { type: string; name: string; description: string; theme: string }) => {
+      console.log("Generating artwork for:", { type, name, description, theme });
+      
       const endpoint = type === 'card' ? '/api/ai/generate-card-art' : 
                      type === 'miniature' ? '/api/ai/generate-miniature-art' : 
                      '/api/ai/generate-map-art';
@@ -140,8 +142,12 @@ export default function GameWizard() {
                    type === 'miniature' ? { miniatureName: name, miniatureDescription: description, theme } :
                    { mapName: name, mapDescription: description, theme };
       
+      console.log("Artwork API request:", { endpoint, body });
+      
       const response = await apiRequest("POST", endpoint, body);
-      return await response.json();
+      const data = await response.json();
+      console.log("Artwork API response:", data);
+      return data;
     },
     onSuccess: (data, variables) => {
       const { type, name } = variables;
@@ -668,7 +674,13 @@ export default function GameWizard() {
                   Back to Concept
                 </Button>
                 <Button 
-                  onClick={() => setCurrentStep(2)}
+                  onClick={() => {
+                    // Auto-select all items for artwork generation
+                    setSelectedCards(generatedContent.cardIdeas?.map(card => card.name) || []);
+                    setSelectedMiniatures(generatedContent.miniatureIdeas?.map(miniature => miniature.name) || []);
+                    setSelectedMaps(generatedContent.mapIdeas?.map(map => map.name) || []);
+                    setCurrentStep(2);
+                  }}
                   className="btn-primary"
                 >
                   Generate Artwork
@@ -808,12 +820,46 @@ export default function GameWizard() {
                 >
                   Back to Content
                 </Button>
-                <Button 
-                  onClick={() => setCurrentStep(3)}
-                  className="btn-primary"
-                >
-                  Finalize Game
-                </Button>
+                <div className="flex gap-3">
+                  <Button 
+                    onClick={() => {
+                      // Generate artwork for all selected items
+                      selectedCards.forEach(cardName => {
+                        const card = generatedContent.cardIdeas?.find(c => c.name === cardName);
+                        if (card) {
+                          handleGenerateArtwork('card', card.name, card.description);
+                        }
+                      });
+                      selectedMiniatures.forEach(miniatureName => {
+                        const miniature = generatedContent.miniatureIdeas?.find(m => m.name === miniatureName);
+                        if (miniature) {
+                          handleGenerateArtwork('miniature', miniature.name, miniature.description);
+                        }
+                      });
+                      generatedContent.mapIdeas?.forEach(map => {
+                        handleGenerateArtwork('map', map.name, map.description);
+                      });
+                    }}
+                    disabled={generateArtworkMutation.isPending}
+                    variant="outline"
+                    className="btn-outline"
+                  >
+                    {generateArtworkMutation.isPending ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                        Generating...
+                      </>
+                    ) : (
+                      "Generate All Artwork"
+                    )}
+                  </Button>
+                  <Button 
+                    onClick={() => setCurrentStep(3)}
+                    className="btn-primary"
+                  >
+                    Finalize Game
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>

@@ -320,7 +320,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/ai/generate-card-art", async (req, res) => {
     try {
       const { cardName, cardDescription, theme } = req.body;
+      console.log("Card artwork request:", { cardName, cardDescription, theme });
       const artwork = await generateCardArtwork(cardName, cardDescription, theme);
+      console.log("Card artwork response:", artwork);
       res.json(artwork);
     } catch (error) {
       console.error("Card artwork generation error:", error);
@@ -331,7 +333,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/ai/generate-miniature-art", async (req, res) => {
     try {
       const { miniatureName, miniatureDescription, theme } = req.body;
+      console.log("Miniature artwork request:", { miniatureName, miniatureDescription, theme });
       const artwork = await generateMiniatureArtwork(miniatureName, miniatureDescription, theme);
+      console.log("Miniature artwork response:", artwork);
       res.json(artwork);
     } catch (error) {
       console.error("Miniature artwork generation error:", error);
@@ -342,7 +346,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/ai/generate-map-art", async (req, res) => {
     try {
       const { mapName, mapDescription, theme } = req.body;
+      console.log("Map artwork request:", { mapName, mapDescription, theme });
       const artwork = await generateMapArtwork(mapName, mapDescription, theme);
+      console.log("Map artwork response:", artwork);
       res.json(artwork);
     } catch (error) {
       console.error("Map artwork generation error:", error);
