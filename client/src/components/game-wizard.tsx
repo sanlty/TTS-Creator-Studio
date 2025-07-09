@@ -1456,7 +1456,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     { title: "Game Concept", icon: Wand2 },
     { title: "Review Content", icon: FileText },
     { title: "Generate Artwork", icon: ImageIcon },
-    { title: "Generate 3D Models", icon: Crown },
+    { title: "Generate 3D Miniatures", icon: Crown },
     { title: "Generate Scripts", icon: Code },
     { title: "Finalize Game", icon: CheckCircle }
   ];
@@ -3010,14 +3010,14 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Crown className="text-accent-teal" />
-              Generate 3D Models
+              Generate 3D Miniatures
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="bg-navy-light rounded-lg p-6">
-              <h3 className="text-lg font-semibold mb-3">3D Model Generation</h3>
+              <h3 className="text-lg font-semibold mb-3">3D Miniature Generation</h3>
               <p className="text-text-secondary mb-4">
-                Transform your 2D artwork into 3D models for enhanced Tabletop Simulator gameplay.
+                Transform your 2D miniature artwork into 3D models for enhanced Tabletop Simulator gameplay. Maps will remain as 2D table-sized boards optimized for strategic gameplay.
               </p>
               
               <div className="grid md:grid-cols-2 gap-6 mb-6">
@@ -3052,7 +3052,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                 </div>
                 
                 <div className="space-y-4">
-                  <h4 className="font-medium">Selected Maps ({selectedMaps.length})</h4>
+                  <h4 className="font-medium">Table-Sized Maps ({selectedMaps.length})</h4>
                   <div className="space-y-2 max-h-48 overflow-y-auto">
                     {selectedMaps.map(mapName => (
                       <div key={mapName} className="flex items-center justify-between bg-navy rounded p-3">
@@ -3067,35 +3067,31 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                           <span className="text-sm">{mapName}</span>
                         </div>
                         <div className="text-xs">
-                          {map3DModels[mapName] ? (
-                            <span className="text-green-400">✓ 3D Model Ready</span>
-                          ) : (
-                            <span className="text-text-secondary">No 3D model</span>
-                          )}
+                          <span className="text-blue-400">✓ 2D Battle Map</span>
                         </div>
                       </div>
                     ))}
                     {selectedMaps.length === 0 && (
-                      <p className="text-text-secondary text-sm">No maps selected for 3D generation</p>
+                      <p className="text-text-secondary text-sm">No maps selected for your game</p>
                     )}
                   </div>
                 </div>
               </div>
               
               <div className="bg-navy rounded-lg p-4 mb-4">
-                <h4 className="font-medium mb-2">3D Model Benefits:</h4>
+                <h4 className="font-medium mb-2">3D Miniature Benefits:</h4>
                 <ul className="text-sm text-text-secondary space-y-1">
-                  <li>• Enhanced visual gameplay with dimensional models</li>
+                  <li>• Enhanced visual gameplay with dimensional miniatures</li>
                   <li>• Automatic physics and collision detection</li>
                   <li>• Professional appearance in Tabletop Simulator</li>
-                  <li>• Improved immersion for players</li>
+                  <li>• Maps remain as 2D table-sized boards for strategic gameplay</li>
                 </ul>
               </div>
               
               <div className="space-y-3">
                 <Button
                   onClick={start3DModelGeneration}
-                  disabled={generating3DModels || generate3DModelsMutation.isPending || restoringGeneration || (selectedMiniatures.length === 0 && selectedMaps.length === 0)}
+                  disabled={generating3DModels || generate3DModelsMutation.isPending || restoringGeneration || selectedMiniatures.length === 0}
                   className="btn-primary w-full"
                 >
                   {restoringGeneration ? (
@@ -3106,12 +3102,12 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                   ) : generating3DModels || generate3DModelsMutation.isPending ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Generating 3D Models... (This may take 5-15 minutes)
+                      Generating 3D Miniatures... (This may take 5-15 minutes)
                     </>
                   ) : (
                     <>
                       <Crown className="mr-2 h-4 w-4" />
-                      Generate 3D Models
+                      Generate 3D Miniatures
                     </>
                   )}
                 </Button>

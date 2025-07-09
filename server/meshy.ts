@@ -179,36 +179,8 @@ export async function generateMultiple3DModelsWithSaving(request: Generate3DMode
     }
   }
   
-  // Generate maps one by one, saving each completion with exact names
-  for (const mapId of request.selectedMaps) {
-    const imageUrl = request.mapArtwork[mapId];
-    if (imageUrl && !map3DModels[mapId]) {
-      try {
-        console.log(`Starting 3D generation for map: ${mapId}`);
-        const objUrl = await generateImageTo3D(imageUrl, 'map');
-        // Use the exact mapId as the key to ensure name consistency
-        map3DModels[mapId] = objUrl;
-        
-        // Get fresh project data to avoid overwriting other concurrent updates
-        const currentProject = await storage.getProject(projectId);
-        const currentData = currentProject?.data as any || {};
-        
-        // Save progress immediately with exact name
-        await storage.updateProject(projectId, {
-          data: { 
-            ...currentData, 
-            map3DModels: { 
-              ...(currentData.map3DModels || {}), 
-              [mapId]: objUrl 
-            }
-          }
-        });
-        console.log(`Saved 3D model for map: ${mapId} -> ${objUrl}`);
-      } catch (error: any) {
-        console.error(`Failed to generate 3D model for map ${mapId}:`, error);
-      }
-    }
-  }
+  // Maps remain as 2D table-sized boards - no 3D generation needed
+  console.log(`Skipping 3D generation for ${request.selectedMaps.length} maps - using 2D table-sized boards instead`);
   
   console.log('3D model generation completed for all items');
 }
@@ -259,33 +231,8 @@ export async function generateMultiple3DModels(request: Generate3DModelsRequest)
     }
   }
 
-  // Generate 3D models for selected maps (as terrain pieces) - only if no plan limit reached
-  if (!planLimitReached) {
-    for (const mapId of request.selectedMaps) {
-      const imageUrl = request.mapArtwork[mapId];
-      if (imageUrl) {
-        try {
-          const objUrl = await generateImageTo3D(imageUrl, 'map');
-          map3DModels[mapId] = objUrl;
-        } catch (error: any) {
-          console.error(`Error generating 3D model for map ${mapId}:`, error);
-          
-          // Handle specific Meshy API errors
-          if (error.message && error.message.includes('free plan is no longer supported')) {
-            errors.push('3D model generation requires a paid Meshy plan. The free plan no longer supports new tasks. Please upgrade at https://www.meshy.ai/settings/subscription');
-            planLimitReached = true;
-            break;
-          } else if (error.message && error.message.includes('quota')) {
-            errors.push('Meshy API quota exceeded. Please wait or upgrade your plan.');
-            planLimitReached = true;
-            break;
-          } else {
-            errors.push(`Failed to generate 3D model for map ${mapId}: ${error.message}`);
-          }
-        }
-      }
-    }
-  }
+  // Maps remain as 2D table-sized boards - no 3D generation needed
+  console.log(`Skipping 3D generation for ${request.selectedMaps.length} maps - using 2D table-sized boards instead`);
 
   const status = planLimitReached ? 'failed' : 
                  (errors.length === 0 ? 'completed' : 

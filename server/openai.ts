@@ -172,7 +172,7 @@ export async function generateMapArtwork(mapName: string, mapDescription: string
   try {
     const response = await openai.images.generate({
       model: "dall-e-3",
-      prompt: `Tabletop game board map for "${mapName}". ${mapDescription}. Art style: ${theme} theme, top-down view, game board layout, clear grid or hex pattern, detailed terrain features, suitable for tabletop gaming, high contrast for visibility`,
+      prompt: `Professional tabletop game battle map for "${mapName}". ${mapDescription}. Square table-sized board layout, ${theme} theme, overhead bird's-eye view, strategic game board design with clear terrain features, visible grid lines or hexagonal pattern, high contrast colors for gameplay visibility, suitable for miniature placement, detailed battlefield terrain, professional board game quality`,
       n: 1,
       size: "1024x1024",
       quality: "standard",

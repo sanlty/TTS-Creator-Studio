@@ -236,3 +236,10 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Implemented cancellation flag system that prevents resuming cancelled generations
   - Cancel functionality now saves cancellation state and respects user decisions across sessions
   - Removed redundant navigation buttons from individual steps in favor of persistent top navigation
+- **January 2025**: Optimized map generation for table-sized 2D gameplay instead of 3D models
+  - Changed Step 3 from "Generate 3D Models" to "Generate 3D Miniatures" to clarify focus
+  - Maps now remain as 2D table-sized battle maps optimized for strategic tabletop gameplay
+  - Enhanced map artwork generation prompts to create professional overhead battle maps with grid patterns
+  - Removed 3D model generation for maps to focus on miniature 3D conversion only
+  - Maps display as "2D Battle Map" status instead of showing missing 3D models
+  - Improved user experience by setting clear expectations about map format
