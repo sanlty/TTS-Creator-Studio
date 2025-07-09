@@ -466,13 +466,17 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   const generateScriptMutation = useMutation({
     mutationFn: async () => {
       const rules = editableRules || generatedContent?.rules || "";
-      return apiRequest("POST", "/api/ai/generate-script", {
+      const response = await apiRequest("POST", "/api/ai/generate-script", {
         gameRules: rules,
         components: generatedContent,
         concept
       });
+      const data = await response.json();
+      console.log("Script generation API response:", data);
+      return data;
     },
     onSuccess: (data) => {
+      console.log("Script generation success:", { hasScript: !!data.script, scriptLength: data.script?.length || 0 });
       setGeneratedScript(data.script);
       setEditableScript(data.script);
       toast({
@@ -2010,6 +2014,13 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                     placeholder="Generated TTS Lua script will appear here..."
                     readOnly={!isEditingScript}
                   />
+                  <div className="text-xs text-gray-400 mt-2">
+                    Debug: Script length: {(editableScript || generatedScript || "").length} characters
+                    <br />
+                    Has generatedScript: {!!generatedScript} | Has editableScript: {!!editableScript}
+                    <br />
+                    Generated preview: {generatedScript ? generatedScript.substring(0, 50) + "..." : "none"}
+                  </div>
                   <div className="flex gap-2 mt-3">
                     <Button
                       variant="outline"
@@ -2042,6 +2053,16 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                       disabled={!generatedScript && !editableScript}
                     >
                       Copy Script
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        console.log("Debug script state:", { generatedScript, editableScript });
+                        setEditableScript("-- Test script content\nfunction onLoad()\n    print('Hello TTS!')\nend");
+                      }}
+                    >
+                      Test Script
                     </Button>
                   </div>
                 </div>
