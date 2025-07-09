@@ -480,6 +480,22 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     }
   }, [generatedContent]);
   
+  // Initialize card frame colors when cards are selected, but only if they don't already have colors
+  useEffect(() => {
+    if (selectedCards.length > 0) {
+      const newColors: Record<string, string> = {};
+      selectedCards.forEach(cardName => {
+        if (!cardFrameColors[cardName]) {
+          newColors[cardName] = '#8B5CF6'; // Default purple, but explicitly set
+        }
+      });
+      
+      if (Object.keys(newColors).length > 0) {
+        setCardFrameColors(prev => ({ ...prev, ...newColors }));
+      }
+    }
+  }, [selectedCards]);
+  
   // Save As dialog state
   const [showSaveAsDialog, setShowSaveAsDialog] = useState(false);
   const [saveAsName, setSaveAsName] = useState("");
@@ -742,6 +758,14 @@ export default function GameWizard({ initialData }: GameWizardProps) {
 
   const saveProjectMutation = useMutation({
     mutationFn: async (finalSave = false) => {
+      // Ensure all selected cards have explicit frame colors before saving
+      const completeFrameColors = { ...cardFrameColors };
+      selectedCards.forEach(cardName => {
+        if (!completeFrameColors[cardName]) {
+          completeFrameColors[cardName] = '#8B5CF6'; // Default purple, but now explicitly saved
+        }
+      });
+      
       const projectData = {
         name: `${concept.genre} Game - ${concept.theme}`,
         description: concept.description,
@@ -766,7 +790,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           generatedScript,
           editableScript,
           cardFrames,
-          cardFrameColors,
+          cardFrameColors: completeFrameColors, // Save the complete frame colors
           editableCardDescriptions, // Include edited card descriptions
           wizardProgress: {
             conceptComplete: !!generatedContent,

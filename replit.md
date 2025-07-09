@@ -258,3 +258,8 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Miniatures now generate with proper proportional circular bases visible at the feet
   - Enhanced prompts ensure standard tabletop gaming miniature aesthetics with professional base design
   - Circular bases improve 3D model conversion quality and authentic gaming miniature appearance
+- **January 2025**: Fixed card frame color persistence bug where colors reverted to default purple on project reload
+  - Enhanced save functionality to explicitly save frame colors for all selected cards before database storage
+  - Added initialization logic to set default colors for new cards while preserving existing user-chosen colors
+  - Fixed issue where cards without saved colors would revert to purple instead of maintaining user selections
+  - Card frame colors now persist correctly across project save/load cycles with proper state management
