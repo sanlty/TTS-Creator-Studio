@@ -237,7 +237,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         // Clear restoration flag after state is set
         setTimeout(() => {
           setRestoringGeneration(false);
-        }, 500);
+          console.log('Restoration complete - normal progress tracking can resume');
+        }, 1000);
         
         console.log('State restoration complete - progress should be:', initialProgress + '%');
         
@@ -813,8 +814,15 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       generating3DModels,
       mutationPending: generate3DModelsMutation.isPending,
       modelGenerationStartTime,
-      currentProgress: modelGenerationProgress
+      currentProgress: modelGenerationProgress,
+      restoringGeneration
     });
+    
+    // Don't interfere with restoration process
+    if (restoringGeneration) {
+      console.log('Skipping progress tracking during restoration');
+      return;
+    }
     
     if (generating3DModels || generate3DModelsMutation.isPending) {
       // Use existing start time or current time
@@ -843,11 +851,14 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         console.log('Progress already set, not overriding:', modelGenerationProgress);
       }
       
-      progressInterval = setInterval(() => {
-        const elapsed = Date.now() - startTime;
-        const progress = Math.min(95, (elapsed / totalExpectedTime) * 100); // Cap at 95% until completion
-        setModelGenerationProgress(progress);
-      }, 1000);
+      // Start progress interval only if not restoring
+      if (!restoringGeneration) {
+        progressInterval = setInterval(() => {
+          const elapsed = Date.now() - startTime;
+          const progress = Math.min(95, (elapsed / totalExpectedTime) * 100); // Cap at 95% until completion
+          setModelGenerationProgress(progress);
+        }, 1000);
+      }
     } else if (!generating3DModels && !generate3DModelsMutation.isPending && modelGenerationProgress < 100) {
       // Only reset if we're not completing
       console.log('Resetting progress tracking');
@@ -860,7 +871,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         clearInterval(progressInterval);
       }
     };
-  }, [generating3DModels, generate3DModelsMutation.isPending, modelGenerationStartTime]);
+  }, [generating3DModels, generate3DModelsMutation.isPending, modelGenerationStartTime, restoringGeneration]);
 
   // Steam Workshop Guide mutation - shows instructions instead of uploading
   const uploadToWorkshopMutation = useMutation({
