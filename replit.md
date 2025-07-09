@@ -133,3 +133,10 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Individual artwork generation for each card organized by deck folders
   - Visual component list displays deck organization with quantity specifications
   - Automatic asset synchronization with deck-based component structure
+- **January 2025**: Added dedicated scripting step to Game Wizard for automated TTS Lua script generation
+  - New Step 4: "Generate Scripts" creates comprehensive TTS Lua scripts based on game rules
+  - AI generates scripts that automate game setup, turn management, card mechanics, and victory conditions
+  - Scripts include proper TTS API usage with modular, well-commented, production-ready code
+  - Copy-to-clipboard functionality for easy script integration into Tabletop Simulator
+  - Progress tracking updated to 5-step workflow with script generation completion indicator
+  - Complete automation of game mechanics described in rules into executable TTS scripts

@@ -345,7 +345,7 @@ export default function Projects() {
                             Game Wizard Progress
                           </span>
                           <Badge variant="outline" className="text-xs">
-                            Step {(project.data.currentStep || 0) + 1} of 4
+                            Step {(project.data.currentStep || 0) + 1} of 5
                           </Badge>
                         </div>
                         {project.data.wizardProgress && (
@@ -353,6 +353,7 @@ export default function Projects() {
                             {project.data.wizardProgress.conceptComplete && <div>✓ Concept created</div>}
                             {project.data.wizardProgress.contentReviewed && <div>✓ Content generated</div>}
                             {project.data.wizardProgress.artworkGenerated && <div>✓ Artwork created</div>}
+                            {project.data.wizardProgress.scriptGenerated && <div>✓ Scripts generated</div>}
                             {project.data.wizardProgress.gameFinalized && <div>✓ Game finalized</div>}
                           </div>
                         )}

@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertProjectSchema, insertScriptTemplateSchema, insertDeckCardSchema, insertMiniatureSchema, insertGameSessionSchema } from "@shared/schema";
 import multer from "multer";
-import { generateGameContent, generateCardArtwork, generateMiniatureArtwork, generateMapArtwork, refineGameRules, regenerateStory, regenerateRules, syncAssetsWithRules, type GameConcept } from "./openai";
+import { generateGameContent, generateCardArtwork, generateMiniatureArtwork, generateMapArtwork, refineGameRules, regenerateStory, regenerateRules, syncAssetsWithRules, generateTTSScript, type GameConcept } from "./openai";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import axios from "axios";
 import { uploadToSteamCloud, uploadGeneratedImageToSteam } from "./steam";
@@ -478,6 +478,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Asset sync error:", error);
       res.status(500).json({ message: "Failed to sync assets with rules" });
+    }
+  });
+
+  app.post("/api/ai/generate-script", async (req, res) => {
+    try {
+      const { gameRules, components, concept } = req.body;
+      const script = await generateTTSScript(gameRules, components, concept);
+      res.json({ script });
+    } catch (error) {
+      console.error("Script generation error:", error);
+      res.status(500).json({ message: "Failed to generate TTS script" });
     }
   });
 

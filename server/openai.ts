@@ -338,6 +338,63 @@ Respond with JSON in this exact format:
   }
 }
 
+export async function generateTTSScript(gameRules: string, components: GeneratedContent, concept: GameConcept): Promise<string> {
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+      messages: [
+        {
+          role: "system",
+          content: `You are an expert Tabletop Simulator Lua scripting developer. Generate comprehensive Lua scripts that automate the game mechanics described in the rules. 
+
+Create scripts that handle:
+- Game setup and component spawning
+- Turn management and player actions
+- Card mechanics and deck management
+- Miniature movement and combat
+- Victory condition checking
+- UI elements for game state
+
+Use proper TTS Lua API functions and follow best practices for TTS scripting.`
+        },
+        {
+          role: "user",
+          content: `Game Concept:
+Genre: ${concept.genre}
+Theme: ${concept.theme}
+Player Count: ${concept.playerCount}
+Complexity: ${concept.complexity}
+
+Game Rules:
+${gameRules}
+
+Components:
+Decks: ${components.componentList?.decks?.map(deck => 
+  `${deck.deckName}: ${deck.cards.map(card => `${card.name} (x${card.quantity})`).join(', ')}`
+).join('; ') || 'None'}
+Miniatures: ${components.miniatureIdeas?.map(m => m.name).join(', ') || 'None'}
+Maps: ${components.mapIdeas?.map(m => m.name).join(', ') || 'None'}
+
+Generate a comprehensive TTS Lua script that automates the game mechanics described in the rules. Include:
+
+1. Global script with game setup, turn management, and victory conditions
+2. Object scripts for cards with their specific mechanics
+3. Board/table scripts for map interactions
+4. UI creation for game state tracking
+5. Helper functions for common operations
+
+Make the script modular, well-commented, and production-ready for Tabletop Simulator.`
+        }
+      ]
+    });
+
+    return response.choices[0].message.content || "-- Failed to generate script";
+  } catch (error) {
+    console.error("Failed to generate TTS script:", error);
+    throw new Error("Failed to generate TTS script: " + (error as Error).message);
+  }
+}
+
 export async function refineGameRules(currentRules: string, feedback: string): Promise<string> {
   try {
     const response = await openai.chat.completions.create({

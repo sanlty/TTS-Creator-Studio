@@ -31,7 +31,8 @@ import {
   Upload,
   Crop,
   RotateCw,
-  ArrowRightLeft
+  ArrowRightLeft,
+  Code
 } from "lucide-react";
 
 interface GameConcept {
@@ -90,6 +91,7 @@ interface GameWizardProps {
 export default function GameWizard({ initialData }: GameWizardProps) {
   const { toast } = useToast();
   const [currentStep, setCurrentStep] = useState(initialData?.currentStep || 0);
+  const [generatedScript, setGeneratedScript] = useState<string>("");
   const [generationProgress, setGenerationProgress] = useState(0);
   
   // Debug initial data loading
@@ -409,10 +411,12 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           mapArtwork,
           currentStep,
           editableStory, // Include the editable story at top level for easier access
+          generatedScript,
           wizardProgress: {
             conceptComplete: !!generatedContent,
             contentReviewed: currentStep >= 1,
             artworkGenerated: currentStep >= 2,
+            scriptGenerated: currentStep >= 3 && !!generatedScript,
             gameFinalized: finalSave
           },
           projectId: currentProjectId
@@ -452,6 +456,32 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       saveProjectMutation.mutate(false);
     }
   };
+
+  // Script generation mutation
+  const generateScriptMutation = useMutation({
+    mutationFn: async () => {
+      const rules = editableRules || generatedContent?.rules || "";
+      return apiRequest("POST", "/api/ai/generate-script", {
+        gameRules: rules,
+        components: generatedContent,
+        concept
+      });
+    },
+    onSuccess: (data) => {
+      setGeneratedScript(data.script);
+      toast({
+        title: "Script Generated!",
+        description: "TTS Lua script has been generated for your game.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Generation Failed",
+        description: "Failed to generate TTS script. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
 
   // Image upload mutation
   const uploadImageMutation = useMutation({
@@ -750,6 +780,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     { title: "Game Concept", icon: Wand2 },
     { title: "Review Content", icon: FileText },
     { title: "Generate Artwork", icon: ImageIcon },
+    { title: "Generate Scripts", icon: Code },
     { title: "Finalize Game", icon: CheckCircle }
   ];
 
@@ -1905,7 +1936,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                     onClick={() => setCurrentStep(3)}
                     className="btn-primary"
                   >
-                    Finalize Game
+                    Continue to Script Generation
+                    <Code className="ml-2 h-4 w-4" />
                   </Button>
                 </div>
               </div>
@@ -1915,6 +1947,121 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       )}
 
       {currentStep === 3 && (
+        <Card className="navy-card border rounded-xl">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Code className="text-accent-teal" />
+              Generate TTS Scripts
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="bg-navy-light rounded-lg p-6">
+              <h3 className="text-lg font-semibold mb-3">Automated Script Generation</h3>
+              <p className="text-text-secondary mb-4">
+                Generate comprehensive Tabletop Simulator Lua scripts that automate the game mechanics described in your rules.
+              </p>
+              
+              {!generatedScript ? (
+                <div className="space-y-4">
+                  <div className="bg-navy rounded-lg p-4">
+                    <h4 className="font-medium mb-2">Script Features:</h4>
+                    <ul className="text-sm text-text-secondary space-y-1">
+                      <li>• Game setup and component spawning</li>
+                      <li>• Turn management and player actions</li>
+                      <li>• Card mechanics and deck management</li>
+                      <li>• Miniature movement and combat</li>
+                      <li>• Victory condition checking</li>
+                      <li>• UI elements for game state tracking</li>
+                    </ul>
+                  </div>
+                  
+                  <Button
+                    onClick={() => generateScriptMutation.mutate()}
+                    disabled={generateScriptMutation.isPending}
+                    className="btn-primary w-full"
+                  >
+                    {generateScriptMutation.isPending ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Generating TTS Scripts...
+                      </>
+                    ) : (
+                      <>
+                        <Code className="mr-2 h-4 w-4" />
+                        Generate TTS Scripts
+                      </>
+                    )}
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="bg-green-900/20 border border-green-500/20 rounded-lg p-4">
+                    <h4 className="text-green-400 font-medium mb-2">Scripts Generated Successfully!</h4>
+                    <p className="text-green-300/80 text-sm">
+                      TTS Lua scripts have been generated based on your game rules and components.
+                    </p>
+                  </div>
+                  
+                  <div className="bg-navy rounded-lg p-4">
+                    <div className="flex items-center justify-between mb-3">
+                      <h4 className="font-medium">Generated Script</h4>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          navigator.clipboard.writeText(generatedScript);
+                          toast({
+                            title: "Copied!",
+                            description: "Script copied to clipboard.",
+                          });
+                        }}
+                      >
+                        Copy Script
+                      </Button>
+                    </div>
+                    <div className="max-h-96 overflow-y-auto">
+                      <pre className="text-xs bg-black/50 rounded p-3 text-green-400 font-mono">
+                        {generatedScript}
+                      </pre>
+                    </div>
+                  </div>
+                  
+                  <Button
+                    onClick={() => generateScriptMutation.mutate()}
+                    disabled={generateScriptMutation.isPending}
+                    variant="outline"
+                    className="btn-outline"
+                  >
+                    <RefreshCw className="mr-2 h-4 w-4" />
+                    Regenerate Scripts
+                  </Button>
+                </div>
+              )}
+            </div>
+            
+            <div className="flex justify-between">
+              <Button
+                onClick={() => setCurrentStep(2)}
+                variant="outline"
+                className="btn-outline"
+              >
+                Back to Artwork
+              </Button>
+              {generatedScript && (
+                <Button
+                  onClick={() => setCurrentStep(4)}
+                  className="btn-primary"
+                >
+                  Continue to Final Review
+                  <CheckCircle className="ml-2 h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {currentStep === 4 && (
         <Card className="navy-card border rounded-xl">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
