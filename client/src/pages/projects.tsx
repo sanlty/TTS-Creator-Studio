@@ -348,11 +348,21 @@ export default function Projects() {
                             Step {(project.data.currentStep || 0) + 1} of 5
                           </Badge>
                         </div>
+                        
+                        {/* Component counts */}
+                        {(project.data.cardArtwork || project.data.miniatureArtwork || project.data.mapArtwork) && (
+                          <div className="text-xs text-gray-600 dark:text-gray-400 mb-2 grid grid-cols-2 gap-1">
+                            <div>🎨 {Object.keys(project.data.cardArtwork || {}).length + Object.keys(project.data.miniatureArtwork || {}).length + Object.keys(project.data.mapArtwork || {}).length} artwork</div>
+                            <div>🎯 {Object.keys(project.data.miniature3DModels || {}).length + Object.keys(project.data.map3DModels || {}).length} 3D models</div>
+                          </div>
+                        )}
+                        
                         {project.data.wizardProgress && (
                           <div className="text-xs text-indigo-600 dark:text-indigo-400 space-y-1">
                             {project.data.wizardProgress.conceptComplete && <div>✓ Concept created</div>}
                             {project.data.wizardProgress.contentReviewed && <div>✓ Content generated</div>}
                             {project.data.wizardProgress.artworkGenerated && <div>✓ Artwork created</div>}
+                            {(project.data.miniature3DModels || project.data.map3DModels) && <div>✓ 3D models generated</div>}
                             {project.data.wizardProgress.scriptGenerated && <div>✓ Scripts generated</div>}
                             {project.data.wizardProgress.gameFinalized && <div>✓ Game finalized</div>}
                           </div>
