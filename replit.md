@@ -268,6 +268,15 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Added initialization logic to set default colors for new cards while preserving existing user-chosen colors
   - Fixed issue where cards without saved colors would revert to purple instead of maintaining user selections
   - Card frame colors now persist correctly across project save/load cycles with proper state management
+- **January 2025**: Implemented comprehensive card finalization with automatic text overlay compositing
+  - Card finalization now composites artwork + frame + card name + card description into single Imgur images
+  - Added SVG-based text rendering with semi-transparent backgrounds for optimal readability in TTS
+  - Card names display at top center with bold white text on dark background
+  - Card descriptions wrap to multiple lines (max 3 lines) at bottom with proper text formatting
+  - All finalized cards now upload to Imgur instead of Steam Cloud for reliable TTS compatibility
+  - Fixed TTS export to prioritize finalized Imgur URLs over original artwork URLs
+  - Maps also upload to Imgur with compression for consistent hosting across all game components
+  - Complete text overlay system ensures all card information is visible directly on the card in TTS
 - **January 2025**: Enhanced Game Concept form with detailed fields for superior AI content generation
   - Reorganized form into intuitive tabbed interface: Basics, Mechanics & Goals, Story & Atmosphere, Components & Features
   - Added specific fields: Setting, Atmosphere, Victory Conditions, Story Elements, Central Conflict, Target Audience, Key Features, Component Types

@@ -1764,7 +1764,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       }
       toast({
         title: "Card Finalized!",
-        description: `"${cardName}" has been saved and uploaded to Steam Cloud.`,
+        description: `"${cardName}" has been saved and uploaded to Imgur with text overlays.`,
       });
     },
     onError: (error) => {

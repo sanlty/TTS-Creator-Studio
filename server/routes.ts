@@ -511,6 +511,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { cardName, cardArtwork, cardFrame, cardDescription, cardType, theme } = req.body;
       console.log("Card finalization request:", { cardName, cardType, theme });
+      console.log("Card description:", cardDescription);
+      console.log("Has frame:", !!cardFrame);
       
       let finalArtworkUrl;
       
