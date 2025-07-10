@@ -277,6 +277,8 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Fixed TTS export to prioritize finalized Imgur URLs over original artwork URLs
   - Maps also upload to Imgur with compression for consistent hosting across all game components
   - Complete text overlay system ensures all card information is visible directly on the card in TTS
+  - Enforced uniform card dimensions (350x490px, standard 5:7 playing card ratio) for all finalized cards
+  - Text overlays automatically scale and position correctly for consistent card layout across all game components
 - **January 2025**: Enhanced Game Concept form with detailed fields for superior AI content generation
   - Reorganized form into intuitive tabbed interface: Basics, Mechanics & Goals, Story & Atmosphere, Components & Features
   - Added specific fields: Setting, Atmosphere, Victory Conditions, Story Elements, Central Conflict, Target Audience, Key Features, Component Types

@@ -530,44 +530,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Composite the images using Sharp
         const sharp = (await import('sharp')).default;
         
+        // Standard playing card ratio: 2.5" x 3.5" = 5:7 ratio
+        const cardWidth = 350;
+        const cardHeight = 490;
+        
         // Create text overlays for card name and description
         const textOverlays = [];
         
-        // Card name overlay (top center)
+        // Card name overlay (top center) - positioned for card dimensions
         if (cardName) {
-          const nameWidth = Math.min(400, cardName.length * 20);
-          const nameHeight = 40;
+          const nameWidth = Math.min(320, cardName.length * 16);
+          const nameHeight = 35;
           const nameSvg = `
             <svg width="${nameWidth}" height="${nameHeight}">
-              <rect width="100%" height="100%" fill="rgba(0,0,0,0.7)" rx="5"/>
+              <rect width="100%" height="100%" fill="rgba(0,0,0,0.8)" rx="4"/>
               <text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" 
-                    fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="bold">
+                    fill="white" font-family="Arial, sans-serif" font-size="16" font-weight="bold">
                 ${cardName.replace(/[<>&'"]/g, (c) => ({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&#39;','"':'&quot;'}[c]))}
               </text>
             </svg>
           `;
           textOverlays.push({
             input: Buffer.from(nameSvg),
-            top: 20,
-            left: Math.floor((512 - nameWidth) / 2),
+            top: 15,
+            left: Math.floor((cardWidth - nameWidth) / 2),
             blend: 'over' as const
           });
         }
         
-        // Card description overlay (bottom area)
+        // Card description overlay (bottom area) - positioned for card dimensions
         if (cardDescription) {
-          const lines = cardDescription.match(/.{1,35}(\s|$)/g) || [cardDescription];
-          const maxLines = 3;
+          const lines = cardDescription.match(/.{1,30}(\s|$)/g) || [cardDescription];
+          const maxLines = 4;
           const displayLines = lines.slice(0, maxLines);
-          const descHeight = Math.max(60, displayLines.length * 20 + 20);
-          const descWidth = 480;
+          const descHeight = Math.max(50, displayLines.length * 18 + 16);
+          const descWidth = Math.min(320, cardWidth - 20);
           
           const descSvg = `
             <svg width="${descWidth}" height="${descHeight}">
-              <rect width="100%" height="100%" fill="rgba(0,0,0,0.8)" rx="5"/>
+              <rect width="100%" height="100%" fill="rgba(0,0,0,0.85)" rx="4"/>
               ${displayLines.map((line, i) => `
-                <text x="50%" y="${25 + i * 20}" text-anchor="middle" 
-                      fill="white" font-family="Arial, sans-serif" font-size="14">
+                <text x="50%" y="${20 + i * 18}" text-anchor="middle" 
+                      fill="white" font-family="Arial, sans-serif" font-size="12">
                   ${line.trim().replace(/[<>&'"]/g, (c) => ({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&#39;','"':'&quot;'}[c]))}
                 </text>
               `).join('')}
@@ -575,14 +579,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           `;
           textOverlays.push({
             input: Buffer.from(descSvg),
-            top: 512 - descHeight - 20,
-            left: Math.floor((512 - descWidth) / 2),
+            top: cardHeight - descHeight - 15,
+            left: Math.floor((cardWidth - descWidth) / 2),
             blend: 'over' as const
           });
         }
         
-        // Composite artwork + frame + text overlays
         const compositedBuffer = await sharp(artworkBuffer)
+          .resize(cardWidth, cardHeight, { fit: 'cover', position: 'center' })
           .composite([
             { input: frameBuffer, top: 0, left: 0, blend: 'over' },
             ...textOverlays
@@ -601,44 +605,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         const sharp = (await import('sharp')).default;
         
+        // Standard playing card ratio: 2.5" x 3.5" = 5:7 ratio
+        const cardWidth = 350;
+        const cardHeight = 490;
+        
         // Create text overlays for card name and description
         const textOverlays = [];
         
-        // Card name overlay (top center)
+        // Card name overlay (top center) - positioned for card dimensions
         if (cardName) {
-          const nameWidth = Math.min(400, cardName.length * 20);
-          const nameHeight = 40;
+          const nameWidth = Math.min(320, cardName.length * 16);
+          const nameHeight = 35;
           const nameSvg = `
             <svg width="${nameWidth}" height="${nameHeight}">
-              <rect width="100%" height="100%" fill="rgba(0,0,0,0.7)" rx="5"/>
+              <rect width="100%" height="100%" fill="rgba(0,0,0,0.8)" rx="4"/>
               <text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" 
-                    fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="bold">
+                    fill="white" font-family="Arial, sans-serif" font-size="16" font-weight="bold">
                 ${cardName.replace(/[<>&'"]/g, (c) => ({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&#39;','"':'&quot;'}[c]))}
               </text>
             </svg>
           `;
           textOverlays.push({
             input: Buffer.from(nameSvg),
-            top: 20,
-            left: Math.floor((512 - nameWidth) / 2),
+            top: 15,
+            left: Math.floor((cardWidth - nameWidth) / 2),
             blend: 'over' as const
           });
         }
         
-        // Card description overlay (bottom area)
+        // Card description overlay (bottom area) - positioned for card dimensions
         if (cardDescription) {
-          const lines = cardDescription.match(/.{1,35}(\s|$)/g) || [cardDescription];
-          const maxLines = 3;
+          const lines = cardDescription.match(/.{1,30}(\s|$)/g) || [cardDescription];
+          const maxLines = 4;
           const displayLines = lines.slice(0, maxLines);
-          const descHeight = Math.max(60, displayLines.length * 20 + 20);
-          const descWidth = 480;
+          const descHeight = Math.max(50, displayLines.length * 18 + 16);
+          const descWidth = Math.min(320, cardWidth - 20);
           
           const descSvg = `
             <svg width="${descWidth}" height="${descHeight}">
-              <rect width="100%" height="100%" fill="rgba(0,0,0,0.8)" rx="5"/>
+              <rect width="100%" height="100%" fill="rgba(0,0,0,0.85)" rx="4"/>
               ${displayLines.map((line, i) => `
-                <text x="50%" y="${25 + i * 20}" text-anchor="middle" 
-                      fill="white" font-family="Arial, sans-serif" font-size="14">
+                <text x="50%" y="${20 + i * 18}" text-anchor="middle" 
+                      fill="white" font-family="Arial, sans-serif" font-size="12">
                   ${line.trim().replace(/[<>&'"]/g, (c) => ({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&#39;','"':'&quot;'}[c]))}
                 </text>
               `).join('')}
@@ -646,15 +654,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           `;
           textOverlays.push({
             input: Buffer.from(descSvg),
-            top: 512 - descHeight - 20,
-            left: Math.floor((512 - descWidth) / 2),
+            top: cardHeight - descHeight - 15,
+            left: Math.floor((cardWidth - descWidth) / 2),
             blend: 'over' as const
           });
         }
         
-        // Composite artwork + text overlays (no frame)
+        // Composite artwork + text overlays (no frame) with standard card dimensions
         const compressedBuffer = await sharp(artworkBuffer)
-          .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
+          .resize(cardWidth, cardHeight, { fit: 'cover', position: 'center' })
           .composite(textOverlays)
           .jpeg({ quality: 30 })
           .toBuffer();
