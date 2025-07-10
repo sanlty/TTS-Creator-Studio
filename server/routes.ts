@@ -304,6 +304,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
         imageBuffer = Buffer.from(proxyResponse.data);
         console.log('Successfully fetched Imgur image via CORS proxy');
+        
+        // Validate the image buffer and convert to standard format
+        try {
+          // Test if Sharp can process this buffer and convert to JPEG if needed
+          imageBuffer = await sharp(imageBuffer)
+            .jpeg({ quality: 95 }) // Convert to JPEG to ensure compatibility
+            .toBuffer();
+          console.log('Image buffer validated and converted to JPEG format');
+        } catch (sharpError) {
+          console.error('Sharp validation failed:', sharpError);
+          throw new Error('Invalid image format received from proxy');
+        }
       } else {
         // For non-Imgur URLs, use standard fetch
         const response = await axios.get(imageUrl, { 
@@ -370,6 +382,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
         imageBuffer = Buffer.from(proxyResponse.data);
         console.log('Successfully fetched Imgur image via CORS proxy');
+        
+        // Validate the image buffer and convert to standard format
+        try {
+          // Test if Sharp can process this buffer and convert to JPEG if needed
+          imageBuffer = await sharp(imageBuffer)
+            .jpeg({ quality: 95 }) // Convert to JPEG to ensure compatibility
+            .toBuffer();
+          console.log('Image buffer validated and converted to JPEG format');
+        } catch (sharpError) {
+          console.error('Sharp validation failed:', sharpError);
+          throw new Error('Invalid image format received from proxy');
+        }
       } else {
         // For non-Imgur URLs, use standard fetch
         const response = await axios.get(imageUrl, { 
