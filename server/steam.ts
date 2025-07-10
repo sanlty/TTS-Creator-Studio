@@ -11,6 +11,8 @@ export async function uploadToImgBB(imageBuffer: Buffer): Promise<SteamUploadRes
       throw new Error('IMGBB_API_KEY environment variable not configured');
     }
     
+    console.log('Using ImgBB API key (first 8 chars):', apiKey.substring(0, 8) + '...');
+    
     // Create form data for ImgBB API - key goes in URL, not form data
     const formData = new FormData();
     formData.append('image', base64Image);
