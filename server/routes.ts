@@ -2569,25 +2569,36 @@ Generated using TTS Creator Studio - AI-powered game creation platform.
       console.log('File size:', buffer.length);
       console.log('First 16 bytes:', buffer.slice(0, 16).toString('hex'));
       
-      // Check if it's a valid GLB file
+      // Determine file type and set appropriate headers
+      let isGLB = false;
+      let isOBJ = false;
+      
+      // Check if it's a GLB file
       if (buffer.length >= 12) {
         const magic = buffer.readUInt32LE(0);
-        const version = buffer.readUInt32LE(4);
-        const length = buffer.readUInt32LE(8);
-        
-        console.log('GLB magic:', magic.toString(16), 'expected: 46546c67');
-        console.log('GLB version:', version);
-        console.log('GLB length:', length);
-        
-        // Check for valid GLB magic number
-        if (magic !== 0x46546C67) {
-          console.error('Invalid GLB magic number');
-          return res.status(422).json({ error: 'Invalid GLB file format' });
+        if (magic === 0x46546C67) {
+          isGLB = true;
+          console.log('Detected GLB file format');
         }
       }
-
-      // Set appropriate headers for GLB files
-      res.setHeader('Content-Type', 'model/gltf-binary');
+      
+      // Check if it's an OBJ file (text-based)
+      if (!isGLB) {
+        const text = buffer.slice(0, 1000).toString('utf8');
+        if (text.includes('v ') || text.includes('f ') || text.includes('#') || text.includes('mtllib') || text.includes('Blender')) {
+          isOBJ = true;
+          console.log('Detected OBJ file format');
+        }
+      }
+      
+      // Set appropriate content type
+      if (isGLB) {
+        res.setHeader('Content-Type', 'model/gltf-binary');
+      } else if (isOBJ) {
+        res.setHeader('Content-Type', 'text/plain');
+      } else {
+        res.setHeader('Content-Type', 'application/octet-stream');
+      }
       res.setHeader('Access-Control-Allow-Origin', '*');
       res.setHeader('Access-Control-Allow-Methods', 'GET');
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
