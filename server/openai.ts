@@ -491,19 +491,31 @@ Maps: ${(currentAssets.mapIdeas || []).map(m => `${m.name} (${m.type}): ${m.desc
 4. No extra assets are created beyond the component list
 5. All names match exactly (case-sensitive)
 
+**CRITICAL: All componentList fields MUST be arrays, never strings**
+
 Respond with JSON in this exact format:
 {
   "rules": "${currentRules}",
   "story": "${currentAssets.story || ''}",
   "componentList": {
-    "decks": [COPY EXACTLY FROM PROVIDED COMPONENT LIST - DO NOT MODIFY],
-    "miniatures": [COPY EXACTLY FROM PROVIDED COMPONENT LIST - DO NOT MODIFY],
-    "maps": [COPY EXACTLY FROM PROVIDED COMPONENT LIST - DO NOT MODIFY]
+    "decks": [ARRAY OF DECK OBJECTS - COPY EXACTLY],
+    "miniatures": [ARRAY OF STRINGS - COPY EXACTLY],
+    "maps": [ARRAY OF STRINGS - COPY EXACTLY]
   },
-  "cardIdeas": [CREATE ONE ENTRY FOR EACH CARD IN COMPONENT LIST WITH EXACT NAME MATCH],
-  "miniatureIdeas": [CREATE ONE ENTRY FOR EACH MINIATURE IN COMPONENT LIST WITH EXACT NAME MATCH],
-  "mapIdeas": [CREATE ONE ENTRY FOR EACH MAP IN COMPONENT LIST WITH EXACT NAME MATCH]
-}`
+  "cardIdeas": [ARRAY OF CARD OBJECTS],
+  "miniatureIdeas": [ARRAY OF MINIATURE OBJECTS],
+  "mapIdeas": [ARRAY OF MAP OBJECTS]
+}
+
+**ARRAY FORMAT REQUIREMENTS:**
+- decks: Array of objects with deckName and cards properties
+- miniatures: Array of strings (miniature names)  
+- maps: Array of strings (map names)
+- cardIdeas: Array of objects with name, type, description, mechanics, deckName
+- miniatureIdeas: Array of objects with name, type, description, role
+- mapIdeas: Array of objects with name, type, description, features
+
+**DO NOT use strings like "Extract from rules" - use empty arrays [] if no components exist**`
         }
       ],
       response_format: { type: "json_object" },
@@ -511,6 +523,21 @@ Respond with JSON in this exact format:
 
     const rawContent = response.choices[0].message.content || "{}";
     const result = JSON.parse(rawContent);
+    
+    // Ensure componentList arrays are properly formatted
+    if (!result.componentList) {
+      result.componentList = { decks: [], miniatures: [], maps: [] };
+    }
+    
+    // Convert any non-array values to proper arrays
+    result.componentList.decks = Array.isArray(result.componentList.decks) ? result.componentList.decks : [];
+    result.componentList.miniatures = Array.isArray(result.componentList.miniatures) ? result.componentList.miniatures : [];
+    result.componentList.maps = Array.isArray(result.componentList.maps) ? result.componentList.maps : [];
+    
+    // Ensure other arrays are properly formatted
+    result.cardIdeas = Array.isArray(result.cardIdeas) ? result.cardIdeas : [];
+    result.miniatureIdeas = Array.isArray(result.miniatureIdeas) ? result.miniatureIdeas : [];
+    result.mapIdeas = Array.isArray(result.mapIdeas) ? result.mapIdeas : [];
     return result as GeneratedContent;
   } catch (error) {
     console.error("Failed to sync assets with rules:", error);

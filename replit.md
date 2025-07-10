@@ -319,6 +319,9 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Fixed server-side array access issues in syncAssetsWithRules and generateTTSScript functions
   - Added comprehensive array protection for concept.mechanics, concept.victoryConditions, and concept.componentTypes
   - Resolved all "Failed to sync assets with rules" server errors with robust error handling
+  - Enhanced AI response validation to convert any non-array componentList fields to proper arrays
+  - Improved sync assets prompt to explicitly require array formatting and prevent string responses
+  - Added comprehensive type validation and error recovery for malformed OpenAI responses
 - **January 2025**: Implemented comprehensive card finalization with automatic text overlay compositing
   - Card finalization now composites artwork + frame + card name + card description into single Imgur images
   - Added SVG-based text rendering with semi-transparent backgrounds for optimal readability in TTS
