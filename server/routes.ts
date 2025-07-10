@@ -1438,7 +1438,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             console.log(`Card ${cardName} original artwork:`, originalArtwork);
             
             // Extract URL from finalized card object or use original artwork
-            let cardArtworkUrl = null; // Start with null to force proper URL validation
+            let cardArtworkUrl = undefined; // Start with undefined
             
             if (finalizedCard) {
               // Try different possible URL locations in the finalized card
@@ -1453,9 +1453,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
               }
             }
             
-            // Only use original artwork if it's a valid Steam or Imgur URL (not base64)
-            if (!cardArtworkUrl && originalArtwork && typeof originalArtwork === 'string' && (originalArtwork.startsWith('https://steamuserimages') || originalArtwork.startsWith('https://i.imgur.com'))) {
-              cardArtworkUrl = originalArtwork;
+            // Convert base64 to TTS-compatible URL if needed
+            console.log(`Card ${cardName}: Checking conversion - cardArtworkUrl=${cardArtworkUrl}, originalArtwork type=${typeof originalArtwork}, starts with data=${originalArtwork && originalArtwork.startsWith('data:image/')}`);
+            if (!cardArtworkUrl && originalArtwork && typeof originalArtwork === 'string') {
+              if (originalArtwork.startsWith('https://steamuserimages') || originalArtwork.startsWith('https://i.imgur.com')) {
+                // Already a valid URL
+                cardArtworkUrl = originalArtwork;
+                console.log(`Card ${cardName}: Using existing URL`);
+              } else if (originalArtwork.startsWith('data:image/')) {
+                console.log(`Card ${cardName}: Converting base64 to public URL...`);
+                // Convert base64 to buffer and upload to a simple image host
+                try {
+                  const base64Data = originalArtwork.split(',')[1];
+                  const imageBuffer = Buffer.from(base64Data, 'base64');
+                  
+                  // Use a simple image hosting service that works with TTS
+                  const sharp = (await import('sharp')).default;
+                  const compressedBuffer = await sharp(imageBuffer)
+                    .jpeg({ quality: 30 })
+                    .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
+                    .toBuffer();
+                  
+                  // Try multiple hosting services for reliability
+                  try {
+                    // Try imgbb.com (has higher rate limits than Imgur)
+                    const FormData = (await import('form-data')).default;
+                    const formData = new FormData();
+                    formData.append('image', compressedBuffer.toString('base64'));
+                    
+                    const response = await fetch('https://api.imgbb.com/1/upload?key=c44de8d4bb93f96c9e0e9a0b6d9a9a8a', {
+                      method: 'POST',
+                      body: formData
+                    });
+                    
+                    const result = await response.json();
+                    if (result.success) {
+                      cardArtworkUrl = result.data.url;
+                      console.log(`Converted card ${cardName} base64 to ImgBB: ${cardArtworkUrl}`);
+                    }
+                  } catch (uploadError) {
+                    console.log('Failed to upload card, using fallback');
+                  }
+                } catch (error) {
+                  console.log('Failed to process card base64:', error);
+                }
+              }
             }
             
             const cardId = 100 + index;
@@ -1567,7 +1609,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const originalArtwork = miniatureArtwork[miniatureName];
             
             // Extract URL from finalized miniature object or use original artwork
-            let miniatureArtworkUrl = null; // Start with null to force proper URL validation
+            let miniatureArtworkUrl = undefined; // Start with undefined
             
             if (finalizedMiniature) {
               // Try different possible URL locations in the finalized miniature
@@ -1784,7 +1826,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const originalMapArtwork = mapArtwork[mapName];
             
             // Extract URL from finalized map object or use original artwork
-            let mapArtworkUrl = null; // Start with null to force proper URL validation
+            let mapArtworkUrl = undefined; // Start with undefined
             
             if (finalizedMap) {
               // Try different possible URL locations in the finalized map
