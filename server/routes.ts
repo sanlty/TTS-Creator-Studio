@@ -284,26 +284,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { imageUrl, x, y, width, height } = req.body;
       console.log('Crop request:', { imageUrl, x, y, width, height });
       
-      // Retry logic for rate-limited requests
+      // Retry logic for rate-limited requests with exponential backoff
       let response;
-      let retries = 3;
+      let retries = 5;
       
       while (retries > 0) {
         try {
           response = await axios.get(imageUrl, { 
             responseType: 'arraybuffer',
-            timeout: 10000 // 10 second timeout
+            timeout: 15000, // 15 second timeout
+            headers: {
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+              'Accept': 'image/*',
+              'Cache-Control': 'no-cache'
+            }
           });
           break;
         } catch (fetchError: any) {
-          console.log(`Image fetch attempt failed (${4 - retries}/3):`, fetchError.response?.status);
+          console.log(`Image fetch attempt failed (${6 - retries}/5):`, fetchError.response?.status);
           
-          if (fetchError.response?.status === 429) {
-            // Rate limited, wait and retry
+          if (fetchError.response?.status === 429 || fetchError.code === 'ECONNRESET') {
+            // Rate limited or connection reset, wait and retry with exponential backoff
             retries--;
             if (retries > 0) {
-              console.log(`Rate limited, waiting 2 seconds before retry...`);
-              await new Promise(resolve => setTimeout(resolve, 2000));
+              const waitTime = (6 - retries) * 3000; // 3s, 6s, 9s, 12s, 15s
+              console.log(`Rate limited, waiting ${waitTime/1000} seconds before retry...`);
+              await new Promise(resolve => setTimeout(resolve, waitTime));
               continue;
             }
           }
@@ -333,7 +339,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       let errorMessage = 'Failed to crop image';
       if (error.response?.status === 429) {
-        errorMessage = 'Image service is rate limited. Please try again in a few seconds.';
+        errorMessage = 'Image service is rate limited. Please try again in a few minutes - Imgur is blocking too many requests.';
       } else if (error.code === 'ENOTFOUND') {
         errorMessage = 'Could not connect to image service. Please check your internet connection.';
       }
@@ -348,26 +354,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { imageUrl, width, height } = req.body;
       console.log('Resize request:', { imageUrl, width, height });
       
-      // Retry logic for rate-limited requests
+      // Retry logic for rate-limited requests with exponential backoff
       let response;
-      let retries = 3;
+      let retries = 5;
       
       while (retries > 0) {
         try {
           response = await axios.get(imageUrl, { 
             responseType: 'arraybuffer',
-            timeout: 10000 // 10 second timeout
+            timeout: 15000, // 15 second timeout
+            headers: {
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+              'Accept': 'image/*',
+              'Cache-Control': 'no-cache'
+            }
           });
           break;
         } catch (fetchError: any) {
-          console.log(`Image fetch attempt failed (${4 - retries}/3):`, fetchError.response?.status);
+          console.log(`Image fetch attempt failed (${6 - retries}/5):`, fetchError.response?.status);
           
-          if (fetchError.response?.status === 429) {
-            // Rate limited, wait and retry
+          if (fetchError.response?.status === 429 || fetchError.code === 'ECONNRESET') {
+            // Rate limited or connection reset, wait and retry with exponential backoff
             retries--;
             if (retries > 0) {
-              console.log(`Rate limited, waiting 2 seconds before retry...`);
-              await new Promise(resolve => setTimeout(resolve, 2000));
+              const waitTime = (6 - retries) * 3000; // 3s, 6s, 9s, 12s, 15s
+              console.log(`Rate limited, waiting ${waitTime/1000} seconds before retry...`);
+              await new Promise(resolve => setTimeout(resolve, waitTime));
               continue;
             }
           }
@@ -397,7 +409,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       let errorMessage = 'Failed to resize image';
       if (error.response?.status === 429) {
-        errorMessage = 'Image service is rate limited. Please try again in a few seconds.';
+        errorMessage = 'Image service is rate limited. Please try again in a few minutes - Imgur is blocking too many requests.';
       } else if (error.code === 'ENOTFOUND') {
         errorMessage = 'Could not connect to image service. Please check your internet connection.';
       }

@@ -385,11 +385,12 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Enhanced prompts to create engaging narratives that integrate with game mechanics
   - Initial game generation now produces rich stories comparable to regenerated stories
 - **January 2025**: Fixed image cropping failures due to rate limiting with improved error handling
-  - Added retry logic for 429 rate limit errors with 2-second delays between attempts
+  - Enhanced retry logic with exponential backoff (3s, 6s, 9s, 12s, 15s delays) for persistent rate limit handling
+  - Increased from 3 to 5 retry attempts with browser-like headers to avoid bot detection
   - Switched from Steam Cloud to ImgBB for crop/resize operations for better reliability
   - Enhanced error messages to inform users about rate limiting and connection issues
-  - Added 10-second timeout for image fetch operations to prevent hanging requests
-  - Image cropping and resizing now handle service rate limits gracefully
+  - Extended timeout to 15 seconds for image fetch operations to handle slower connections
+  - Image cropping and resizing now handle persistent Imgur rate limits gracefully
 - **January 2025**: Streamlined Game Wizard completion flow by removing export complexity
   - Removed "Workshop Upload Guide" and "Create Another Game" buttons from final step as requested
   - Eliminated entire "Export & Share" section to simplify the workflow
