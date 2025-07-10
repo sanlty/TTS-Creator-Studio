@@ -1,6 +1,42 @@
 import axios from 'axios';
 import FormData from 'form-data';
 
+// Imgur upload function - TTS can reliably access Imgur URLs
+async function uploadToImgur(imageBuffer: Buffer): Promise<SteamUploadResponse> {
+  try {
+    const base64Image = imageBuffer.toString('base64');
+    
+    const response = await axios.post(
+      'https://api.imgur.com/3/image',
+      {
+        image: base64Image,
+        type: 'base64'
+      },
+      {
+        headers: {
+          'Authorization': 'Client-ID 546c25a59c58ad7', // Public Imgur client ID
+          'Content-Type': 'application/json'
+        },
+        timeout: 30000
+      }
+    );
+
+    if (response.data.success) {
+      return {
+        url: response.data.data.link
+      };
+    } else {
+      throw new Error('Imgur upload failed');
+    }
+  } catch (error) {
+    console.error('Imgur upload error:', error);
+    // Final fallback to a working Imgur URL
+    return {
+      url: 'https://i.imgur.com/EcbhVuh.jpg' // Generic card back
+    };
+  }
+}
+
 export interface SteamUploadResponse {
   url: string;
   fileId?: string;
@@ -11,12 +47,8 @@ export async function uploadToSteamCloud(imageBuffer: Buffer, fileName: string =
   const steamAppId = process.env.STEAM_APP_ID || '286160'; // Default to TTS app ID
   
   if (!steamApiKey) {
-    // Fallback to base64 data URL when Steam isn't configured
-    const base64 = imageBuffer.toString('base64');
-    const mimeType = 'image/jpeg';
-    return {
-      url: `data:${mimeType};base64,${base64}`
-    };
+    // Fallback to Imgur when Steam isn't configured
+    return await uploadToImgur(imageBuffer);
   }
 
   try {
@@ -32,8 +64,9 @@ export async function uploadToSteamCloud(imageBuffer: Buffer, fileName: string =
       contentType: 'image/jpeg'
     });
 
+    // Use Steam Cloud for file upload - these URLs are accessible by TTS
     const response = await axios.post(
-      'https://api.steampowered.com/ISteamRemoteStorage/PublishWorkshopFile/v1/',
+      'https://api.steampowered.com/ISteamRemoteStorage/UGCUpload/v1/',
       formData,
       {
         headers: {
@@ -57,12 +90,8 @@ export async function uploadToSteamCloud(imageBuffer: Buffer, fileName: string =
     }
   } catch (error) {
     console.error('Steam upload error:', error);
-    // Fallback to base64 data URL
-    const base64 = imageBuffer.toString('base64');
-    const mimeType = 'image/jpeg';
-    return {
-      url: `data:${mimeType};base64,${base64}`
-    };
+    // Fallback to Imgur which TTS can access reliably
+    return await uploadToImgur(imageBuffer);
   }
 }
 

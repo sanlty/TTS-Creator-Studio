@@ -1087,9 +1087,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const cardId = 100 + index;
             const deckId = Math.floor(cardId / 100);
             
-            if (cardArtworkUrl && cardArtworkUrl.startsWith('data:image/')) {
-              // Compress base64 image to reduce file size for TTS compatibility
-              const compressedImageUrl = await compressBase64Image(cardArtworkUrl, 0.3); // 30% quality
+            // Try to use Steam or Imgur URLs for TTS compatibility
+            if (cardArtworkUrl && (cardArtworkUrl.startsWith('https://steamuserimages') || cardArtworkUrl.startsWith('https://i.imgur.com'))) {
+              // Steam Workshop and Imgur URLs work reliably in TTS
               return {
                 "GUID": `card_${index.toString().padStart(6, '0')}`,
                 "Name": "Card",
@@ -1126,7 +1126,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 "CardID": cardId,
                 "CustomDeck": {
                   [deckId]: {
-                    "FaceURL": compressedImageUrl,
+                    "FaceURL": cardArtworkUrl,
                     "BackURL": "https://i.imgur.com/EcbhVuh.jpg",
                     "NumWidth": 1,
                     "NumHeight": 1,
@@ -1140,7 +1140,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 "XmlUI": ""
               };
             } else {
-              // Fallback to basic card shape if no artwork
+              // Fallback to colored card shape
               return {
                 "GUID": `card_${index.toString().padStart(6, '0')}`,
                 "Name": "BlockSquare",
@@ -1235,9 +1235,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           ...(await Promise.all(selectedMaps.map(async (mapName: string, index: number) => {
             const mapArtworkUrl = mapArtwork[mapName];
             
-            if (mapArtworkUrl && mapArtworkUrl.startsWith('data:image/')) {
-              // Compress base64 image to reduce file size for TTS compatibility
-              const compressedMapUrl = await compressBase64Image(mapArtworkUrl, 0.3); // 30% quality
+            if (mapArtworkUrl && (mapArtworkUrl.startsWith('https://steamuserimages') || mapArtworkUrl.startsWith('https://i.imgur.com'))) {
+              // Steam Workshop and Imgur URLs work reliably in TTS
               return {
                 "GUID": `map_${index.toString().padStart(6, '0')}`,
                 "Name": "Custom_Tile",
@@ -1272,7 +1271,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 "HideWhenFaceDown": false,
                 "Hands": false,
                 "CustomImage": {
-                  "ImageURL": compressedMapUrl,
+                  "ImageURL": mapArtworkUrl,
                   "ImageSecondaryURL": "",
                   "ImageScalar": 1.0,
                   "WidthScale": 0.0,
