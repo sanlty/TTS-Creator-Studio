@@ -527,8 +527,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         // Composite the images using Sharp
         const sharp = (await import('sharp')).default;
+        
+        // Create text overlays for card name and description
+        const textOverlays = [];
+        
+        // Card name overlay (top center)
+        if (cardName) {
+          const nameWidth = Math.min(400, cardName.length * 20);
+          const nameHeight = 40;
+          const nameSvg = `
+            <svg width="${nameWidth}" height="${nameHeight}">
+              <rect width="100%" height="100%" fill="rgba(0,0,0,0.7)" rx="5"/>
+              <text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" 
+                    fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="bold">
+                ${cardName.replace(/[<>&'"]/g, (c) => ({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&#39;','"':'&quot;'}[c]))}
+              </text>
+            </svg>
+          `;
+          textOverlays.push({
+            input: Buffer.from(nameSvg),
+            top: 20,
+            left: Math.floor((512 - nameWidth) / 2),
+            blend: 'over' as const
+          });
+        }
+        
+        // Card description overlay (bottom area)
+        if (cardDescription) {
+          const lines = cardDescription.match(/.{1,35}(\s|$)/g) || [cardDescription];
+          const maxLines = 3;
+          const displayLines = lines.slice(0, maxLines);
+          const descHeight = Math.max(60, displayLines.length * 20 + 20);
+          const descWidth = 480;
+          
+          const descSvg = `
+            <svg width="${descWidth}" height="${descHeight}">
+              <rect width="100%" height="100%" fill="rgba(0,0,0,0.8)" rx="5"/>
+              ${displayLines.map((line, i) => `
+                <text x="50%" y="${25 + i * 20}" text-anchor="middle" 
+                      fill="white" font-family="Arial, sans-serif" font-size="14">
+                  ${line.trim().replace(/[<>&'"]/g, (c) => ({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&#39;','"':'&quot;'}[c]))}
+                </text>
+              `).join('')}
+            </svg>
+          `;
+          textOverlays.push({
+            input: Buffer.from(descSvg),
+            top: 512 - descHeight - 20,
+            left: Math.floor((512 - descWidth) / 2),
+            blend: 'over' as const
+          });
+        }
+        
+        // Composite artwork + frame + text overlays
         const compositedBuffer = await sharp(artworkBuffer)
-          .composite([{ input: frameBuffer, top: 0, left: 0, blend: 'over' }])
+          .composite([
+            { input: frameBuffer, top: 0, left: 0, blend: 'over' },
+            ...textOverlays
+          ])
           .jpeg({ quality: 80 })
           .toBuffer();
         
@@ -537,15 +593,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
         finalArtworkUrl = await uploadToImgur(compositedBuffer);
         console.log("Composited card uploaded to Imgur:", finalArtworkUrl);
       } else {
-        // No frame, just upload the base artwork to Imgur
+        // No frame, but still add text overlays to the base artwork
         const artworkResponse = await fetch(cardArtwork);
         const artworkBuffer = Buffer.from(await artworkResponse.arrayBuffer());
         
-        // Compress the image
         const sharp = (await import('sharp')).default;
+        
+        // Create text overlays for card name and description
+        const textOverlays = [];
+        
+        // Card name overlay (top center)
+        if (cardName) {
+          const nameWidth = Math.min(400, cardName.length * 20);
+          const nameHeight = 40;
+          const nameSvg = `
+            <svg width="${nameWidth}" height="${nameHeight}">
+              <rect width="100%" height="100%" fill="rgba(0,0,0,0.7)" rx="5"/>
+              <text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" 
+                    fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="bold">
+                ${cardName.replace(/[<>&'"]/g, (c) => ({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&#39;','"':'&quot;'}[c]))}
+              </text>
+            </svg>
+          `;
+          textOverlays.push({
+            input: Buffer.from(nameSvg),
+            top: 20,
+            left: Math.floor((512 - nameWidth) / 2),
+            blend: 'over' as const
+          });
+        }
+        
+        // Card description overlay (bottom area)
+        if (cardDescription) {
+          const lines = cardDescription.match(/.{1,35}(\s|$)/g) || [cardDescription];
+          const maxLines = 3;
+          const displayLines = lines.slice(0, maxLines);
+          const descHeight = Math.max(60, displayLines.length * 20 + 20);
+          const descWidth = 480;
+          
+          const descSvg = `
+            <svg width="${descWidth}" height="${descHeight}">
+              <rect width="100%" height="100%" fill="rgba(0,0,0,0.8)" rx="5"/>
+              ${displayLines.map((line, i) => `
+                <text x="50%" y="${25 + i * 20}" text-anchor="middle" 
+                      fill="white" font-family="Arial, sans-serif" font-size="14">
+                  ${line.trim().replace(/[<>&'"]/g, (c) => ({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&#39;','"':'&quot;'}[c]))}
+                </text>
+              `).join('')}
+            </svg>
+          `;
+          textOverlays.push({
+            input: Buffer.from(descSvg),
+            top: 512 - descHeight - 20,
+            left: Math.floor((512 - descWidth) / 2),
+            blend: 'over' as const
+          });
+        }
+        
+        // Composite artwork + text overlays (no frame)
         const compressedBuffer = await sharp(artworkBuffer)
-          .jpeg({ quality: 30 })
           .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
+          .composite(textOverlays)
+          .jpeg({ quality: 30 })
           .toBuffer();
           
         const { uploadToImgur } = await import('./steam');
