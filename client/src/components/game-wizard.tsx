@@ -805,8 +805,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     if (!generatedContent) return;
     
     // Create card assets based on deck structure
-    const newCardIdeas = componentList.decks.flatMap(deck => 
-      deck.cards.map(card => ({
+    const newCardIdeas = (componentList.decks || []).flatMap(deck => 
+      (deck.cards || []).map(card => ({
         name: card.name,
         type: "component",
         description: `A game component from ${deck.deckName} referenced in the rules`,
@@ -815,14 +815,14 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       }))
     );
     
-    const newMiniatureIdeas = componentList.miniatures.map(name => ({
+    const newMiniatureIdeas = (componentList.miniatures || []).map(name => ({
       name,
       type: "component",
       description: `A game piece referenced in the rules`,
       role: "As described in the rules"
     }));
     
-    const newMapIdeas = componentList.maps.map(name => ({
+    const newMapIdeas = (componentList.maps || []).map(name => ({
       name,
       type: "component",
       description: `A game location referenced in the rules`,
@@ -2649,15 +2649,15 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                           <div className="bg-navy-light p-4 rounded-lg border border-gray-600">
                             <h4 className="font-semibold mb-3 text-foreground">Required Components:</h4>
                             <div className="grid grid-cols-1 gap-4">
-                              {generatedContent.componentList.decks && generatedContent.componentList.decks.length > 0 && (
+                              {generatedContent.componentList.decks && Array.isArray(generatedContent.componentList.decks) && generatedContent.componentList.decks.length > 0 && (
                                 <div>
                                   <h5 className="font-medium text-sm text-muted-foreground mb-2">Card Decks</h5>
                                   <div className="space-y-3">
-                                    {generatedContent.componentList.decks.map((deck, deckIndex) => (
+                                    {(generatedContent.componentList.decks || []).map((deck, deckIndex) => (
                                       <div key={deckIndex} className="bg-navy-medium p-3 rounded border border-gray-600">
                                         <h6 className="font-medium text-accent-teal mb-2">{deck.deckName}</h6>
                                         <ul className="text-sm text-foreground space-y-1">
-                                          {deck.cards.map((card, cardIndex) => (
+                                          {(deck.cards || []).map((card, cardIndex) => (
                                             <li key={cardIndex} className="flex items-center justify-between">
                                               <div className="flex items-center space-x-2">
                                                 <span className="w-1 h-1 bg-blue-500 rounded-full"></span>
@@ -2675,11 +2675,11 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                               
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                               
-                              {generatedContent.componentList.miniatures && generatedContent.componentList.miniatures.length > 0 && (
+                              {generatedContent.componentList.miniatures && Array.isArray(generatedContent.componentList.miniatures) && generatedContent.componentList.miniatures.length > 0 && (
                                 <div>
                                   <h5 className="font-medium text-sm text-muted-foreground mb-2">Miniatures ({generatedContent.componentList.miniatures.length})</h5>
                                   <ul className="text-sm text-foreground space-y-1">
-                                    {generatedContent.componentList.miniatures.map((miniature, index) => (
+                                    {(generatedContent.componentList.miniatures || []).map((miniature, index) => (
                                       <li key={index} className="flex items-center space-x-2">
                                         <span className="w-1 h-1 bg-green-500 rounded-full"></span>
                                         <span>{miniature}</span>
@@ -2689,11 +2689,11 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                 </div>
                               )}
                               
-                              {generatedContent.componentList.maps && generatedContent.componentList.maps.length > 0 && (
+                              {generatedContent.componentList.maps && Array.isArray(generatedContent.componentList.maps) && generatedContent.componentList.maps.length > 0 && (
                                 <div>
                                   <h5 className="font-medium text-sm text-muted-foreground mb-2">Maps ({generatedContent.componentList.maps.length})</h5>
                                   <ul className="text-sm text-foreground space-y-1">
-                                    {generatedContent.componentList.maps.map((map, index) => (
+                                    {(generatedContent.componentList.maps || []).map((map, index) => (
                                       <li key={index} className="flex items-center space-x-2">
                                         <span className="w-1 h-1 bg-purple-500 rounded-full"></span>
                                         <span>{map}</span>
@@ -2846,17 +2846,17 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                   <div className="space-y-6">
 
                     
-                    {generatedContent.componentList?.decks?.map((deck, deckIndex) => (
+                    {(generatedContent.componentList?.decks || []).map((deck, deckIndex) => (
                       <div key={deckIndex} className="space-y-4">
                         <div className="bg-blue-50 p-3 rounded-lg border border-blue-200">
                           <h3 className="font-semibold text-blue-700 mb-2">{deck.deckName}</h3>
                           <p className="text-sm text-gray-600">
-                            {deck.cards.reduce((total, card) => total + card.quantity, 0)} total cards across {deck.cards.length} unique types
+                            {(deck.cards || []).reduce((total, card) => total + card.quantity, 0)} total cards across {(deck.cards || []).length} unique types
                           </p>
                         </div>
                         
                         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                          {deck.cards.map((deckCard, cardIndex) => {
+                          {(deck.cards || []).map((deckCard, cardIndex) => {
                             const cardIdea = generatedContent.cardIdeas?.find(c => c.name === deckCard.name);
                             if (!cardIdea || !selectedCards.includes(deckCard.name)) return null;
                             

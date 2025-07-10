@@ -313,6 +313,9 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Fixed issue where sync would generate extra or differently named assets beyond the component specification
   - Fixed runtime error "can't access property toLowerCase, card.name is undefined" by adding null/undefined checks
   - Fixed runtime error "can't access property map, map.features is undefined" by adding array fallback checks
+  - Fixed runtime error "componentList.decks.map is not a function" by adding comprehensive array validation
+  - Enhanced error handling with Array.isArray() checks for all component list arrays (decks, miniatures, maps)
+  - Added fallback arrays for all .map() operations to prevent undefined array access errors
 - **January 2025**: Implemented comprehensive card finalization with automatic text overlay compositing
   - Card finalization now composites artwork + frame + card name + card description into single Imgur images
   - Added SVG-based text rendering with semi-transparent backgrounds for optimal readability in TTS
