@@ -820,6 +820,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/finalize-miniature", isAuthenticated, async (req, res) => {
+    try {
+      const { miniatureName, miniatureArtwork, miniatureDescription, theme } = req.body;
+      console.log("Miniature finalization request:", { miniatureName, theme });
+      
+      let finalArtworkUrl;
+      
+      // Upload artwork to Imgur for TTS compatibility
+      if (miniatureArtwork.includes('i.imgur.com')) {
+        // Already on Imgur, use as is
+        finalArtworkUrl = miniatureArtwork;
+      } else {
+        // Download and compress the image, then upload to Imgur
+        const artworkResponse = await fetch(miniatureArtwork);
+        const artworkBuffer = Buffer.from(await artworkResponse.arrayBuffer());
+        
+        // Compress the image
+        const sharp = (await import('sharp')).default;
+        const compressedBuffer = await sharp(artworkBuffer)
+          .jpeg({ quality: 30 })
+          .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
+          .toBuffer();
+          
+        const { uploadToImgur } = await import('./steam');
+        finalArtworkUrl = await uploadToImgur(compressedBuffer);
+        console.log("Miniature uploaded to Imgur:", finalArtworkUrl);
+      }
+      
+      // Create finalized miniature data
+      const finalizedMiniature = {
+        name: miniatureName,
+        description: miniatureDescription,
+        theme: theme,
+        artworkUrl: finalArtworkUrl,
+        finalizedAt: new Date().toISOString()
+      };
+      
+      console.log('Miniature finalized:', finalizedMiniature);
+      
+      res.json({ 
+        success: true, 
+        finalizedMiniature: {
+          ...finalizedMiniature,
+          artworkUrl: finalArtworkUrl
+        },
+        imgurUrl: finalArtworkUrl 
+      });
+    } catch (error) {
+      console.error('Miniature finalization error:', error);
+      res.status(500).json({ message: 'Failed to finalize miniature' });
+    }
+  });
+
   app.post("/api/ai/refine-rules", async (req, res) => {
     try {
       const { currentRules, feedback } = req.body;
@@ -1230,6 +1283,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         mapArtwork = {},
         finalizedCardUrls = {},
         finalizedMapUrls = {},
+        finalizedMiniatureUrls = {},
         selectedCards = [],
         selectedMiniatures = [],
         selectedMaps = [],
@@ -1489,12 +1543,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Create miniature objects with 3D models or artwork
           ...selectedMiniatures.map((miniatureName: string, index: number) => {
             const miniatureModelUrl = miniature3DModels[miniatureName];
-            const miniatureArtworkUrl = miniatureArtwork[miniatureName];
+            
+            // Prioritize finalized Imgur URLs over original artwork URLs for 2D standees
+            const finalizedMiniature = finalizedMiniatureUrls[miniatureName];
+            const originalArtwork = miniatureArtwork[miniatureName];
+            
+            // Extract URL from finalized miniature object or use original artwork
+            let miniatureArtworkUrl = originalArtwork; // Default to original
+            
+            if (finalizedMiniature) {
+              // Try different possible URL locations in the finalized miniature
+              if (typeof finalizedMiniature === 'string') {
+                miniatureArtworkUrl = finalizedMiniature;
+              } else if (finalizedMiniature.artworkUrl) {
+                miniatureArtworkUrl = finalizedMiniature.artworkUrl;
+              } else if (finalizedMiniature.url) {
+                miniatureArtworkUrl = finalizedMiniature.url;
+              } else if (finalizedMiniature.imgurUrl) {
+                miniatureArtworkUrl = finalizedMiniature.imgurUrl;
+              }
+            }
             
             console.log(`Miniature ${miniatureName}: 3D Model URL = ${miniatureModelUrl} (type: ${typeof miniatureModelUrl})`);
-            console.log(`Miniature ${miniatureName}: Artwork URL = ${miniatureArtworkUrl} (type: ${typeof miniatureArtworkUrl})`);
+            console.log(`Miniature ${miniatureName}: Finalized URL = ${miniatureArtworkUrl} (type: ${typeof miniatureArtworkUrl})`);
+            console.log(`Miniature ${miniatureName}: Original Artwork = ${originalArtwork} (type: ${typeof originalArtwork})`);
             
-            // Try to use 3D models first, then fallback to artwork, then colored blocks
+            // Try to use 3D models first, then fallback to finalized/original artwork, then colored blocks
             if (miniatureModelUrl && typeof miniatureModelUrl === 'string' && miniatureModelUrl.endsWith('.glb')) {
               // Use 3D model if available
               return {

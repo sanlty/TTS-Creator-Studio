@@ -103,6 +103,8 @@ interface GameWizardProps {
     map3DModels?: Generated3DModels;
     cardFrames?: GeneratedArtwork;
     cardFrameColors?: Record<string, string>;
+    finalizedMiniatures?: Record<string, boolean>;
+    finalizedMiniatureUrls?: GeneratedArtwork;
     currentStep: number;
     editableStory: string;
     generatedScript?: string;
@@ -840,6 +842,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           mapArtwork,
           finalizedCardUrls,
           finalizedMapUrls,
+          finalizedMiniatures,
+          finalizedMiniatureUrls,
           miniature3DModels,
           map3DModels,
           currentStep,
@@ -1806,6 +1810,49 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       toast({
         title: "Finalization Failed",
         description: error.message || "Failed to finalize map. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // State for tracking finalized miniatures
+  const [finalizedMiniatures, setFinalizedMiniatures] = useState<Record<string, boolean>>(
+    initialData?.finalizedMiniatures || {}
+  );
+  const [finalizedMiniatureUrls, setFinalizedMiniatureUrls] = useState<GeneratedArtwork>(
+    initialData?.finalizedMiniatureUrls || {}
+  );
+
+  // Miniature finalization mutation
+  const finalizeMiniatureMutation = useMutation({
+    mutationFn: async ({ miniatureName, miniatureArtwork, miniatureDescription }: { 
+      miniatureName: string; 
+      miniatureArtwork: string; 
+      miniatureDescription: string;
+    }) => {
+      const response = await apiRequest("POST", "/api/finalize-miniature", {
+        miniatureName,
+        miniatureArtwork,
+        miniatureDescription,
+        theme: concept.theme
+      });
+      return response.json();
+    },
+    onSuccess: (data, variables) => {
+      const { miniatureName } = variables;
+      setFinalizedMiniatures(prev => ({ ...prev, [miniatureName]: true }));
+      if (data.finalizedMiniature?.artworkUrl) {
+        setFinalizedMiniatureUrls(prev => ({ ...prev, [miniatureName]: data.finalizedMiniature.artworkUrl }));
+      }
+      toast({
+        title: "Miniature Finalized!",
+        description: `"${miniatureName}" has been saved and uploaded to Imgur.`,
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Finalization Failed",
+        description: error.message || "Failed to finalize miniature. Please try again.",
         variant: "destructive",
       });
     },
@@ -3253,6 +3300,40 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                 </Dialog>
                               )}
                             </div>
+                            
+                            {/* Finalize button for miniatures */}
+                            {miniatureArtwork[miniatureName] && (
+                              <Button
+                                onClick={() => finalizeMiniatureMutation.mutate({
+                                  miniatureName: miniatureName,
+                                  miniatureArtwork: miniatureArtwork[miniatureName],
+                                  miniatureDescription: miniature.description
+                                })}
+                                disabled={finalizeMiniatureMutation.isPending || finalizedMiniatures[miniatureName]}
+                                className={`w-full text-sm mt-2 ${
+                                  finalizedMiniatures[miniatureName] 
+                                    ? 'btn-success' 
+                                    : 'btn-primary'
+                                }`}
+                              >
+                                {finalizeMiniatureMutation.isPending ? (
+                                  <>
+                                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                    Finalizing...
+                                  </>
+                                ) : finalizedMiniatures[miniatureName] ? (
+                                  <>
+                                    <Check className="h-4 w-4 mr-2" />
+                                    Finalized & Saved
+                                  </>
+                                ) : (
+                                  <>
+                                    <Upload className="h-4 w-4 mr-2" />
+                                    Finalize Miniature
+                                  </>
+                                )}
+                              </Button>
+                            )}
                           </CardContent>
                         </Card>
                       );
