@@ -210,9 +210,23 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   const [masterFrameUrl, setMasterFrameUrl] = useState<string>('');
   const [cardFrameColors, setCardFrameColors] = useState<Record<string, string>>(initialData?.cardFrameColors || {});
   
-  // Card finalization state
-  const [finalizedCards, setFinalizedCards] = useState<Record<string, boolean>>({});
-  const [finalizedMaps, setFinalizedMaps] = useState<Record<string, boolean>>({});
+  // Card finalization state - initialize from URLs
+  const [finalizedCards, setFinalizedCards] = useState<Record<string, boolean>>(() => {
+    const cards: Record<string, boolean> = {};
+    Object.keys(initialData?.finalizedCardUrls || {}).forEach(cardName => {
+      cards[cardName] = true;
+    });
+    return cards;
+  });
+  const [finalizedMaps, setFinalizedMaps] = useState<Record<string, boolean>>(() => {
+    const maps: Record<string, boolean> = {};
+    Object.keys(initialData?.finalizedMapUrls || {}).forEach(mapName => {
+      maps[mapName] = true;
+    });
+    return maps;
+  });
+  const [finalizedCardUrls, setFinalizedCardUrls] = useState<Record<string, string>>(initialData?.finalizedCardUrls || {});
+  const [finalizedMapUrls, setFinalizedMapUrls] = useState<Record<string, string>>(initialData?.finalizedMapUrls || {});
   const [editableCardDescriptions, setEditableCardDescriptions] = useState<Record<string, string>>(initialData?.editableCardDescriptions || {});
   
   // Project tracking state
@@ -824,6 +838,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           cardArtwork,
           miniatureArtwork,
           mapArtwork,
+          finalizedCardUrls,
+          finalizedMapUrls,
           miniature3DModels,
           map3DModels,
           currentStep,
@@ -1260,6 +1276,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           cardArtwork,
           miniatureArtwork,
           mapArtwork,
+          finalizedCardUrls,
+          finalizedMapUrls,
           selectedCards,
           selectedMiniatures,
           selectedMaps,
@@ -1741,6 +1759,9 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     onSuccess: (data, variables) => {
       const { cardName } = variables;
       setFinalizedCards(prev => ({ ...prev, [cardName]: true }));
+      if (data.finalizedCard?.artworkUrl) {
+        setFinalizedCardUrls(prev => ({ ...prev, [cardName]: data.finalizedCard.artworkUrl }));
+      }
       toast({
         title: "Card Finalized!",
         description: `"${cardName}" has been saved and uploaded to Steam Cloud.`,
@@ -1773,6 +1794,9 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     onSuccess: (data, variables) => {
       const { mapName } = variables;
       setFinalizedMaps(prev => ({ ...prev, [mapName]: true }));
+      if (data.finalizedMap?.artworkUrl) {
+        setFinalizedMapUrls(prev => ({ ...prev, [mapName]: data.finalizedMap.artworkUrl }));
+      }
       toast({
         title: "Map Finalized!",
         description: `"${mapName}" has been saved and uploaded to Imgur.`,

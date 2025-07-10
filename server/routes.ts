@@ -983,6 +983,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         cardArtwork = {},
         miniatureArtwork = {},
         mapArtwork = {},
+        finalizedCardUrls = {},
+        finalizedMapUrls = {},
         selectedCards = [],
         selectedMiniatures = [],
         selectedMaps = [],
@@ -1116,9 +1118,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         "ObjectStates": [
           // Create card objects with artwork
           ...(await Promise.all(selectedCards.map(async (cardName: string, index: number) => {
-            const cardArtworkUrl = cardArtwork[cardName];
+            // Prioritize finalized Imgur URLs over original artwork URLs
+            const cardArtworkUrl = finalizedCardUrls[cardName] || cardArtwork[cardName];
             const cardId = 100 + index;
             const deckId = Math.floor(cardId / 100);
+            
+            console.log(`Card ${cardName}: Using URL ${cardArtworkUrl} (finalized: ${!!finalizedCardUrls[cardName]})`);
             
             // Try to use Steam or Imgur URLs for TTS compatibility
             if (cardArtworkUrl && (cardArtworkUrl.startsWith('https://steamuserimages') || cardArtworkUrl.startsWith('https://i.imgur.com'))) {
@@ -1266,7 +1271,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
           // Create map objects with artwork
           ...(await Promise.all(selectedMaps.map(async (mapName: string, index: number) => {
-            const mapArtworkUrl = mapArtwork[mapName];
+            // Prioritize finalized Imgur URLs over original artwork URLs
+            const mapArtworkUrl = finalizedMapUrls[mapName] || mapArtwork[mapName];
+            
+            console.log(`Map ${mapName}: Using URL ${mapArtworkUrl} (finalized: ${!!finalizedMapUrls[mapName]})`);
             
             if (mapArtworkUrl && (mapArtworkUrl.startsWith('https://steamuserimages') || mapArtworkUrl.startsWith('https://i.imgur.com'))) {
               // Steam Workshop and Imgur URLs work reliably in TTS
