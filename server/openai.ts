@@ -442,6 +442,19 @@ PLAYABILITY STANDARDS:
 
 export async function syncAssetsWithRules(currentRules: string, currentAssets: GeneratedContent): Promise<GeneratedContent> {
   try {
+    // Ensure all arrays exist before template string processing
+    const safeCurrentAssets = {
+      ...currentAssets,
+      componentList: {
+        decks: Array.isArray(currentAssets.componentList?.decks) ? currentAssets.componentList.decks : [],
+        miniatures: Array.isArray(currentAssets.componentList?.miniatures) ? currentAssets.componentList.miniatures : [],
+        maps: Array.isArray(currentAssets.componentList?.maps) ? currentAssets.componentList.maps : []
+      },
+      cardIdeas: Array.isArray(currentAssets.cardIdeas) ? currentAssets.cardIdeas : [],
+      miniatureIdeas: Array.isArray(currentAssets.miniatureIdeas) ? currentAssets.miniatureIdeas : [],
+      mapIdeas: Array.isArray(currentAssets.mapIdeas) ? currentAssets.mapIdeas : []
+    };
+
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
       messages: [
@@ -464,16 +477,16 @@ EXACT MATCHING RULES:
           content: `Current Game Rules:\n${currentRules}
 
 Component List from Rules:
-Decks: ${(currentAssets.componentList?.decks || []).map(deck => 
+Decks: ${safeCurrentAssets.componentList.decks.map(deck => 
   `${deck.deckName}: ${(deck.cards || []).map(card => `${card.name} (x${card.quantity})`).join(', ')}`
 ).join('; ') || 'Extract from rules'}
-Miniatures: ${(currentAssets.componentList?.miniatures || []).join(', ') || 'Extract from rules'}
-Maps: ${(currentAssets.componentList?.maps || []).join(', ') || 'Extract from rules'}
+Miniatures: ${safeCurrentAssets.componentList.miniatures.join(', ') || 'Extract from rules'}
+Maps: ${safeCurrentAssets.componentList.maps.join(', ') || 'Extract from rules'}
 
 Current Assets:
-Cards: ${(currentAssets.cardIdeas || []).map(c => `${c.name} (${c.type}): ${c.description}`).join(', ') || 'None'}
-Miniatures: ${(currentAssets.miniatureIdeas || []).map(m => `${m.name} (${m.type}): ${m.description}`).join(', ') || 'None'}
-Maps: ${(currentAssets.mapIdeas || []).map(m => `${m.name} (${m.type}): ${m.description}`).join(', ') || 'None'}
+Cards: ${safeCurrentAssets.cardIdeas.map(c => `${c.name} (${c.type}): ${c.description}`).join(', ') || 'None'}
+Miniatures: ${safeCurrentAssets.miniatureIdeas.map(m => `${m.name} (${m.type}): ${m.description}`).join(', ') || 'None'}
+Maps: ${safeCurrentAssets.mapIdeas.map(m => `${m.name} (${m.type}): ${m.description}`).join(', ') || 'None'}
 
 **CRITICAL TASK: Create assets for EXACTLY the components listed below. Do not add, remove, or rename any components.**
 
@@ -496,7 +509,7 @@ Maps: ${(currentAssets.mapIdeas || []).map(m => `${m.name} (${m.type}): ${m.desc
 Respond with JSON in this exact format:
 {
   "rules": "${currentRules}",
-  "story": "${currentAssets.story || ''}",
+  "story": "${safeCurrentAssets.story || ''}",
   "componentList": {
     "decks": [ARRAY OF DECK OBJECTS - COPY EXACTLY],
     "miniatures": [ARRAY OF STRINGS - COPY EXACTLY],
