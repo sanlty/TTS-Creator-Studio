@@ -257,6 +257,13 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Implemented cancellation flag system that prevents resuming cancelled generations
   - Cancel functionality now saves cancellation state and respects user decisions across sessions
   - Removed redundant navigation buttons from individual steps in favor of persistent top navigation
+- **January 2025**: Fixed 3D model proxy endpoint to handle both OBJ and GLB formats correctly
+  - Resolved issue where proxy was rejecting valid OBJ files due to GLB-only validation
+  - Enhanced format detection to identify OBJ files by text content patterns
+  - Added proper content-type headers for both OBJ (text/plain) and GLB (model/gltf-binary) files
+  - Fixed image processing system with valid ImgBB API key for reliable crop/resize operations
+  - Eliminated base64 fallbacks as requested by user preference
+  - Note: Meshy 3D model URLs have limited validity periods and expire after several hours for security
 - **January 2025**: Fixed individual 3D model regeneration progress tracking and persistence issues
   - Resolved import error preventing regeneration API endpoint from working by implementing dynamic import
   - Enhanced progress tracking to work for both initial generation and individual regeneration operations
