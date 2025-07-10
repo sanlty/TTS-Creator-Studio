@@ -7,7 +7,7 @@ import { generateGameContent, generateCardArtwork, generateMiniatureArtwork, gen
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import axios from "axios";
 import { uploadToSteamCloud, uploadGeneratedImageToSteam, uploadToSteamWorkshop, type WorkshopUploadParams } from "./steam";
-import { generateMultiple3DModels, generateMultiple3DModelsWithSaving, type Generate3DModelsRequest } from "./meshy";
+import { generateMultiple3DModels, generateMultiple3DModelsWithSaving, generateImageTo3D, type Generate3DModelsRequest } from "./meshy";
 import sharp from "sharp";
 
 // Compress base64 images to reduce TTS file size
