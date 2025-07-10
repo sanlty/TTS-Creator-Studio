@@ -325,6 +325,9 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Implemented pre-processing validation to ensure all arrays exist before template string execution
   - Added safeCurrentAssets wrapper to prevent runtime errors during OpenAI prompt generation
   - Tested edge cases including null/undefined input data - all sync operations now work reliably
+  - Fixed frontend array validation in mutation success handlers to prevent ".map is not a function" errors
+  - Added comprehensive array structure validation for all API response data before state updates
+  - Protected generateGameMutation, syncAssetsMutation, and regenerateRulesMutation with safe data wrappers
 - **January 2025**: Implemented comprehensive card finalization with automatic text overlay compositing
   - Card finalization now composites artwork + frame + card name + card description into single Imgur images
   - Added SVG-based text rendering with semi-transparent backgrounds for optimal readability in TTS

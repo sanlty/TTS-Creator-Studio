@@ -624,12 +624,25 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       console.log("Story content:", data?.story); // Debug log
       console.log("Story length:", data?.story?.length || 0);
       
-      // Force set the content
+      // Force set the content with proper array validation
       if (data) {
-        setGeneratedContent(data);
+        // Ensure data has proper array structure before setting
+        const safeData = {
+          ...data,
+          componentList: {
+            decks: Array.isArray(data.componentList?.decks) ? data.componentList.decks : [],
+            miniatures: Array.isArray(data.componentList?.miniatures) ? data.componentList.miniatures : [],
+            maps: Array.isArray(data.componentList?.maps) ? data.componentList.maps : []
+          },
+          cardIdeas: Array.isArray(data.cardIdeas) ? data.cardIdeas : [],
+          miniatureIdeas: Array.isArray(data.miniatureIdeas) ? data.miniatureIdeas : [],
+          mapIdeas: Array.isArray(data.mapIdeas) ? data.mapIdeas : []
+        };
+        
+        setGeneratedContent(safeData);
         setEditableStory(data.story || "");
         setEditableRules(data.rules || "");
-        console.log("Set generatedContent to:", data);
+        console.log("Set generatedContent to:", safeData);
         console.log("Set editableStory to:", data.story || "");
       }
       
@@ -741,16 +754,21 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     onSuccess: (data) => {
       setEditableRules(data.rules);
       if (generatedContent) {
+        // Ensure componentList has proper array structure
+        const safeComponentList = {
+          decks: Array.isArray(data.componentList?.decks) ? data.componentList.decks : [],
+          miniatures: Array.isArray(data.componentList?.miniatures) ? data.componentList.miniatures : [],
+          maps: Array.isArray(data.componentList?.maps) ? data.componentList.maps : []
+        };
+        
         setGeneratedContent({ 
           ...generatedContent, 
           rules: data.rules,
-          componentList: data.componentList 
+          componentList: safeComponentList 
         });
-      }
-      
-      // Auto-sync assets with the new rules and component list
-      if (data.componentList) {
-        syncAssetsWithComponentList(data.componentList);
+        
+        // Auto-sync assets with the new rules and component list
+        syncAssetsWithComponentList(safeComponentList);
       }
       
       toast({
@@ -777,7 +795,20 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       return data;
     },
     onSuccess: (data) => {
-      setGeneratedContent(data);
+      // Ensure data has proper array structure before setting
+      const safeData = {
+        ...data,
+        componentList: {
+          decks: Array.isArray(data.componentList?.decks) ? data.componentList.decks : [],
+          miniatures: Array.isArray(data.componentList?.miniatures) ? data.componentList.miniatures : [],
+          maps: Array.isArray(data.componentList?.maps) ? data.componentList.maps : []
+        },
+        cardIdeas: Array.isArray(data.cardIdeas) ? data.cardIdeas : [],
+        miniatureIdeas: Array.isArray(data.miniatureIdeas) ? data.miniatureIdeas : [],
+        mapIdeas: Array.isArray(data.mapIdeas) ? data.mapIdeas : []
+      };
+      
+      setGeneratedContent(safeData);
       // Clear artwork to force regeneration with new assets
       setCardArtwork({});
       setMiniatureArtwork({});
