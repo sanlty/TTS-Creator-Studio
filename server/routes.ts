@@ -278,7 +278,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Image crop endpoint - Enhanced to handle Imgur rate limits by using ImgBB proxy
+  // Image crop endpoint - Using CORS proxy for Imgur URLs
   app.post('/api/crop-image', async (req, res) => {
     try {
       const { imageUrl, x, y, width, height } = req.body;
@@ -288,37 +288,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Check if this is an Imgur URL that might be rate limited
       if (imageUrl.includes('imgur.com') || imageUrl.includes('i.imgur.com')) {
-        console.log('Detected Imgur URL, using alternative fetch method...');
+        console.log('Detected Imgur URL, using CORS proxy directly...');
         
-        // Try alternative methods for Imgur URLs
-        try {
-          // Method 1: Try direct fetch with minimal headers
-          const response = await axios.get(imageUrl, { 
-            responseType: 'arraybuffer',
-            timeout: 10000,
-            headers: {
-              'User-Agent': 'curl/7.68.0', // Minimal user agent
-              'Accept': '*/*'
-            }
-          });
-          imageBuffer = Buffer.from(response.data);
-          console.log('Successfully fetched Imgur image with alternative method');
-        } catch (imgurError: any) {
-          console.log('Imgur fetch failed, trying CORS proxy...');
-          
-          // Method 2: Use a CORS proxy service
-          try {
-            const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(imageUrl)}`;
-            const proxyResponse = await axios.get(proxyUrl, { 
-              responseType: 'arraybuffer',
-              timeout: 15000
-            });
-            imageBuffer = Buffer.from(proxyResponse.data);
-            console.log('Successfully fetched image via CORS proxy');
-          } catch (proxyError) {
-            throw new Error('Both direct fetch and proxy failed for Imgur URL');
+        // Use CORS proxy immediately for Imgur URLs to bypass rate limits
+        const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(imageUrl)}`;
+        console.log('Fetching via CORS proxy:', proxyUrl);
+        
+        const proxyResponse = await axios.get(proxyUrl, { 
+          responseType: 'arraybuffer',
+          timeout: 20000,
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (compatible; ImageProcessor/1.0)',
+            'Accept': 'image/*'
           }
-        }
+        });
+        imageBuffer = Buffer.from(proxyResponse.data);
+        console.log('Successfully fetched Imgur image via CORS proxy');
       } else {
         // For non-Imgur URLs, use standard fetch
         const response = await axios.get(imageUrl, { 
@@ -359,7 +344,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Image resize endpoint - Enhanced to handle Imgur rate limits by using ImgBB proxy
+  // Image resize endpoint - Using CORS proxy for Imgur URLs
   app.post('/api/resize-image', async (req, res) => {
     try {
       const { imageUrl, width, height } = req.body;
@@ -369,37 +354,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Check if this is an Imgur URL that might be rate limited
       if (imageUrl.includes('imgur.com') || imageUrl.includes('i.imgur.com')) {
-        console.log('Detected Imgur URL, using alternative fetch method...');
+        console.log('Detected Imgur URL, using CORS proxy directly...');
         
-        // Try alternative methods for Imgur URLs
-        try {
-          // Method 1: Try direct fetch with minimal headers
-          const response = await axios.get(imageUrl, { 
-            responseType: 'arraybuffer',
-            timeout: 10000,
-            headers: {
-              'User-Agent': 'curl/7.68.0', // Minimal user agent
-              'Accept': '*/*'
-            }
-          });
-          imageBuffer = Buffer.from(response.data);
-          console.log('Successfully fetched Imgur image with alternative method');
-        } catch (imgurError: any) {
-          console.log('Imgur fetch failed, trying CORS proxy...');
-          
-          // Method 2: Use a CORS proxy service
-          try {
-            const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(imageUrl)}`;
-            const proxyResponse = await axios.get(proxyUrl, { 
-              responseType: 'arraybuffer',
-              timeout: 15000
-            });
-            imageBuffer = Buffer.from(proxyResponse.data);
-            console.log('Successfully fetched image via CORS proxy');
-          } catch (proxyError) {
-            throw new Error('Both direct fetch and proxy failed for Imgur URL');
+        // Use CORS proxy immediately for Imgur URLs to bypass rate limits
+        const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(imageUrl)}`;
+        console.log('Fetching via CORS proxy:', proxyUrl);
+        
+        const proxyResponse = await axios.get(proxyUrl, { 
+          responseType: 'arraybuffer',
+          timeout: 20000,
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (compatible; ImageProcessor/1.0)',
+            'Accept': 'image/*'
           }
-        }
+        });
+        imageBuffer = Buffer.from(proxyResponse.data);
+        console.log('Successfully fetched Imgur image via CORS proxy');
       } else {
         // For non-Imgur URLs, use standard fetch
         const response = await axios.get(imageUrl, { 
