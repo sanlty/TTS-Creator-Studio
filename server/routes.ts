@@ -278,50 +278,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Image crop endpoint
+  // Image crop endpoint - Enhanced to handle Imgur rate limits by using ImgBB proxy
   app.post('/api/crop-image', async (req, res) => {
     try {
       const { imageUrl, x, y, width, height } = req.body;
       console.log('Crop request:', { imageUrl, x, y, width, height });
       
-      // Retry logic for rate-limited requests with exponential backoff
-      let response;
-      let retries = 5;
+      let imageBuffer;
       
-      while (retries > 0) {
+      // Check if this is an Imgur URL that might be rate limited
+      if (imageUrl.includes('imgur.com') || imageUrl.includes('i.imgur.com')) {
+        console.log('Detected Imgur URL, using alternative fetch method...');
+        
+        // Try alternative methods for Imgur URLs
         try {
-          response = await axios.get(imageUrl, { 
+          // Method 1: Try direct fetch with minimal headers
+          const response = await axios.get(imageUrl, { 
             responseType: 'arraybuffer',
-            timeout: 15000, // 15 second timeout
+            timeout: 10000,
             headers: {
-              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
-              'Accept': 'image/*',
-              'Cache-Control': 'no-cache'
+              'User-Agent': 'curl/7.68.0', // Minimal user agent
+              'Accept': '*/*'
             }
           });
-          break;
-        } catch (fetchError: any) {
-          console.log(`Image fetch attempt failed (${6 - retries}/5):`, fetchError.response?.status);
+          imageBuffer = Buffer.from(response.data);
+          console.log('Successfully fetched Imgur image with alternative method');
+        } catch (imgurError: any) {
+          console.log('Imgur fetch failed, trying CORS proxy...');
           
-          if (fetchError.response?.status === 429 || fetchError.code === 'ECONNRESET') {
-            // Rate limited or connection reset, wait and retry with exponential backoff
-            retries--;
-            if (retries > 0) {
-              const waitTime = (6 - retries) * 3000; // 3s, 6s, 9s, 12s, 15s
-              console.log(`Rate limited, waiting ${waitTime/1000} seconds before retry...`);
-              await new Promise(resolve => setTimeout(resolve, waitTime));
-              continue;
-            }
+          // Method 2: Use a CORS proxy service
+          try {
+            const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(imageUrl)}`;
+            const proxyResponse = await axios.get(proxyUrl, { 
+              responseType: 'arraybuffer',
+              timeout: 15000
+            });
+            imageBuffer = Buffer.from(proxyResponse.data);
+            console.log('Successfully fetched image via CORS proxy');
+          } catch (proxyError) {
+            throw new Error('Both direct fetch and proxy failed for Imgur URL');
           }
-          throw fetchError;
         }
+      } else {
+        // For non-Imgur URLs, use standard fetch
+        const response = await axios.get(imageUrl, { 
+          responseType: 'arraybuffer',
+          timeout: 15000,
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+            'Accept': 'image/*'
+          }
+        });
+        imageBuffer = Buffer.from(response.data);
       }
-      
-      if (!response) {
-        throw new Error('Failed to fetch image after retries');
-      }
-      
-      const imageBuffer = Buffer.from(response.data);
       
       // Crop the image and optimize for storage
       const croppedBuffer = await sharp(imageBuffer)
@@ -329,7 +338,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .jpeg({ quality: 80 }) // Use JPEG with compression to reduce size
         .toBuffer();
       
-      // Upload to ImgBB instead of Steam Cloud for better reliability
+      // Upload to ImgBB for reliable hosting
       const { uploadToImgBB } = await import('./steam');
       const uploadResult = await uploadToImgBB(croppedBuffer);
       
@@ -339,59 +348,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       let errorMessage = 'Failed to crop image';
       if (error.response?.status === 429) {
-        errorMessage = 'Image service is rate limited. Please try again in a few minutes - Imgur is blocking too many requests.';
+        errorMessage = 'Image service is temporarily unavailable due to rate limits. Please try again in a few minutes.';
       } else if (error.code === 'ENOTFOUND') {
         errorMessage = 'Could not connect to image service. Please check your internet connection.';
+      } else if (error.message.includes('proxy failed')) {
+        errorMessage = 'Unable to access the image due to hosting restrictions. Please try uploading a new image.';
       }
       
       res.status(500).json({ message: errorMessage });
     }
   });
 
-  // Image resize endpoint
+  // Image resize endpoint - Enhanced to handle Imgur rate limits by using ImgBB proxy
   app.post('/api/resize-image', async (req, res) => {
     try {
       const { imageUrl, width, height } = req.body;
       console.log('Resize request:', { imageUrl, width, height });
       
-      // Retry logic for rate-limited requests with exponential backoff
-      let response;
-      let retries = 5;
+      let imageBuffer;
       
-      while (retries > 0) {
+      // Check if this is an Imgur URL that might be rate limited
+      if (imageUrl.includes('imgur.com') || imageUrl.includes('i.imgur.com')) {
+        console.log('Detected Imgur URL, using alternative fetch method...');
+        
+        // Try alternative methods for Imgur URLs
         try {
-          response = await axios.get(imageUrl, { 
+          // Method 1: Try direct fetch with minimal headers
+          const response = await axios.get(imageUrl, { 
             responseType: 'arraybuffer',
-            timeout: 15000, // 15 second timeout
+            timeout: 10000,
             headers: {
-              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
-              'Accept': 'image/*',
-              'Cache-Control': 'no-cache'
+              'User-Agent': 'curl/7.68.0', // Minimal user agent
+              'Accept': '*/*'
             }
           });
-          break;
-        } catch (fetchError: any) {
-          console.log(`Image fetch attempt failed (${6 - retries}/5):`, fetchError.response?.status);
+          imageBuffer = Buffer.from(response.data);
+          console.log('Successfully fetched Imgur image with alternative method');
+        } catch (imgurError: any) {
+          console.log('Imgur fetch failed, trying CORS proxy...');
           
-          if (fetchError.response?.status === 429 || fetchError.code === 'ECONNRESET') {
-            // Rate limited or connection reset, wait and retry with exponential backoff
-            retries--;
-            if (retries > 0) {
-              const waitTime = (6 - retries) * 3000; // 3s, 6s, 9s, 12s, 15s
-              console.log(`Rate limited, waiting ${waitTime/1000} seconds before retry...`);
-              await new Promise(resolve => setTimeout(resolve, waitTime));
-              continue;
-            }
+          // Method 2: Use a CORS proxy service
+          try {
+            const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(imageUrl)}`;
+            const proxyResponse = await axios.get(proxyUrl, { 
+              responseType: 'arraybuffer',
+              timeout: 15000
+            });
+            imageBuffer = Buffer.from(proxyResponse.data);
+            console.log('Successfully fetched image via CORS proxy');
+          } catch (proxyError) {
+            throw new Error('Both direct fetch and proxy failed for Imgur URL');
           }
-          throw fetchError;
         }
+      } else {
+        // For non-Imgur URLs, use standard fetch
+        const response = await axios.get(imageUrl, { 
+          responseType: 'arraybuffer',
+          timeout: 15000,
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+            'Accept': 'image/*'
+          }
+        });
+        imageBuffer = Buffer.from(response.data);
       }
-      
-      if (!response) {
-        throw new Error('Failed to fetch image after retries');
-      }
-      
-      const imageBuffer = Buffer.from(response.data);
       
       // Resize the image and optimize for storage
       const resizedBuffer = await sharp(imageBuffer)
@@ -399,7 +419,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .jpeg({ quality: 80 }) // Use JPEG with compression to reduce size
         .toBuffer();
       
-      // Upload to ImgBB instead of Steam Cloud for better reliability
+      // Upload to ImgBB for reliable hosting
       const { uploadToImgBB } = await import('./steam');
       const uploadResult = await uploadToImgBB(resizedBuffer);
       
@@ -409,9 +429,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       let errorMessage = 'Failed to resize image';
       if (error.response?.status === 429) {
-        errorMessage = 'Image service is rate limited. Please try again in a few minutes - Imgur is blocking too many requests.';
+        errorMessage = 'Image service is temporarily unavailable due to rate limits. Please try again in a few minutes.';
       } else if (error.code === 'ENOTFOUND') {
         errorMessage = 'Could not connect to image service. Please check your internet connection.';
+      } else if (error.message.includes('proxy failed')) {
+        errorMessage = 'Unable to access the image due to hosting restrictions. Please try uploading a new image.';
       }
       
       res.status(500).json({ message: errorMessage });

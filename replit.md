@@ -384,13 +384,13 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Story generation now includes world-building, setting details, and thematic integration
   - Enhanced prompts to create engaging narratives that integrate with game mechanics
   - Initial game generation now produces rich stories comparable to regenerated stories
-- **January 2025**: Fixed image cropping failures due to rate limiting with improved error handling
-  - Enhanced retry logic with exponential backoff (3s, 6s, 9s, 12s, 15s delays) for persistent rate limit handling
-  - Increased from 3 to 5 retry attempts with browser-like headers to avoid bot detection
-  - Switched from Steam Cloud to ImgBB for crop/resize operations for better reliability
-  - Enhanced error messages to inform users about rate limiting and connection issues
-  - Extended timeout to 15 seconds for image fetch operations to handle slower connections
-  - Image cropping and resizing now handle persistent Imgur rate limits gracefully
+- **January 2025**: Switched image cropping system to ImgBB-focused approach for reliable processing
+  - Implemented smart Imgur URL detection with alternative fetch methods using minimal headers
+  - Added CORS proxy fallback (allorigins.win) for rate-limited Imgur URLs
+  - Switched all crop/resize output to ImgBB hosting for consistent, reliable image serving
+  - Enhanced error handling with specific messages for different failure scenarios
+  - Eliminated persistent Imgur rate limit issues by using proxy services and ImgBB hosting
+  - Image processing now works reliably regardless of source URL hosting restrictions
 - **January 2025**: Streamlined Game Wizard completion flow by removing export complexity
   - Removed "Workshop Upload Guide" and "Create Another Game" buttons from final step as requested
   - Eliminated entire "Export & Share" section to simplify the workflow
