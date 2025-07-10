@@ -1390,6 +1390,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const deckId = Math.floor(cardId / 100);
             
             console.log(`Card ${cardName}: Final URL = ${cardArtworkUrl} (type: ${typeof cardArtworkUrl})`);
+            console.log(`Card ${cardName}: URL check - Valid string? ${typeof cardArtworkUrl === 'string'}, Steam? ${typeof cardArtworkUrl === 'string' && cardArtworkUrl.startsWith('https://steamuserimages')}, Imgur? ${typeof cardArtworkUrl === 'string' && cardArtworkUrl.startsWith('https://i.imgur.com')}`);
             
             // Try to use Steam or Imgur URLs for TTS compatibility
             if (cardArtworkUrl && typeof cardArtworkUrl === 'string' && (cardArtworkUrl.startsWith('https://steamuserimages') || cardArtworkUrl.startsWith('https://i.imgur.com'))) {
@@ -1558,6 +1559,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
             
             console.log(`Map ${mapName}: Final URL = ${mapArtworkUrl} (type: ${typeof mapArtworkUrl})`);
+            console.log(`Map ${mapName}: URL check - Valid string? ${typeof mapArtworkUrl === 'string'}, Steam? ${typeof mapArtworkUrl === 'string' && mapArtworkUrl.startsWith('https://steamuserimages')}, Imgur? ${typeof mapArtworkUrl === 'string' && mapArtworkUrl.startsWith('https://i.imgur.com')}`);
             
             if (mapArtworkUrl && typeof mapArtworkUrl === 'string' && (mapArtworkUrl.startsWith('https://steamuserimages') || mapArtworkUrl.startsWith('https://i.imgur.com'))) {
               // Steam Workshop and Imgur URLs work reliably in TTS
