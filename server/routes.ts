@@ -1571,7 +1571,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               }
             }
             
-            // Only use original artwork if it's a valid Steam or Imgur URL (not base64)
+            // Use original artwork if it's a valid Steam or Imgur URL (not base64)
             if (!miniatureArtworkUrl && originalArtwork && typeof originalArtwork === 'string' && (originalArtwork.startsWith('https://steamuserimages') || originalArtwork.startsWith('https://i.imgur.com'))) {
               miniatureArtworkUrl = originalArtwork;
             }
@@ -1750,13 +1750,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
               }
             }
             
-            // Only use original artwork if it's a valid Steam or Imgur URL (not base64)
+            // Use original artwork if it's a valid Steam or Imgur URL (not base64)
             if (!mapArtworkUrl && originalArtwork && typeof originalArtwork === 'string' && (originalArtwork.startsWith('https://steamuserimages') || originalArtwork.startsWith('https://i.imgur.com'))) {
               mapArtworkUrl = originalArtwork;
             }
             
+            console.log(`Map ${mapName}: Finalized Data =`, JSON.stringify(finalizedMap, null, 2));
+            console.log(`Map ${mapName}: Original Artwork = ${originalArtwork} (type: ${typeof originalArtwork})`);
             console.log(`Map ${mapName}: Final URL = ${mapArtworkUrl} (type: ${typeof mapArtworkUrl})`);
             console.log(`Map ${mapName}: URL check - Valid string? ${typeof mapArtworkUrl === 'string'}, Steam? ${typeof mapArtworkUrl === 'string' && mapArtworkUrl.startsWith('https://steamuserimages')}, Imgur? ${typeof mapArtworkUrl === 'string' && mapArtworkUrl.startsWith('https://i.imgur.com')}`);
+            console.log(`Map ${mapName}: Original URL check - Is string? ${typeof originalArtwork === 'string'}, Steam? ${typeof originalArtwork === 'string' && originalArtwork.startsWith('https://steamuserimages')}, Imgur? ${typeof originalArtwork === 'string' && originalArtwork.startsWith('https://i.imgur.com')}`);
             
             if (mapArtworkUrl && typeof mapArtworkUrl === 'string' && (mapArtworkUrl.startsWith('https://steamuserimages') || mapArtworkUrl.startsWith('https://i.imgur.com'))) {
               // Steam Workshop and Imgur URLs work reliably in TTS
