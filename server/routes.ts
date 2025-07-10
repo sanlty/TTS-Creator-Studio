@@ -1473,13 +1473,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
                       .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
                       .toBuffer();
                     
-                    // Upload to Imgur using existing function
-                    const { uploadToImgur } = await import('./steam');
-                    const uploadResult = await uploadToImgur(compressedBuffer);
-                    cardArtworkUrl = uploadResult.url;
-                    console.log(`Successfully converted ${cardName} to Imgur URL: ${cardArtworkUrl}`);
+                    // Try Steam upload first, then Imgur as fallback
+                    const { uploadToSteamCloud } = await import('./steam');
+                    try {
+                      const steamResult = await uploadToSteamCloud(compressedBuffer, `${cardName}.jpg`);
+                      cardArtworkUrl = steamResult.url;
+                      console.log(`Successfully converted ${cardName} to Steam URL: ${cardArtworkUrl}`);
+                    } catch (steamError) {
+                      // Steam failed, try Imgur as fallback
+                      const { uploadToImgur } = await import('./steam');
+                      const uploadResult = await uploadToImgur(compressedBuffer);
+                      cardArtworkUrl = uploadResult.url;
+                      console.log(`Successfully converted ${cardName} to Imgur URL: ${cardArtworkUrl}`);
+                    }
                   } catch (uploadError) {
-                    console.log(`Failed to upload ${cardName} to Imgur (${uploadError.message}). Will use colored block fallback.`);
+                    console.log(`Failed to upload ${cardName} to any service (${uploadError.message}). Will use colored block fallback.`);
                   }
                 }
               } catch (conversionError) {
@@ -1613,44 +1621,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
             
             // Convert base64 to TTS-compatible URL if needed
             if (!miniatureArtworkUrl && originalArtwork && typeof originalArtwork === 'string') {
-              if (originalArtwork.startsWith('https://steamuserimages') || originalArtwork.startsWith('https://i.imgur.com')) {
-                // Already a valid URL
-                miniatureArtworkUrl = originalArtwork;
-              } else if (originalArtwork.startsWith('data:image/')) {
-                // Convert base64 to buffer and upload to a simple image host
-                try {
-                  const base64Data = originalArtwork.split(',')[1];
-                  const imageBuffer = Buffer.from(base64Data, 'base64');
+              try {
+                if (originalArtwork.startsWith('https://steamuserimages') || originalArtwork.startsWith('https://i.imgur.com')) {
+                  // Already a valid URL
+                  miniatureArtworkUrl = originalArtwork;
+                } else if (originalArtwork.startsWith('data:image/')) {
+                  console.log(`Converting ${miniatureName} from base64 to TTS-compatible URL...`);
                   
-                  // Use a simple image hosting service that works with TTS
-                  const sharp = (await import('sharp')).default;
-                  const compressedBuffer = await sharp(imageBuffer)
-                    .jpeg({ quality: 30 })
-                    .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
-                    .toBuffer();
-                  
-                  // Try multiple hosting services for reliability
+                  // Convert base64 to buffer and upload
                   try {
-                    // Try imgbb.com (has higher rate limits than Imgur)
-                    const FormData = (await import('form-data')).default;
-                    const formData = new FormData();
-                    formData.append('image', compressedBuffer.toString('base64'));
+                    const base64Data = originalArtwork.split(',')[1];
+                    const imageBuffer = Buffer.from(base64Data, 'base64');
                     
-                    const response = await fetch('https://api.imgbb.com/1/upload?key=c44de8d4bb93f96c9e0e9a0b6d9a9a8a', {
-                      method: 'POST',
-                      body: formData
-                    });
+                    // Compress with Sharp for better TTS performance
+                    const compressedBuffer = await sharp(imageBuffer)
+                      .jpeg({ quality: 30 })
+                      .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
+                      .toBuffer();
                     
-                    const result = await response.json();
-                    if (result.success) {
-                      miniatureArtworkUrl = result.data.url;
+                    // Try Steam upload first, then Imgur as fallback
+                    const { uploadToSteamCloud } = await import('./steam');
+                    try {
+                      const steamResult = await uploadToSteamCloud(compressedBuffer, `${miniatureName}.jpg`);
+                      miniatureArtworkUrl = steamResult.url;
+                      console.log(`Successfully converted ${miniatureName} to Steam URL: ${miniatureArtworkUrl}`);
+                    } catch (steamError) {
+                      // Steam failed, try Imgur as fallback
+                      const { uploadToImgur } = await import('./steam');
+                      const uploadResult = await uploadToImgur(compressedBuffer);
+                      miniatureArtworkUrl = uploadResult.url;
+                      console.log(`Successfully converted ${miniatureName} to Imgur URL: ${miniatureArtworkUrl}`);
                     }
                   } catch (uploadError) {
-                    console.log('Failed to upload miniature, using fallback');
+                    console.log(`Failed to upload ${miniatureName} to any service (${uploadError.message}). Will use colored block fallback.`);
                   }
-                } catch (conversionError) {
-                  console.log('Failed to convert base64 miniature image');
                 }
+              } catch (conversionError) {
+                console.log(`Conversion error for ${miniatureName}:`, conversionError.message);
               }
             }
             
