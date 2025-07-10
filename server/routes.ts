@@ -1281,15 +1281,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         miniature3DModels: {
           ...projectData.miniature3DModels,
           [name]: modelUrl
-        }
+        },
+        // Add timestamp to ensure updates are detected
+        lastUpdated: Date.now()
       };
       
       await storage.updateProject(projectId, { data: updatedData });
       
+      console.log(`Successfully regenerated and saved 3D model for ${name}: ${modelUrl}`);
+      
       res.json({ 
         success: true,
         modelUrl,
-        message: `3D model regenerated for ${name} in OBJ format`
+        message: `3D model regenerated for ${name} in OBJ format`,
+        timestamp: Date.now()
       });
       
     } catch (error) {

@@ -293,8 +293,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           if (elapsed < maxTime) {
             restoredGenerating[miniatureName] = true;
             
-            // Calculate progress based on elapsed time
-            const progress = Math.min(95, Math.round((elapsed / maxTime) * 100));
+            // Calculate progress based on elapsed time (round to whole number)
+            const progress = Math.min(95, Math.floor((elapsed / maxTime) * 100));
             restoredProgress[miniatureName] = progress;
             
             console.log(`Restoring ${isRegenerating ? 'regeneration' : 'generation'} progress for ${miniatureName}:`, {
@@ -308,8 +308,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
               const currentElapsed = Date.now() - originalStartTime;
               const minutes = currentElapsed / (1000 * 60);
               
-              // Simulate progress over 15 minutes
-              const newProgress = Math.min(95, Math.round((minutes / 15) * 100));
+              // Simulate progress over 15 minutes (whole numbers only)
+              const newProgress = Math.min(95, Math.floor((minutes / 15) * 100));
               setMiniatureProgress(prev => ({ 
                 ...prev, 
                 [miniatureName]: Math.max(prev[miniatureName] || 0, newProgress) // Prevent backwards movement
@@ -341,11 +341,18 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                 const response = await apiRequest("GET", `/api/ai/3d-generation-status/${projectId}`);
                 const statusData = await response.json();
                 
-                if (statusData.miniature3DModels[miniatureName]) {
-                  // Model is ready
+                // Check if model was updated (different URL or newly available)
+                const currentModelUrl = miniature3DModels[miniatureName];
+                const newModelUrl = statusData.miniature3DModels[miniatureName];
+                
+                if (newModelUrl && newModelUrl !== currentModelUrl) {
+                  // Model is ready or updated
+                  console.log(`Model completed/updated for ${miniatureName}: ${newModelUrl}`);
+                  
+                  // Update immediately and stop progress tracking
                   setMiniature3DModels(prev => ({
                     ...prev,
-                    [miniatureName]: statusData.miniature3DModels[miniatureName]
+                    [miniatureName]: newModelUrl
                   }));
                   
                   setMiniatureGenerating(prev => ({ ...prev, [miniatureName]: false }));
@@ -362,9 +369,12 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                   clearInterval(pollInterval);
                   clearInterval(progressInterval);
                   
+                  // Force query invalidation to ensure UI updates
+                  queryClient.invalidateQueries({ queryKey: ['/api/ai/3d-generation-status', projectId] });
+                  
                   toast({
                     title: "3D Model Ready!",
-                    description: `3D model for ${miniatureName} has been generated successfully.`,
+                    description: `New OBJ model for ${miniatureName} is ready for TTS!`,
                   });
                 }
               } catch (error) {
@@ -1002,7 +1012,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           const startTime = parseInt(localStorage.getItem(`regenerate-start-miniature-${name}-${currentProjectId}`) || '0');
           const elapsed = Date.now() - startTime;
           const totalExpectedTime = 15 * 60 * 1000; // 15 minutes
-          const calculatedProgress = Math.min(95, (elapsed / totalExpectedTime) * 100);
+          const calculatedProgress = Math.min(95, Math.floor((elapsed / totalExpectedTime) * 100));
           
           // Use Math.max to prevent backwards progress
           setMiniatureProgress(prev => ({
@@ -1019,7 +1029,16 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         }, 2000); // Update every 2 seconds
         
         // Store interval reference for cleanup
-        setTimeout(() => clearInterval(progressInterval), 15 * 60 * 1000);
+        setTimeout(() => {
+          clearInterval(progressInterval);
+          // Reset state if still generating after timeout
+          if (localStorage.getItem(`regenerate-miniature-${name}-${currentProjectId}`) === 'true') {
+            setMiniatureGenerating(prev => ({ ...prev, [name]: false }));
+            localStorage.removeItem(`regenerate-miniature-${name}-${currentProjectId}`);
+            localStorage.removeItem(`regenerate-progress-miniature-${name}-${currentProjectId}`);
+            localStorage.removeItem(`regenerate-start-miniature-${name}-${currentProjectId}`);
+          }
+        }, 15 * 60 * 1000);
       }
       
       toast({
@@ -1029,9 +1048,13 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     },
     onSuccess: (result, { name, type }) => {
       if (type === 'miniature') {
+        // Update state immediately with new model
         setMiniature3DModels(prev => ({ ...prev, [name]: result.modelUrl }));
         setMiniatureGenerating(prev => ({ ...prev, [name]: false }));
         setMiniatureProgress(prev => ({ ...prev, [name]: 100 }));
+        
+        // Force query cache refresh
+        queryClient.invalidateQueries({ queryKey: ['/api/ai/3d-generation-status'] });
         
         // Clean up localStorage
         localStorage.removeItem(`regenerate-miniature-${name}-${currentProjectId}`);
