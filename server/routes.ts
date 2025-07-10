@@ -512,10 +512,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { cardName, cardArtwork, cardFrame, cardDescription, cardType, theme } = req.body;
       console.log("Card finalization request:", { cardName, cardType, theme });
       
-      // Upload artwork to Steam Cloud if it's not already uploaded
-      let steamArtworkUrl = cardArtwork;
-      if (!cardArtwork.includes('steamusercontent.com')) {
-        steamArtworkUrl = await uploadGeneratedImageToSteam(cardArtwork);
+      let finalArtworkUrl;
+      
+      // If there's a frame, composite it with the artwork
+      if (cardFrame) {
+        console.log("Compositing card with frame for:", cardName);
+        
+        // Download both images
+        const artworkResponse = await fetch(cardArtwork);
+        const artworkBuffer = Buffer.from(await artworkResponse.arrayBuffer());
+        
+        const frameResponse = await fetch(cardFrame);
+        const frameBuffer = Buffer.from(await frameResponse.arrayBuffer());
+        
+        // Composite the images using Sharp
+        const sharp = (await import('sharp')).default;
+        const compositedBuffer = await sharp(artworkBuffer)
+          .composite([{ input: frameBuffer, top: 0, left: 0, blend: 'over' }])
+          .jpeg({ quality: 80 })
+          .toBuffer();
+        
+        // Upload composited image to Imgur
+        const { uploadToImgur } = await import('./steam');
+        finalArtworkUrl = await uploadToImgur(compositedBuffer);
+        console.log("Composited card uploaded to Imgur:", finalArtworkUrl);
+      } else {
+        // No frame, just upload the base artwork to Imgur
+        const artworkResponse = await fetch(cardArtwork);
+        const artworkBuffer = Buffer.from(await artworkResponse.arrayBuffer());
+        
+        // Compress the image
+        const sharp = (await import('sharp')).default;
+        const compressedBuffer = await sharp(artworkBuffer)
+          .jpeg({ quality: 30 })
+          .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
+          .toBuffer();
+          
+        const { uploadToImgur } = await import('./steam');
+        finalArtworkUrl = await uploadToImgur(compressedBuffer);
       }
       
       // Create finalized card data
@@ -524,7 +558,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         description: cardDescription,
         type: cardType,
         theme: theme,
-        artworkUrl: steamArtworkUrl,
+        artworkUrl: finalArtworkUrl,
         frameData: cardFrame,
         finalizedAt: new Date().toISOString()
       };
@@ -533,8 +567,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json({ 
         success: true, 
-        finalizedCard,
-        steamUrl: steamArtworkUrl 
+        finalizedCard: {
+          ...finalizedCard,
+          artworkUrl: finalArtworkUrl
+        },
+        imgurUrl: finalArtworkUrl 
       });
     } catch (error) {
       console.error('Card finalization error:', error);
@@ -547,10 +584,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { mapName, mapArtwork, mapDescription, theme } = req.body;
       console.log("Map finalization request:", { mapName, theme });
       
-      // Upload artwork to Steam Cloud if it's not already uploaded
-      let steamArtworkUrl = mapArtwork;
-      if (!mapArtwork.includes('steamusercontent.com') && !mapArtwork.includes('i.imgur.com')) {
-        steamArtworkUrl = await uploadGeneratedImageToSteam(mapArtwork);
+      let finalArtworkUrl;
+      
+      // Upload artwork to Imgur for TTS compatibility
+      if (mapArtwork.includes('i.imgur.com')) {
+        // Already on Imgur, use as is
+        finalArtworkUrl = mapArtwork;
+      } else {
+        // Download and compress the image, then upload to Imgur
+        const artworkResponse = await fetch(mapArtwork);
+        const artworkBuffer = Buffer.from(await artworkResponse.arrayBuffer());
+        
+        // Compress the image
+        const sharp = (await import('sharp')).default;
+        const compressedBuffer = await sharp(artworkBuffer)
+          .jpeg({ quality: 30 })
+          .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
+          .toBuffer();
+          
+        const { uploadToImgur } = await import('./steam');
+        finalArtworkUrl = await uploadToImgur(compressedBuffer);
+        console.log("Map uploaded to Imgur:", finalArtworkUrl);
       }
       
       // Create finalized map data
@@ -558,7 +612,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         name: mapName,
         description: mapDescription,
         theme: theme,
-        artworkUrl: steamArtworkUrl,
+        artworkUrl: finalArtworkUrl,
         finalizedAt: new Date().toISOString()
       };
       
@@ -566,8 +620,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json({ 
         success: true, 
-        finalizedMap,
-        steamUrl: steamArtworkUrl 
+        finalizedMap: {
+          ...finalizedMap,
+          artworkUrl: finalArtworkUrl
+        },
+        imgurUrl: finalArtworkUrl 
       });
     } catch (error) {
       console.error('Map finalization error:', error);
