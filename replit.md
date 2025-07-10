@@ -226,6 +226,13 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Improved 3D model viewer with blob URL handling for better cross-origin file loading
   - Added comprehensive debugging and recovery tools for troubleshooting model visibility issues
   - System now correctly displays all generated models with proper name associations
+- **January 2025**: Implemented OBJ format conversion for TTS 3D model compatibility
+  - Integrated Meshy Remesh API to convert GLB models to OBJ format for Tabletop Simulator compatibility
+  - Upgraded to Meshy OpenAPI v1 endpoints for improved functionality and OBJ format support
+  - Implemented two-step 3D generation: Image-to-3D followed by automatic Remesh to OBJ conversion
+  - Updated proxy endpoint to serve both OBJ (from remesh) and GLB (fallback) files without authentication headers
+  - TTS now receives OBJ format models that are natively supported instead of incompatible GLB files
+  - Maintained existing artwork failover system for cases where 3D models aren't available
 - **January 2025**: Enhanced Game Wizard with persistent step navigation and improved cancel functionality
   - Integrated clickable navigation into the main progress tracker at the top of the wizard
   - Users can now navigate between any available step by clicking the progress circles

@@ -1106,7 +1106,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Proxy endpoint for 3D models (serves GLB files without auth headers for TTS)
+  // Proxy endpoint for 3D models (serves OBJ/GLB files without auth headers for TTS)
   app.get("/api/3d-model-proxy/:taskId", async (req, res) => {
     try {
       const taskId = req.params.taskId;
@@ -1115,12 +1115,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ error: "Meshy API key not configured" });
       }
 
-      // Get the model data from Meshy with authentication
-      const meshyResponse = await fetch(`https://api.meshy.ai/v1/image-to-3d/${taskId}`, {
-        headers: {
-          'Authorization': `Bearer ${process.env.MESHY_API_KEY}`
+      // Check if this is a remesh task (OBJ) or original task (GLB)
+      // Try remesh endpoint first, then fallback to image-to-3d endpoint
+      let meshyResponse;
+      let isRemeshTask = false;
+      
+      try {
+        // Try remesh endpoint first (for OBJ files)
+        meshyResponse = await fetch(`https://api.meshy.ai/openapi/v1/remesh/${taskId}`, {
+          headers: {
+            'Authorization': `Bearer ${process.env.MESHY_API_KEY}`
+          }
+        });
+        
+        if (meshyResponse.ok) {
+          isRemeshTask = true;
+          console.log(`Serving from remesh task (OBJ): ${taskId}`);
+        } else {
+          throw new Error('Not a remesh task');
         }
-      });
+      } catch (error) {
+        // Fallback to original image-to-3d endpoint (for GLB files)
+        meshyResponse = await fetch(`https://api.meshy.ai/openapi/v1/image-to-3d/${taskId}`, {
+          headers: {
+            'Authorization': `Bearer ${process.env.MESHY_API_KEY}`
+          }
+        });
+        console.log(`Serving from image-to-3d task (GLB): ${taskId}`);
+      }
 
       if (!meshyResponse.ok) {
         return res.status(404).json({ error: "3D model not found" });
@@ -1128,30 +1150,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const meshyData = await meshyResponse.json();
       
-      if (meshyData.status !== 'SUCCEEDED' || !meshyData.model_urls?.glb) {
+      if (meshyData.status !== 'SUCCEEDED') {
         return res.status(404).json({ error: "3D model not ready or unavailable" });
       }
 
-      // Fetch the actual GLB file with authentication
-      const glbResponse = await fetch(meshyData.model_urls.glb, {
+      // Prefer OBJ format for TTS compatibility, fallback to GLB
+      let modelUrl, contentType;
+      if (meshyData.model_urls?.obj) {
+        modelUrl = meshyData.model_urls.obj;
+        contentType = 'application/octet-stream'; // OBJ files
+        console.log(`Serving OBJ file for task ${taskId}: ${modelUrl}`);
+      } else if (meshyData.model_urls?.glb) {
+        modelUrl = meshyData.model_urls.glb;
+        contentType = 'model/gltf-binary'; // GLB files
+        console.log(`Serving GLB file for task ${taskId}: ${modelUrl}`);
+      } else {
+        return res.status(404).json({ error: "No OBJ or GLB file available" });
+      }
+
+      // Fetch the actual model file with authentication
+      const modelResponse = await fetch(modelUrl, {
         headers: {
           'Authorization': `Bearer ${process.env.MESHY_API_KEY}`
         }
       });
 
-      if (!glbResponse.ok) {
-        return res.status(404).json({ error: "Failed to fetch GLB file" });
+      if (!modelResponse.ok) {
+        return res.status(404).json({ error: "Failed to fetch 3D model file" });
       }
 
-      // Set proper headers for GLB file serving
-      res.setHeader('Content-Type', 'model/gltf-binary');
+      // Set proper headers for model file serving
+      res.setHeader('Content-Type', contentType);
       res.setHeader('Access-Control-Allow-Origin', '*');
       res.setHeader('Cache-Control', 'public, max-age=3600');
       res.setHeader('Content-Disposition', 'inline');
       
-      // Stream the GLB file directly to TTS
-      const glbBuffer = await glbResponse.arrayBuffer();
-      res.send(Buffer.from(glbBuffer));
+      // Stream the model file directly to TTS
+      const modelBuffer = await modelResponse.arrayBuffer();
+      res.send(Buffer.from(modelBuffer));
       
     } catch (error) {
       console.error("3D model proxy error:", error);

@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const MESHY_API_BASE = 'https://api.meshy.ai/v1';
+const MESHY_API_BASE = 'https://api.meshy.ai/openapi/v1';
 
 interface MeshyImageTo3DRequest {
   image_url: string;
@@ -90,14 +90,17 @@ async function pollForCompletion(taskId: string): Promise<string> {
       const result = response.data;
 
       if (result.status === 'SUCCEEDED') {
-        // For TTS compatibility, we need to return the task ID to create a proxy URL
-        // TTS requires OBJ format, but Meshy returns GLB with authentication
-        if (result.model_urls?.glb) {
-          console.log(`3D model generation completed, task ID: ${taskId}`);
-          // Return the task ID so we can create a proxy URL for TTS
+        console.log(`Image-to-3D completed for task ${taskId}, starting remesh to OBJ format...`);
+        
+        // Use Remesh API to convert to OBJ format for TTS compatibility
+        try {
+          const objTaskId = await remeshToOBJ(taskId);
+          console.log(`Successfully remeshed to OBJ format, task ID: ${objTaskId}`);
+          return objTaskId;
+        } catch (remeshError) {
+          console.log(`Remesh to OBJ failed: ${remeshError.message}, falling back to original GLB`);
+          // Fallback to original task ID if remesh fails
           return taskId;
-        } else {
-          throw new Error('3D model generation completed but no GLB file available');
         }
       } else if (result.status === 'FAILED') {
         throw new Error(`3D model generation failed: ${result.task_error?.message || 'Unknown error'}`);
@@ -119,6 +122,78 @@ async function pollForCompletion(taskId: string): Promise<string> {
   }
 
   throw new Error('3D model generation timed out after 15 minutes');
+}
+
+async function remeshToOBJ(originalTaskId: string): Promise<string> {
+  try {
+    // Start remesh task to convert to OBJ format
+    const remeshResponse = await axios.post(
+      `${MESHY_API_BASE}/remesh`,
+      {
+        input_task_id: originalTaskId,
+        target_formats: ["obj"],
+        topology: "triangle",
+        target_polycount: 8000
+      },
+      {
+        headers: {
+          'Authorization': `Bearer ${process.env.MESHY_API_KEY}`,
+          'Content-Type': 'application/json'
+        }
+      }
+    );
+
+    const remeshTaskId = remeshResponse.data.result;
+    console.log(`Remesh task created: ${remeshTaskId}`);
+
+    // Poll for remesh completion
+    const maxAttempts = 120; // 10 minutes max for remesh (5 second intervals)
+    let attempts = 0;
+
+    while (attempts < maxAttempts) {
+      try {
+        const statusResponse = await axios.get(
+          `${MESHY_API_BASE}/remesh/${remeshTaskId}`,
+          {
+            headers: {
+              'Authorization': `Bearer ${process.env.MESHY_API_KEY}`
+            }
+          }
+        );
+
+        const remeshResult = statusResponse.data;
+
+        if (remeshResult.status === 'SUCCEEDED') {
+          if (remeshResult.model_urls?.obj) {
+            console.log(`Remesh to OBJ completed: ${remeshResult.model_urls.obj}`);
+            return remeshTaskId;
+          } else {
+            throw new Error('Remesh completed but no OBJ file available');
+          }
+        } else if (remeshResult.status === 'FAILED') {
+          throw new Error(`Remesh failed: ${remeshResult.task_error?.message || 'Unknown error'}`);
+        }
+
+        // Still in progress
+        if (attempts % 12 === 0) { // Log every minute
+          console.log(`Remesh status: ${remeshResult.status}, waiting... (${Math.floor(attempts * 5 / 60)} minutes elapsed)`);
+        }
+        await new Promise(resolve => setTimeout(resolve, 5000));
+        attempts++;
+
+      } catch (error: any) {
+        if (error.response?.status === 404) {
+          throw new Error('Remesh task not found');
+        }
+        throw error;
+      }
+    }
+
+    throw new Error('Remesh to OBJ timed out after 10 minutes');
+  } catch (error: any) {
+    console.error('Remesh to OBJ error:', error.response?.data || error.message);
+    throw new Error(`Failed to remesh to OBJ: ${error.response?.data?.message || error.message}`);
+  }
 }
 
 export interface Generate3DModelsRequest {
