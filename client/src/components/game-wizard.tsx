@@ -3843,7 +3843,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                               {/* Enhanced Model Preview */}
                               <div 
                                 className="aspect-square bg-gradient-to-br from-green-900/20 to-green-800/20 flex items-center justify-center relative group cursor-pointer"
-                                onClick={() => setSelectedModel({ name, url })}
+                                onClick={() => setSelectedModel({ name, url: url })}
                               >
                                 {miniatureArtwork[name] ? (
                                   <img 
@@ -3925,7 +3925,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                               {/* Enhanced Model Preview */}
                               <div 
                                 className="aspect-video bg-gradient-to-br from-green-900/20 to-green-800/20 flex items-center justify-center relative group cursor-pointer"
-                                onClick={() => setSelectedModel({ name, url })}
+                                onClick={() => setSelectedModel({ name, url: url })}
                               >
                                 {mapArtwork[name] ? (
                                   <img 

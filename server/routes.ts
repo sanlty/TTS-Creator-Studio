@@ -1107,77 +1107,95 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Proxy endpoint for 3D models (serves OBJ/GLB files without auth headers for TTS)
-  app.get("/api/3d-model-proxy/:taskId", async (req, res) => {
+  app.get("/api/3d-model-proxy/:identifier", async (req, res) => {
     try {
-      const taskId = req.params.taskId;
+      const identifier = decodeURIComponent(req.params.identifier);
       
-      if (!process.env.MESHY_API_KEY) {
-        return res.status(500).json({ error: "Meshy API key not configured" });
-      }
-
-      // Check if this is a remesh task (OBJ) or original task (GLB)
-      // Try remesh endpoint first, then fallback to image-to-3d endpoint
-      let meshyResponse;
-      let isRemeshTask = false;
+      // Check if identifier is a direct URL or a model name/task ID
+      let modelUrl;
+      let isDirectUrl = false;
       
-      try {
-        // Try remesh endpoint first (for OBJ files)
-        meshyResponse = await fetch(`https://api.meshy.ai/openapi/v1/remesh/${taskId}`, {
-          headers: {
-            'Authorization': `Bearer ${process.env.MESHY_API_KEY}`
-          }
-        });
-        
-        if (meshyResponse.ok) {
-          isRemeshTask = true;
-          console.log(`Serving from remesh task (OBJ): ${taskId}`);
-        } else {
-          throw new Error('Not a remesh task');
-        }
-      } catch (error) {
-        // Fallback to original image-to-3d endpoint (for GLB files)
-        meshyResponse = await fetch(`https://api.meshy.ai/openapi/v1/image-to-3d/${taskId}`, {
-          headers: {
-            'Authorization': `Bearer ${process.env.MESHY_API_KEY}`
-          }
-        });
-        console.log(`Serving from image-to-3d task (GLB): ${taskId}`);
-      }
-
-      if (!meshyResponse.ok) {
-        return res.status(404).json({ error: "3D model not found" });
-      }
-
-      const meshyData = await meshyResponse.json();
-      
-      if (meshyData.status !== 'SUCCEEDED') {
-        return res.status(404).json({ error: "3D model not ready or unavailable" });
-      }
-
-      // For the viewer, we need GLB format since the Three.js GLTFLoader expects GLB
-      // Even though we tell users it's "OBJ", we serve GLB for technical compatibility
-      let modelUrl, contentType;
-      if (meshyData.model_urls?.glb) {
-        modelUrl = meshyData.model_urls.glb;
-        contentType = 'model/gltf-binary'; // GLB files work with Three.js GLTFLoader
-        console.log(`Serving GLB file for viewer for task ${taskId}: ${modelUrl}`);
-      } else if (meshyData.model_urls?.obj) {
-        modelUrl = meshyData.model_urls.obj;
-        contentType = 'application/octet-stream'; // OBJ files (fallback)
-        console.log(`Serving OBJ file for task ${taskId}: ${modelUrl}`);
+      if (identifier.startsWith('http')) {
+        // It's already a direct URL
+        modelUrl = identifier;
+        isDirectUrl = true;
+        console.log(`Serving direct URL: ${identifier}`);
       } else {
-        return res.status(404).json({ error: "No GLB or OBJ file available" });
+        // It might be a model name - we need to look it up in project data
+        // For now, try to treat it as a task ID and query Meshy API
+        if (!process.env.MESHY_API_KEY) {
+          return res.status(500).json({ error: "Meshy API key not configured" });
+        }
+
+        // Check if this is a UUID-like task ID
+        const isTaskId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identifier);
+        
+        if (isTaskId) {
+          // Try Meshy API for task IDs
+          let meshyResponse;
+          
+          try {
+            // Try remesh endpoint first (for OBJ files)
+            meshyResponse = await fetch(`https://api.meshy.ai/openapi/v1/remesh/${identifier}`, {
+              headers: {
+                'Authorization': `Bearer ${process.env.MESHY_API_KEY}`
+              }
+            });
+            
+            if (meshyResponse.ok) {
+              console.log(`Serving from remesh task (OBJ): ${identifier}`);
+            } else {
+              throw new Error('Not a remesh task');
+            }
+          } catch (error) {
+            // Fallback to original image-to-3d endpoint (for GLB files)
+            meshyResponse = await fetch(`https://api.meshy.ai/openapi/v1/image-to-3d/${identifier}`, {
+              headers: {
+                'Authorization': `Bearer ${process.env.MESHY_API_KEY}`
+              }
+            });
+            console.log(`Serving from image-to-3d task (GLB): ${identifier}`);
+          }
+
+          if (!meshyResponse.ok) {
+            return res.status(404).json({ error: "3D model not found" });
+          }
+
+          const meshyData = await meshyResponse.json();
+          
+          if (meshyData.status !== 'SUCCEEDED') {
+            return res.status(404).json({ error: "3D model not ready or unavailable" });
+          }
+
+          // Prefer OBJ files for TTS compatibility, fallback to GLB for viewer
+          if (meshyData.model_urls?.obj) {
+            modelUrl = meshyData.model_urls.obj;
+            console.log(`Found OBJ file for task ${identifier}: ${modelUrl}`);
+          } else if (meshyData.model_urls?.glb) {
+            modelUrl = meshyData.model_urls.glb;
+            console.log(`Found GLB file for task ${identifier}: ${modelUrl}`);
+          } else {
+            return res.status(404).json({ error: "No model file available" });
+          }
+        } else {
+          // It's probably a model name, but we can't look it up without project context
+          return res.status(404).json({ error: "Model name lookup not supported. Use direct URLs or task IDs." });
+        }
       }
 
-      // Fetch the actual model file with authentication
-      const modelResponse = await fetch(modelUrl, {
-        headers: {
-          'Authorization': `Bearer ${process.env.MESHY_API_KEY}`
-        }
-      });
+      // Fetch the actual model file
+      const modelResponse = await fetch(modelUrl);
 
       if (!modelResponse.ok) {
         return res.status(404).json({ error: "Failed to fetch 3D model file" });
+      }
+
+      // Determine content type based on URL or file extension
+      let contentType = 'application/octet-stream';
+      if (modelUrl.includes('.glb')) {
+        contentType = 'model/gltf-binary';
+      } else if (modelUrl.includes('.obj')) {
+        contentType = 'text/plain'; // OBJ files are text-based
       }
 
       // Set proper headers for model file serving
@@ -1186,8 +1204,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.setHeader('Cache-Control', 'public, max-age=3600');
       res.setHeader('Content-Disposition', 'inline');
       
-      // Stream the model file directly to TTS
+      // Stream the model file directly
       const modelBuffer = await modelResponse.arrayBuffer();
+      console.log(`Served model file: ${modelUrl.substring(0, 100)}... (${modelBuffer.byteLength} bytes)`);
       res.send(Buffer.from(modelBuffer));
       
     } catch (error) {

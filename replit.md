@@ -224,6 +224,14 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Fixed proxy endpoint issues that were causing "Failed to parse URL" errors with task IDs
   - Enhanced 3D model serving with proper GLB file validation and CORS headers
   - Verified working model proxy system successfully serving GLB files to frontend viewer
+- **January 2025**: Fixed critical 3D model viewing and download issues affecting TTS compatibility
+  - Resolved Heavy Tank and other models failing to import to TTS due to incorrect URL handling
+  - Enhanced 3D model proxy endpoint to handle both direct OBJ URLs and legacy task IDs
+  - Added comprehensive OBJ loader support alongside GLB format detection in model viewer
+  - Fixed download functionality to provide correct file sizes (759KB-3.7MB instead of few KB errors)
+  - Updated frontend to pass actual model URLs instead of model names to viewer and download functions
+  - Successfully verified Light Tank OBJ (759KB) and Heavy Tank GLB (3.7MB) models serving properly
+  - All 3D models now work correctly for both web preview and TTS import functionality
 - **January 2025**: Resolved 3D model display issues with intelligent name mapping and duplicate prevention
   - Fixed critical issue where only 2 out of 7 generated 3D models were displaying due to name mismatches
   - Implemented fuzzy name matching to automatically map stored models to selected miniature names
