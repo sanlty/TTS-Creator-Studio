@@ -2921,7 +2921,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                 <CardContent className="p-4">
                                   <div className="flex items-center justify-between mb-2">
                                     <h4 className="font-semibold">{deckCard.name}</h4>
-                                    <span className="text-xs bg-blue-100 px-2 py-1 rounded">x{deckCard.quantity}</span>
+                                    <span className="text-xs bg-blue-600 text-white px-2 py-1 rounded font-medium">x{deckCard.quantity}</span>
                                   </div>
                                   <p className="text-xs text-gray-600 mb-2">{cardIdea.description}</p>
                                   
