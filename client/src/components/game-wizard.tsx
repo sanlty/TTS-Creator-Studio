@@ -1282,6 +1282,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           mapArtwork,
           finalizedCardUrls,
           finalizedMapUrls,
+          finalizedMiniatureUrls,
           selectedCards,
           selectedMiniatures,
           selectedMaps,
