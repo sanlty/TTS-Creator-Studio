@@ -2,6 +2,7 @@ import { useRef, useEffect, useState } from 'react';
 import { X, RotateCcw, ZoomIn, ZoomOut, RotateLeft, RotateRight, Move } from 'lucide-react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader';
 
 interface ModelViewerProps {
   modelUrl: string;
@@ -168,8 +169,6 @@ export default function ModelViewer({ modelUrl, modelName, isOpen, onClose }: Mo
     setLoadError(null);
 
     try {
-      const loader = new GLTFLoader();
-      
       // Check if modelUrl is a task ID instead of a full URL
       const isTaskId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(modelUrl);
       
@@ -182,7 +181,7 @@ export default function ModelViewer({ modelUrl, modelName, isOpen, onClose }: Mo
         proxyUrl = `/api/proxy-model?url=${encodeURIComponent(modelUrl)}`;
       }
       
-      // Check if the file is a valid GLB by examining its header
+      // First, check what format we're dealing with
       const response = await fetch(proxyUrl);
       if (!response.ok) {
         throw new Error(`Failed to fetch model: ${response.status}`);
@@ -191,48 +190,76 @@ export default function ModelViewer({ modelUrl, modelName, isOpen, onClose }: Mo
       const arrayBuffer = await response.arrayBuffer();
       const dataView = new DataView(arrayBuffer);
       
-      // Check GLB magic number (first 4 bytes should be 'glTF' in ASCII)
-      const magic = dataView.getUint32(0, true);
-      const glbMagic = 0x46546C67; // 'glTF' in little-endian
+      // Determine file format by checking content
+      let isGLB = false;
+      let isOBJ = false;
       
-      if (magic !== glbMagic) {
-        throw new Error('Invalid GLB file format - missing glTF magic number');
+      // Check if it's a GLB file (magic number check)
+      if (arrayBuffer.byteLength >= 12) {
+        const magic = dataView.getUint32(0, true);
+        const glbMagic = 0x46546C67; // 'glTF' in little-endian
+        if (magic === glbMagic) {
+          isGLB = true;
+        }
       }
       
-      // Check version (should be 2)
-      const version = dataView.getUint32(4, true);
-      if (version !== 2) {
-        throw new Error(`Unsupported GLB version: ${version}`);
+      // Check if it's an OBJ file (text-based, starts with comments or vertices)
+      if (!isGLB) {
+        const text = new TextDecoder().decode(arrayBuffer.slice(0, 1000));
+        if (text.includes('v ') || text.includes('f ') || text.includes('#') || text.includes('mtllib')) {
+          isOBJ = true;
+        }
       }
       
-      // File appears to be valid OBJ, now load it
-      const blob = new Blob([arrayBuffer], { type: 'model/gltf-binary' });
-      const blobUrl = URL.createObjectURL(blob);
+      console.log(`File format detected: GLB=${isGLB}, OBJ=${isOBJ}, Size=${arrayBuffer.byteLength} bytes`);
       
-      const gltf = await new Promise<any>((resolve, reject) => {
-        loader.load(
-          blobUrl,
-          resolve,
-          (progress) => {
-            console.log('Loading progress:', progress);
-          },
-          (error) => {
-            console.error('GLTFLoader error:', error);
-            URL.revokeObjectURL(blobUrl);
+      let model;
+      if (isGLB) {
+        // Load as GLB using GLTFLoader
+        const blob = new Blob([arrayBuffer], { type: 'model/gltf-binary' });
+        const blobUrl = URL.createObjectURL(blob);
+        
+        const loader = new GLTFLoader();
+        const gltf = await new Promise<any>((resolve, reject) => {
+          loader.load(
+            blobUrl,
+            resolve,
+            (progress) => {
+              console.log('GLB Loading progress:', progress);
+            },
+            (error) => {
+              console.error('GLTFLoader error:', error);
+              URL.revokeObjectURL(blobUrl);
+              reject(error);
+            }
+          );
+        });
+
+        URL.revokeObjectURL(blobUrl);
+        model = gltf.scene;
+      } else if (isOBJ) {
+        // Load as OBJ using OBJLoader
+        const text = new TextDecoder().decode(arrayBuffer);
+        const loader = new OBJLoader();
+        
+        model = await new Promise<THREE.Group>((resolve, reject) => {
+          try {
+            const obj = loader.parse(text);
+            resolve(obj);
+          } catch (error) {
+            console.error('OBJLoader error:', error);
             reject(error);
           }
-        );
-      });
-
-      // Clean up blob URL
-      URL.revokeObjectURL(blobUrl);
+        });
+      } else {
+        throw new Error('Unsupported 3D model format. Expected GLB or OBJ file.');
+      }
 
       // Clear previous model
       if (modelRef.current) {
         sceneRef.current.remove(modelRef.current);
       }
 
-      const model = gltf.scene;
       modelRef.current = model;
 
       // Check if model has content
@@ -436,14 +463,49 @@ export default function ModelViewer({ modelUrl, modelName, isOpen, onClose }: Mo
 
             {/* Controls */}
             <div className="flex flex-wrap gap-3">
-              <a
-                href={modelUrl}
-                download={`${modelName.replace(/\s+/g, '_')}.obj`}
+              <button
+                onClick={async () => {
+                  try {
+                    // Check if modelUrl is a task ID instead of a full URL
+                    const isTaskId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(modelUrl);
+                    
+                    let downloadUrl;
+                    if (isTaskId) {
+                      downloadUrl = `/api/3d-model-proxy/${modelUrl}`;
+                    } else {
+                      downloadUrl = `/api/proxy-model?url=${encodeURIComponent(modelUrl)}`;
+                    }
+                    
+                    // Fetch the actual file to ensure we get the full data
+                    const response = await fetch(downloadUrl);
+                    if (!response.ok) {
+                      throw new Error(`Failed to fetch model: ${response.status}`);
+                    }
+                    
+                    const blob = await response.blob();
+                    console.log(`Downloading ${modelName} - File size: ${blob.size} bytes`);
+                    
+                    // Create download link with the blob
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = `${modelName.replace(/\s+/g, '_')}.obj`;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    
+                    // Clean up
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                  } catch (error) {
+                    console.error('Download error:', error);
+                    alert('Download failed. Please try again or check the console for details.');
+                  }
+                }}
                 className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-2"
               >
                 <ZoomIn className="w-4 h-4" />
                 Download OBJ File
-              </a>
+              </button>
             </div>
 
             {/* Usage Instructions */}
