@@ -542,6 +542,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/finalize-map", isAuthenticated, async (req, res) => {
+    try {
+      const { mapName, mapArtwork, mapDescription, theme } = req.body;
+      console.log("Map finalization request:", { mapName, theme });
+      
+      // Upload artwork to Steam Cloud if it's not already uploaded
+      let steamArtworkUrl = mapArtwork;
+      if (!mapArtwork.includes('steamusercontent.com') && !mapArtwork.includes('i.imgur.com')) {
+        steamArtworkUrl = await uploadGeneratedImageToSteam(mapArtwork);
+      }
+      
+      // Create finalized map data
+      const finalizedMap = {
+        name: mapName,
+        description: mapDescription,
+        theme: theme,
+        artworkUrl: steamArtworkUrl,
+        finalizedAt: new Date().toISOString()
+      };
+      
+      console.log('Map finalized:', finalizedMap);
+      
+      res.json({ 
+        success: true, 
+        finalizedMap,
+        steamUrl: steamArtworkUrl 
+      });
+    } catch (error) {
+      console.error('Map finalization error:', error);
+      res.status(500).json({ message: 'Failed to finalize map' });
+    }
+  });
+
   app.post("/api/ai/refine-rules", async (req, res) => {
     try {
       const { currentRules, feedback } = req.body;

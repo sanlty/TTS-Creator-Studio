@@ -212,6 +212,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   
   // Card finalization state
   const [finalizedCards, setFinalizedCards] = useState<Record<string, boolean>>({});
+  const [finalizedMaps, setFinalizedMaps] = useState<Record<string, boolean>>({});
   const [editableCardDescriptions, setEditableCardDescriptions] = useState<Record<string, string>>(initialData?.editableCardDescriptions || {});
   
   // Project tracking state
@@ -1754,6 +1755,38 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     },
   });
 
+  // Map finalization mutation
+  const finalizeMapMutation = useMutation({
+    mutationFn: async ({ mapName, mapArtwork, mapDescription }: { 
+      mapName: string; 
+      mapArtwork: string; 
+      mapDescription: string;
+    }) => {
+      const response = await apiRequest("POST", "/api/finalize-map", {
+        mapName,
+        mapArtwork,
+        mapDescription,
+        theme: concept.theme
+      });
+      return response.json();
+    },
+    onSuccess: (data, variables) => {
+      const { mapName } = variables;
+      setFinalizedMaps(prev => ({ ...prev, [mapName]: true }));
+      toast({
+        title: "Map Finalized!",
+        description: `"${mapName}" has been saved and uploaded to Imgur.`,
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Finalization Failed",
+        description: error.message || "Failed to finalize map. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   // Apply master frame to all cards
   const applyMasterFrameToAll = () => {
     if (!masterFrameUrl) return;
@@ -3236,20 +3269,21 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                             </Button>
                             
                             {mapArtwork[map.name] && (
-                              <Dialog>
-                                <DialogTrigger asChild>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => setEditingImage({
-                                      type: 'map',
-                                      name: map.name,
-                                      currentUrl: mapArtwork[map.name]
-                                    })}
-                                  >
-                                    <Edit className="h-4 w-4" />
-                                  </Button>
-                                </DialogTrigger>
+                              <>
+                                <Dialog>
+                                  <DialogTrigger asChild>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => setEditingImage({
+                                        type: 'map',
+                                        name: map.name,
+                                        currentUrl: mapArtwork[map.name]
+                                      })}
+                                    >
+                                      <Edit className="h-4 w-4" />
+                                    </Button>
+                                  </DialogTrigger>
                                 <DialogContent className="max-w-4xl">
                                   <DialogHeader>
                                     <DialogTitle>Edit Artwork: {map.name}</DialogTitle>
@@ -3359,6 +3393,39 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                   </div>
                                 </DialogContent>
                               </Dialog>
+                                
+                                <Button
+                                  size="sm"
+                                  onClick={() => finalizeMapMutation.mutate({
+                                    mapName: map.name,
+                                    mapArtwork: mapArtwork[map.name],
+                                    mapDescription: map.description
+                                  })}
+                                  disabled={finalizeMapMutation.isPending || finalizedMaps[map.name]}
+                                  className={`${
+                                    finalizedMaps[map.name] 
+                                      ? 'btn-success' 
+                                      : 'btn-primary'
+                                  } text-sm`}
+                                >
+                                  {finalizeMapMutation.isPending ? (
+                                    <>
+                                      <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                                      Finalizing...
+                                    </>
+                                  ) : finalizedMaps[map.name] ? (
+                                    <>
+                                      <Check className="h-4 w-4 mr-1" />
+                                      Finalized
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Save className="h-4 w-4 mr-1" />
+                                      Finalize
+                                    </>
+                                  )}
+                                </Button>
+                              </>
                             )}
                           </div>
                         </CardContent>
