@@ -273,12 +273,19 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       const restoredProgress: Record<string, number> = {};
       
       selectedMiniatures.forEach(miniatureName => {
-        // Check if this miniature is currently being generated
+        // Check if this miniature is currently being generated or regenerated
         const isGenerating = localStorage.getItem(`miniature-generating-${projectId}-${miniatureName}`);
-        const storedProgress = localStorage.getItem(`miniature-progress-${projectId}-${miniatureName}`);
-        const startTime = localStorage.getItem(`miniature-start-${projectId}-${miniatureName}`);
+        const isRegenerating = localStorage.getItem(`regenerate-miniature-${miniatureName}-${projectId}`);
         
-        if (isGenerating === 'true' && startTime && !miniature3DModels[miniatureName]) {
+        const storedProgress = localStorage.getItem(`miniature-progress-${projectId}-${miniatureName}`) ||
+                              localStorage.getItem(`regenerate-progress-miniature-${miniatureName}-${projectId}`);
+        const startTime = localStorage.getItem(`miniature-start-${projectId}-${miniatureName}`) ||
+                         localStorage.getItem(`regenerate-start-miniature-${miniatureName}-${projectId}`);
+        
+        const shouldRestore = (isGenerating === 'true' && !miniature3DModels[miniatureName]) || 
+                             (isRegenerating === 'true');
+        
+        if (shouldRestore && startTime) {
           const elapsed = Date.now() - parseInt(startTime);
           const maxTime = 15 * 60 * 1000; // 15 minutes
           
@@ -290,7 +297,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
             const progress = Math.min(95, Math.round((elapsed / maxTime) * 100));
             restoredProgress[miniatureName] = progress;
             
-            console.log(`Restoring individual progress for ${miniatureName}:`, {
+            console.log(`Restoring ${isRegenerating ? 'regeneration' : 'generation'} progress for ${miniatureName}:`, {
               elapsed: Math.floor(elapsed / 1000) + 's',
               progress: progress + '%'
             });
@@ -310,10 +317,17 @@ export default function GameWizard({ initialData }: GameWizardProps) {
               
               // Update localStorage with current progress (only if increased)
               if (projectId) {
-                const storedProgress = localStorage.getItem(`miniature-progress-${projectId}-${miniatureName}`);
-                const currentStored = storedProgress ? parseInt(storedProgress) : 0;
-                const finalProgress = Math.max(currentStored, newProgress);
-                localStorage.setItem(`miniature-progress-${projectId}-${miniatureName}`, finalProgress.toString());
+                if (isRegenerating) {
+                  const storedProgress = localStorage.getItem(`regenerate-progress-miniature-${miniatureName}-${projectId}`);
+                  const currentStored = storedProgress ? parseInt(storedProgress) : 0;
+                  const finalProgress = Math.max(currentStored, newProgress);
+                  localStorage.setItem(`regenerate-progress-miniature-${miniatureName}-${projectId}`, finalProgress.toString());
+                } else {
+                  const storedProgress = localStorage.getItem(`miniature-progress-${projectId}-${miniatureName}`);
+                  const currentStored = storedProgress ? parseInt(storedProgress) : 0;
+                  const finalProgress = Math.max(currentStored, newProgress);
+                  localStorage.setItem(`miniature-progress-${projectId}-${miniatureName}`, finalProgress.toString());
+                }
               }
               
               if (newProgress >= 95) {
@@ -337,10 +351,13 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                   setMiniatureGenerating(prev => ({ ...prev, [miniatureName]: false }));
                   setMiniatureProgress(prev => ({ ...prev, [miniatureName]: 100 }));
                   
-                  // Clear localStorage for this miniature
+                  // Clear localStorage for this miniature (both generation and regeneration keys)
                   localStorage.removeItem(`miniature-generating-${projectId}-${miniatureName}`);
                   localStorage.removeItem(`miniature-progress-${projectId}-${miniatureName}`);
                   localStorage.removeItem(`miniature-start-${projectId}-${miniatureName}`);
+                  localStorage.removeItem(`regenerate-miniature-${miniatureName}-${projectId}`);
+                  localStorage.removeItem(`regenerate-progress-miniature-${miniatureName}-${projectId}`);
+                  localStorage.removeItem(`regenerate-start-miniature-${miniatureName}-${projectId}`);
                   
                   clearInterval(pollInterval);
                   clearInterval(progressInterval);
@@ -361,11 +378,17 @@ export default function GameWizard({ initialData }: GameWizardProps) {
               clearInterval(progressInterval);
               clearInterval(pollInterval);
               
-              // Clean up localStorage if still generating
-              if (localStorage.getItem(`miniature-generating-${projectId}-${miniatureName}`) === 'true') {
+              // Clean up localStorage if still generating/regenerating
+              const stillGenerating = localStorage.getItem(`miniature-generating-${projectId}-${miniatureName}`) === 'true';
+              const stillRegenerating = localStorage.getItem(`regenerate-miniature-${miniatureName}-${projectId}`) === 'true';
+              
+              if (stillGenerating || stillRegenerating) {
                 localStorage.removeItem(`miniature-generating-${projectId}-${miniatureName}`);
                 localStorage.removeItem(`miniature-progress-${projectId}-${miniatureName}`);
                 localStorage.removeItem(`miniature-start-${projectId}-${miniatureName}`);
+                localStorage.removeItem(`regenerate-miniature-${miniatureName}-${projectId}`);
+                localStorage.removeItem(`regenerate-progress-miniature-${miniatureName}-${projectId}`);
+                localStorage.removeItem(`regenerate-start-miniature-${miniatureName}-${projectId}`);
                 
                 setMiniatureGenerating(prev => ({ ...prev, [miniatureName]: false }));
               }
@@ -375,6 +398,9 @@ export default function GameWizard({ initialData }: GameWizardProps) {
             localStorage.removeItem(`miniature-generating-${projectId}-${miniatureName}`);
             localStorage.removeItem(`miniature-progress-${projectId}-${miniatureName}`);
             localStorage.removeItem(`miniature-start-${projectId}-${miniatureName}`);
+            localStorage.removeItem(`regenerate-miniature-${miniatureName}-${projectId}`);
+            localStorage.removeItem(`regenerate-progress-miniature-${miniatureName}-${projectId}`);
+            localStorage.removeItem(`regenerate-start-miniature-${miniatureName}-${projectId}`);
           }
         }
       });
@@ -965,11 +991,36 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       if (type === 'miniature') {
         setMiniatureGenerating(prev => ({ ...prev, [name]: true }));
         setMiniatureProgress(prev => ({ ...prev, [name]: 0 }));
+        
+        // Store regeneration state in localStorage
+        localStorage.setItem(`regenerate-miniature-${name}-${currentProjectId}`, 'true');
+        localStorage.setItem(`regenerate-start-miniature-${name}-${currentProjectId}`, Date.now().toString());
+        localStorage.setItem(`regenerate-progress-miniature-${name}-${currentProjectId}`, '0');
+        
+        // Start progress simulation for this specific miniature
+        const progressInterval = setInterval(() => {
+          const startTime = parseInt(localStorage.getItem(`regenerate-start-miniature-${name}-${currentProjectId}`) || '0');
+          const elapsed = Date.now() - startTime;
+          const totalExpectedTime = 15 * 60 * 1000; // 15 minutes
+          const calculatedProgress = Math.min(95, (elapsed / totalExpectedTime) * 100);
+          
+          // Use Math.max to prevent backwards progress
+          setMiniatureProgress(prev => ({
+            ...prev,
+            [name]: Math.max(prev[name] || 0, calculatedProgress)
+          }));
+          
+          // Store in localStorage
+          localStorage.setItem(`regenerate-progress-miniature-${name}-${currentProjectId}`, calculatedProgress.toString());
+          
+          if (calculatedProgress >= 95) {
+            clearInterval(progressInterval);
+          }
+        }, 2000); // Update every 2 seconds
+        
+        // Store interval reference for cleanup
+        setTimeout(() => clearInterval(progressInterval), 15 * 60 * 1000);
       }
-      
-      // Store regeneration start time
-      localStorage.setItem(`regenerate-${type}-${name}-${currentProjectId}`, 'true');
-      localStorage.setItem(`regenerate-start-${type}-${name}-${currentProjectId}`, Date.now().toString());
       
       toast({
         title: "Regenerating 3D Model",
@@ -985,6 +1036,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         // Clean up localStorage
         localStorage.removeItem(`regenerate-miniature-${name}-${currentProjectId}`);
         localStorage.removeItem(`regenerate-start-miniature-${name}-${currentProjectId}`);
+        localStorage.removeItem(`regenerate-progress-miniature-${name}-${currentProjectId}`);
         
         toast({
           title: "3D Model Regenerated!",
@@ -1001,6 +1053,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
       // Clean up localStorage
       localStorage.removeItem(`regenerate-${type}-${name}-${currentProjectId}`);
       localStorage.removeItem(`regenerate-start-${type}-${name}-${currentProjectId}`);
+      localStorage.removeItem(`regenerate-progress-${type}-${name}-${currentProjectId}`);
       
       toast({
         title: "Regeneration Failed",

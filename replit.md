@@ -243,6 +243,14 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Implemented cancellation flag system that prevents resuming cancelled generations
   - Cancel functionality now saves cancellation state and respects user decisions across sessions
   - Removed redundant navigation buttons from individual steps in favor of persistent top navigation
+- **January 2025**: Fixed individual 3D model regeneration progress tracking and persistence issues
+  - Resolved import error preventing regeneration API endpoint from working by implementing dynamic import
+  - Enhanced progress tracking to work for both initial generation and individual regeneration operations
+  - Added comprehensive localStorage restoration that checks for both generation and regeneration states
+  - Progress bars now correctly persist across page navigation and component re-renders
+  - Individual "Regenerate OBJ" buttons now work properly with real-time progress updates
+  - Fixed localStorage key management to prevent conflicts between generation and regeneration processes
+  - Progress simulation continues accurately even when users navigate away and return to projects
 - **January 2025**: Optimized map generation for table-sized 2D gameplay instead of 3D models
   - Changed Step 3 from "Generate 3D Models" to "Generate 3D Miniatures" to clarify focus
   - Maps now remain as 2D table-sized battle maps optimized for strategic tabletop gameplay
