@@ -2,7 +2,7 @@ import axios from 'axios';
 import FormData from 'form-data';
 
 // Imgur upload function - TTS can reliably access Imgur URLs
-async function uploadToImgur(imageBuffer: Buffer): Promise<SteamUploadResponse> {
+export async function uploadToImgur(imageBuffer: Buffer): Promise<SteamUploadResponse> {
   try {
     const base64Image = imageBuffer.toString('base64');
     
