@@ -348,7 +348,7 @@ export async function regenerateStory(concept: GameConcept, currentStory?: strin
   }
 }
 
-export async function regenerateRules(concept: GameConcept, currentRules?: string): Promise<{rules: string, componentList: {cards: string[], miniatures: string[], maps: string[]}}> {
+export async function regenerateRules(concept: GameConcept, currentRules?: string): Promise<{rules: string, componentList: {decks: Array<{deckName: string, cards: Array<{name: string, quantity: number}>}>, miniatures: string[], maps: string[]}, cardIdeas: Array<{name: string, type: string, description: string, mechanics: string, deckName: string}>}> {
   try {
     const response = await openai.chat.completions.create({
       model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
@@ -442,8 +442,26 @@ PLAYABILITY STANDARDS:
               ],
               "miniatures": ["Miniature Name 1", "Miniature Name 2"],
               "maps": ["Map Name 1", "Map Name 2"]
-            }
-          }`
+            },
+            "cardIdeas": [
+              {
+                "name": "Attack",
+                "type": "action",
+                "description": "Deal 2 damage to target enemy miniature within 3 spaces",
+                "mechanics": "Targeted damage with range limitation",
+                "deckName": "Action Cards"
+              },
+              {
+                "name": "Defend",
+                "type": "action", 
+                "description": "Reduce incoming damage by 1 for the rest of this turn",
+                "mechanics": "Damage reduction buff with turn duration",
+                "deckName": "Action Cards"
+              }
+            ]
+          }
+          
+          CRITICAL: Create a cardIdeas entry for EVERY card in componentList. If you have 9 cards total, create exactly 9 cardIdeas entries with specific mechanical descriptions.`
         }
       ],
       response_format: { type: "json_object" },
@@ -453,7 +471,8 @@ PLAYABILITY STANDARDS:
     const result = JSON.parse(rawContent);
     return {
       rules: result.rules || currentRules || "",
-      componentList: result.componentList || { decks: [], miniatures: [], maps: [] }
+      componentList: result.componentList || { decks: [], miniatures: [], maps: [] },
+      cardIdeas: result.cardIdeas || []
     };
   } catch (error) {
     console.error("Failed to regenerate rules:", error);

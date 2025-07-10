@@ -761,19 +761,25 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           maps: Array.isArray(data.componentList?.maps) ? data.componentList.maps : []
         };
         
+        // Also include cardIdeas from the response if available
+        const safeCardIdeas = Array.isArray(data.cardIdeas) ? data.cardIdeas : [];
+        
         setGeneratedContent({ 
           ...generatedContent, 
           rules: data.rules,
-          componentList: safeComponentList 
+          componentList: safeComponentList,
+          cardIdeas: safeCardIdeas.length > 0 ? safeCardIdeas : generatedContent.cardIdeas
         });
         
-        // Auto-sync assets with the new rules and component list
-        syncAssetsWithComponentList(safeComponentList);
+        // Only sync assets if no cardIdeas were provided
+        if (safeCardIdeas.length === 0) {
+          syncAssetsWithComponentList(safeComponentList);
+        }
       }
       
       toast({
         title: "Rules Regenerated!",
-        description: "New rules and component list generated. Syncing assets...",
+        description: data.cardIdeas && data.cardIdeas.length > 0 ? "New rules and card descriptions generated!" : "New rules generated. Syncing assets...",
       });
     },
     onError: () => {

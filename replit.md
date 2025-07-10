@@ -365,6 +365,12 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Added specific examples: "Draw 2 cards and discard 1", "Move miniature 3 spaces", "Gain 2 victory points"
   - Fixed issue where sync would generate "A game component from Action Cards" instead of mechanical effects
   - Both initial generation and asset synchronization now create precise card descriptions
+- **January 2025**: Fixed regenerateRules to directly include cardIdeas with specific mechanical descriptions
+  - Modified regenerateRules function to return cardIdeas alongside rules and componentList
+  - Added specific card description examples in regenerateRules prompt with mechanical effects
+  - Updated frontend to use cardIdeas from regenerateRules response instead of calling sync-assets
+  - Eliminated generic "A game component from Action Cards" descriptions by providing immediate card details
+  - Rules regeneration now creates complete card descriptions like "Deal 2 damage to target enemy" without sync step
 - **January 2025**: Streamlined Game Wizard completion flow by removing export complexity
   - Removed "Workshop Upload Guide" and "Create Another Game" buttons from final step as requested
   - Eliminated entire "Export & Share" section to simplify the workflow
