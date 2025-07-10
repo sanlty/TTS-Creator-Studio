@@ -940,6 +940,76 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     setShowSaveAsDialog(true);
   };
 
+  // Individual model regeneration mutation
+  const regenerateModelMutation = useMutation({
+    mutationFn: async ({ name, type }: { name: string; type: 'miniature' | 'map' }) => {
+      if (!currentProjectId) {
+        throw new Error("No project ID available");
+      }
+
+      const artworkUrl = type === 'miniature' ? miniatureArtwork[name] : mapArtwork[name];
+      if (!artworkUrl) {
+        throw new Error(`No artwork found for ${type}: ${name}`);
+      }
+
+      const response = await apiRequest("POST", "/api/ai/regenerate-single-3d-model", {
+        name,
+        type,
+        artworkUrl,
+        projectId: currentProjectId
+      });
+      return response.json();
+    },
+    onMutate: ({ name, type }) => {
+      // Set regenerating state for individual model
+      if (type === 'miniature') {
+        setMiniatureGenerating(prev => ({ ...prev, [name]: true }));
+        setMiniatureProgress(prev => ({ ...prev, [name]: 0 }));
+      }
+      
+      // Store regeneration start time
+      localStorage.setItem(`regenerate-${type}-${name}-${currentProjectId}`, 'true');
+      localStorage.setItem(`regenerate-start-${type}-${name}-${currentProjectId}`, Date.now().toString());
+      
+      toast({
+        title: "Regenerating 3D Model",
+        description: `Starting 3D model regeneration for ${name}`,
+      });
+    },
+    onSuccess: (result, { name, type }) => {
+      if (type === 'miniature') {
+        setMiniature3DModels(prev => ({ ...prev, [name]: result.modelUrl }));
+        setMiniatureGenerating(prev => ({ ...prev, [name]: false }));
+        setMiniatureProgress(prev => ({ ...prev, [name]: 100 }));
+        
+        // Clean up localStorage
+        localStorage.removeItem(`regenerate-miniature-${name}-${currentProjectId}`);
+        localStorage.removeItem(`regenerate-start-miniature-${name}-${currentProjectId}`);
+        
+        toast({
+          title: "3D Model Regenerated!",
+          description: `${name} has been successfully regenerated in OBJ format for TTS compatibility.`,
+        });
+      }
+    },
+    onError: (error, { name, type }) => {
+      if (type === 'miniature') {
+        setMiniatureGenerating(prev => ({ ...prev, [name]: false }));
+        setMiniatureProgress(prev => ({ ...prev, [name]: 0 }));
+      }
+      
+      // Clean up localStorage
+      localStorage.removeItem(`regenerate-${type}-${name}-${currentProjectId}`);
+      localStorage.removeItem(`regenerate-start-${type}-${name}-${currentProjectId}`);
+      
+      toast({
+        title: "Regeneration Failed",
+        description: `Failed to regenerate 3D model for ${name}. ${error.message}`,
+        variant: "destructive",
+      });
+    },
+  });
+
   // Script generation mutation
   const generateScriptMutation = useMutation({
     mutationFn: async () => {
@@ -3734,6 +3804,31 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                 </div>
                               </div>
                               
+                              {/* Regenerate Button */}
+                              <div className="p-3 border-t border-green-500/20">
+                                <Button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    regenerateModelMutation.mutate({ name, type: 'miniature' });
+                                  }}
+                                  disabled={regenerateModelMutation.isPending || miniatureGenerating[name]}
+                                  size="sm"
+                                  variant="outline"
+                                  className="w-full text-xs border-green-500/30 hover:border-green-400 hover:bg-green-500/10"
+                                >
+                                  {miniatureGenerating[name] ? (
+                                    <>
+                                      <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                                      Regenerating...
+                                    </>
+                                  ) : (
+                                    <>
+                                      <RefreshCw className="mr-1 h-3 w-3" />
+                                      Regenerate OBJ
+                                    </>
+                                  )}
+                                </Button>
+                              </div>
                             </div>
                           ))}
                         </div>

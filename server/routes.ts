@@ -1246,6 +1246,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Regenerate single 3D model endpoint
+  app.post("/api/ai/regenerate-single-3d-model", isAuthenticated, async (req: any, res) => {
+    try {
+      const { name, type, artworkUrl, projectId } = req.body;
+      const userId = req.user.claims.sub;
+      
+      if (!name || !type || !artworkUrl || !projectId) {
+        return res.status(400).json({ error: "Missing required fields: name, type, artworkUrl, projectId" });
+      }
+      
+      if (type !== 'miniature') {
+        return res.status(400).json({ error: "Only miniature regeneration is supported. Maps remain as 2D battle maps." });
+      }
+      
+      console.log(`Starting 3D model regeneration for ${type}: ${name}`);
+      
+      // Generate 3D model for this specific item
+      const modelUrl = await generateImageTo3D(artworkUrl, 'miniature');
+      console.log(`Generated 3D model URL for ${name}: ${modelUrl}`);
+      
+      // Update project with new 3D model
+      const project = await storage.getProject(projectId);
+      if (!project || project.userId !== userId) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+      
+      const projectData = project.data as any;
+      const updatedData = {
+        ...projectData,
+        miniature3DModels: {
+          ...projectData.miniature3DModels,
+          [name]: modelUrl
+        }
+      };
+      
+      await storage.updateProject(projectId, { data: updatedData });
+      
+      res.json({ 
+        success: true,
+        modelUrl,
+        message: `3D model regenerated for ${name} in OBJ format`
+      });
+      
+    } catch (error) {
+      console.error("Single 3D model regeneration error:", error);
+      res.status(500).json({ 
+        error: "Failed to regenerate 3D model",
+        details: error.message
+      });
+    }
+  });
+
   // Check 3D generation status endpoint
   app.get("/api/ai/3d-generation-status/:projectId", isAuthenticated, async (req: any, res) => {
     try {
