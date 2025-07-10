@@ -384,6 +384,12 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Story generation now includes world-building, setting details, and thematic integration
   - Enhanced prompts to create engaging narratives that integrate with game mechanics
   - Initial game generation now produces rich stories comparable to regenerated stories
+- **January 2025**: Fixed image cropping failures due to rate limiting with improved error handling
+  - Added retry logic for 429 rate limit errors with 2-second delays between attempts
+  - Switched from Steam Cloud to ImgBB for crop/resize operations for better reliability
+  - Enhanced error messages to inform users about rate limiting and connection issues
+  - Added 10-second timeout for image fetch operations to prevent hanging requests
+  - Image cropping and resizing now handle service rate limits gracefully
 - **January 2025**: Streamlined Game Wizard completion flow by removing export complexity
   - Removed "Workshop Upload Guide" and "Create Another Game" buttons from final step as requested
   - Eliminated entire "Export & Share" section to simplify the workflow

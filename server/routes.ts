@@ -284,7 +284,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { imageUrl, x, y, width, height } = req.body;
       console.log('Crop request:', { imageUrl, x, y, width, height });
       
-      const response = await axios.get(imageUrl, { responseType: 'arraybuffer' });
+      // Retry logic for rate-limited requests
+      let response;
+      let retries = 3;
+      
+      while (retries > 0) {
+        try {
+          response = await axios.get(imageUrl, { 
+            responseType: 'arraybuffer',
+            timeout: 10000 // 10 second timeout
+          });
+          break;
+        } catch (fetchError: any) {
+          console.log(`Image fetch attempt failed (${4 - retries}/3):`, fetchError.response?.status);
+          
+          if (fetchError.response?.status === 429) {
+            // Rate limited, wait and retry
+            retries--;
+            if (retries > 0) {
+              console.log(`Rate limited, waiting 2 seconds before retry...`);
+              await new Promise(resolve => setTimeout(resolve, 2000));
+              continue;
+            }
+          }
+          throw fetchError;
+        }
+      }
+      
+      if (!response) {
+        throw new Error('Failed to fetch image after retries');
+      }
+      
       const imageBuffer = Buffer.from(response.data);
       
       // Crop the image and optimize for storage
@@ -293,13 +323,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .jpeg({ quality: 80 }) // Use JPEG with compression to reduce size
         .toBuffer();
       
-      // Upload to Steam Cloud (with fallback to base64)
-      const uploadResult = await uploadToSteamCloud(croppedBuffer, `cropped_${Date.now()}.jpg`);
+      // Upload to ImgBB instead of Steam Cloud for better reliability
+      const { uploadToImgBB } = await import('./steam');
+      const uploadResult = await uploadToImgBB(croppedBuffer);
       
       res.json({ url: uploadResult.url });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Image crop error:', error);
-      res.status(500).json({ message: 'Failed to crop image' });
+      
+      let errorMessage = 'Failed to crop image';
+      if (error.response?.status === 429) {
+        errorMessage = 'Image service is rate limited. Please try again in a few seconds.';
+      } else if (error.code === 'ENOTFOUND') {
+        errorMessage = 'Could not connect to image service. Please check your internet connection.';
+      }
+      
+      res.status(500).json({ message: errorMessage });
     }
   });
 
@@ -309,7 +348,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { imageUrl, width, height } = req.body;
       console.log('Resize request:', { imageUrl, width, height });
       
-      const response = await axios.get(imageUrl, { responseType: 'arraybuffer' });
+      // Retry logic for rate-limited requests
+      let response;
+      let retries = 3;
+      
+      while (retries > 0) {
+        try {
+          response = await axios.get(imageUrl, { 
+            responseType: 'arraybuffer',
+            timeout: 10000 // 10 second timeout
+          });
+          break;
+        } catch (fetchError: any) {
+          console.log(`Image fetch attempt failed (${4 - retries}/3):`, fetchError.response?.status);
+          
+          if (fetchError.response?.status === 429) {
+            // Rate limited, wait and retry
+            retries--;
+            if (retries > 0) {
+              console.log(`Rate limited, waiting 2 seconds before retry...`);
+              await new Promise(resolve => setTimeout(resolve, 2000));
+              continue;
+            }
+          }
+          throw fetchError;
+        }
+      }
+      
+      if (!response) {
+        throw new Error('Failed to fetch image after retries');
+      }
+      
       const imageBuffer = Buffer.from(response.data);
       
       // Resize the image and optimize for storage
@@ -318,13 +387,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .jpeg({ quality: 80 }) // Use JPEG with compression to reduce size
         .toBuffer();
       
-      // Upload to Steam Cloud (with fallback to base64)
-      const uploadResult = await uploadToSteamCloud(resizedBuffer, `resized_${Date.now()}.jpg`);
+      // Upload to ImgBB instead of Steam Cloud for better reliability
+      const { uploadToImgBB } = await import('./steam');
+      const uploadResult = await uploadToImgBB(resizedBuffer);
       
       res.json({ url: uploadResult.url });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Image resize error:', error);
-      res.status(500).json({ message: 'Failed to resize image' });
+      
+      let errorMessage = 'Failed to resize image';
+      if (error.response?.status === 429) {
+        errorMessage = 'Image service is rate limited. Please try again in a few seconds.';
+      } else if (error.code === 'ENOTFOUND') {
+        errorMessage = 'Could not connect to image service. Please check your internet connection.';
+      }
+      
+      res.status(500).json({ message: errorMessage });
     }
   });
 
