@@ -1538,11 +1538,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Create map objects with artwork
           ...(await Promise.all(selectedMaps.map(async (mapName: string, index: number) => {
             // Prioritize finalized Imgur URLs over original artwork URLs
-            const mapArtworkUrl = finalizedMapUrls[mapName] || mapArtwork[mapName];
+            const finalizedMap = finalizedMapUrls[mapName];
+            const originalArtwork = mapArtwork[mapName];
             
-            console.log(`Map ${mapName}: Using URL ${mapArtworkUrl} (finalized: ${!!finalizedMapUrls[mapName]})`);
+            // Extract URL from finalized map object or use original artwork
+            let mapArtworkUrl = originalArtwork; // Default to original
             
-            if (mapArtworkUrl && (mapArtworkUrl.startsWith('https://steamuserimages') || mapArtworkUrl.startsWith('https://i.imgur.com'))) {
+            if (finalizedMap) {
+              // Try different possible URL locations in the finalized map
+              if (typeof finalizedMap === 'string') {
+                mapArtworkUrl = finalizedMap;
+              } else if (finalizedMap.artworkUrl) {
+                mapArtworkUrl = finalizedMap.artworkUrl;
+              } else if (finalizedMap.url) {
+                mapArtworkUrl = finalizedMap.url;
+              } else if (finalizedMap.imgurUrl) {
+                mapArtworkUrl = finalizedMap.imgurUrl;
+              }
+            }
+            
+            console.log(`Map ${mapName}: Final URL = ${mapArtworkUrl} (type: ${typeof mapArtworkUrl})`);
+            
+            if (mapArtworkUrl && typeof mapArtworkUrl === 'string' && (mapArtworkUrl.startsWith('https://steamuserimages') || mapArtworkUrl.startsWith('https://i.imgur.com'))) {
               // Steam Workshop and Imgur URLs work reliably in TTS
               return {
                 "GUID": `map_${index.toString().padStart(6, '0')}`,
