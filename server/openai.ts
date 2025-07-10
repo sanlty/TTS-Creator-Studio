@@ -92,7 +92,7 @@ PLAYABILITY STANDARDS:
           Respond with JSON in this exact format:
           {
             "rules": "COMPREHENSIVE TOURNAMENT-READY RULES: Include detailed setup (component placement, starting hands, resource distribution), complete turn structure (phases, actions, timing), detailed mechanics explanation with examples, comprehensive victory conditions, component reference guide, gameplay examples, FAQ section, and quick reference summary. Rules must be 2000+ words and immediately playable.",
-            "story": "Rich narrative backstory that explains the world, conflict, and player motivations",
+            "story": "COMPREHENSIVE STORY: Create an engaging, immersive narrative that includes detailed background lore, rich setting descriptions, clear player motivations, character development, and specific story elements that directly integrate with the game mechanics. The story should establish the world, explain the central conflict, provide context for all components, and create emotional investment for players. Include specific details about the setting, atmosphere, key characters, and how the story unfolds through gameplay. Make it compelling and memorable.",
             "componentList": {
               "decks": [
                 {
@@ -150,6 +150,15 @@ PLAYABILITY STANDARDS:
           3. **Component Coherence**: Create rules that specifically reference the components you design
           4. **Victory Alignment**: Implement the specified victory conditions within the game mechanics
           5. **Audience Appropriateness**: Design complexity and themes suitable for the target audience
+          
+          STORY REQUIREMENTS:
+          - Create a compelling narrative with rich world-building and character development
+          - Include detailed background lore that explains the game world's history and current situation
+          - Establish clear player motivations and roles within the story
+          - Integrate story elements with game mechanics so gameplay feels thematically consistent
+          - Provide context for all game components through the narrative
+          - Create emotional investment and immersion for players
+          - Make the story memorable and engaging, not just functional
           
           COMPONENT SPECIFICATION:
           - Create ${(concept.componentTypes || []).length > 0 ? (concept.componentTypes || []).join(", ") : "a comprehensive set of game components"}

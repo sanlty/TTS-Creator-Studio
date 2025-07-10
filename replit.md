@@ -378,6 +378,12 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Updated frontend to use all asset ideas from regenerateRules response instead of sync-assets
   - Eliminated missing names/descriptions for miniatures and maps after rules regeneration
   - Complete asset generation now includes cards, miniatures, and maps with detailed descriptions
+- **January 2025**: Enhanced initial story generation in Game Wizard with comprehensive prompts
+  - Improved generateGameContent function to create detailed stories instead of basic placeholders
+  - Added comprehensive story requirements: background lore, character development, player motivations
+  - Story generation now includes world-building, setting details, and thematic integration
+  - Enhanced prompts to create engaging narratives that integrate with game mechanics
+  - Initial game generation now produces rich stories comparable to regenerated stories
 - **January 2025**: Streamlined Game Wizard completion flow by removing export complexity
   - Removed "Workshop Upload Guide" and "Create Another Game" buttons from final step as requested
   - Eliminated entire "Export & Share" section to simplify the workflow
