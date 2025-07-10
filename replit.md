@@ -295,9 +295,15 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Maintains all project saving and "Save As" functionality for version management
 - **January 2025**: Successfully implemented automatic base64 to public URL conversion for TTS export artwork
   - Fixed ES module import issues that were preventing Sharp image processing from working
-  - Implemented automatic base64 image conversion using Sharp compression and Imgur upload integration
-  - Base64 artwork is now automatically converted to TTS-compatible Imgur URLs during export process
+  - Implemented automatic base64 image conversion using Sharp compression and image hosting integration
+  - Base64 artwork is now automatically converted to TTS-compatible public URLs during export process
   - Added comprehensive error handling for upload failures with graceful fallback to colored blocks
   - Eliminated need for manual image finalization - TTS export now handles artwork conversion automatically
-  - System processes images with 30% quality compression and 512x512 max resolution for optimal TTS performance
+  - System processes images with 60% quality compression and 256x256 max resolution for optimal TTS performance
   - Fixed "PayloadTooLargeError" issues by converting base64 data to lightweight public URLs before TTS export
+- **January 2025**: Switched from Imgur to ImgBB for better image hosting reliability
+  - Implemented ImgBB as primary image hosting service to avoid Imgur rate limiting issues
+  - Added Imgur as fallback option for maximum upload success rate
+  - Updated all image conversion logic (cards, miniatures, maps) to use ImgBB first
+  - Enhanced upload error handling with dual-service approach for better TTS compatibility
+  - ImgBB provides better rate limits and reliability for AI-generated artwork uploads

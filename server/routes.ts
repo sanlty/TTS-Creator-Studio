@@ -1479,25 +1479,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
                     // Create optimized base64 that works with TTS file size limits
                     const optimizedBase64 = `data:image/jpeg;base64,${compressedBuffer.toString('base64')}`;
                     
-                    // Check if the optimized base64 is small enough for TTS (< 100KB)
-                    if (optimizedBase64.length < 100000) {
-                      cardArtworkUrl = optimizedBase64;
-                      console.log(`Successfully optimized ${cardName} base64 to ${Math.round(optimizedBase64.length/1024)}KB`);
-                    } else {
-                      // If still too large, try external upload
+                    console.log(`${cardName} base64 size: ${Math.round(optimizedBase64.length/1024)}KB`);
+                    
+                    // For TTS compatibility, we need to avoid base64 entirely due to size limits
+                    // Always try external upload first for better TTS compatibility
+                    try {
+                      const { uploadToImgBB, uploadToImgur } = await import('./steam');
+                      // Try ImgBB first (better rate limits)
+                      const uploadResult = await uploadToImgBB(compressedBuffer);
+                      cardArtworkUrl = uploadResult.url;
+                      console.log(`Successfully converted ${cardName} to ImgBB URL: ${cardArtworkUrl}`);
+                    } catch (uploadError) {
+                      console.log(`ImgBB upload failed for ${cardName}: ${uploadError.message}`);
+                      // Try Imgur as fallback
                       try {
                         const { uploadToImgur } = await import('./steam');
                         const uploadResult = await uploadToImgur(compressedBuffer);
                         cardArtworkUrl = uploadResult.url;
-                        console.log(`Successfully converted ${cardName} to Imgur URL: ${cardArtworkUrl}`);
-                      } catch (uploadError) {
-                        // Use the optimized base64 anyway as last resort
-                        cardArtworkUrl = optimizedBase64;
-                        console.log(`Using optimized base64 for ${cardName} despite size (${Math.round(optimizedBase64.length/1024)}KB)`);
+                        console.log(`Successfully converted ${cardName} to Imgur URL (fallback): ${cardArtworkUrl}`);
+                      } catch (imgurError) {
+                        console.log(`Imgur fallback also failed for ${cardName}: ${imgurError.message}`);
+                        // Only use base64 as absolute last resort and warn user
+                        if (optimizedBase64.length < 50000) { // Much smaller limit for base64
+                          cardArtworkUrl = optimizedBase64;
+                          console.log(`Using small optimized base64 for ${cardName} (${Math.round(optimizedBase64.length/1024)}KB) - may appear as white block in TTS`);
+                        } else {
+                          console.log(`Base64 too large for ${cardName} (${Math.round(optimizedBase64.length/1024)}KB) - using colored block fallback`);
+                          // cardArtworkUrl remains undefined for colored block fallback
+                        }
                       }
                     }
-                  } catch (uploadError) {
-                    console.log(`Failed to upload ${cardName} to any service (${uploadError.message}). Will use colored block fallback.`);
+                  } catch (conversionError) {
+                    console.log(`Failed to convert ${cardName} base64 to public URL (${conversionError.message}). Will use colored block fallback.`);
                   }
                 }
               } catch (conversionError) {
@@ -1657,16 +1670,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
                       miniatureArtworkUrl = optimizedBase64;
                       console.log(`Successfully optimized ${miniatureName} base64 to ${Math.round(optimizedBase64.length/1024)}KB`);
                     } else {
-                      // If still too large, try external upload
+                      // Always try external upload first for better TTS compatibility
                       try {
-                        const { uploadToImgur } = await import('./steam');
-                        const uploadResult = await uploadToImgur(compressedBuffer);
+                        const { uploadToImgBB, uploadToImgur } = await import('./steam');
+                        // Try ImgBB first (better rate limits)
+                        const uploadResult = await uploadToImgBB(compressedBuffer);
                         miniatureArtworkUrl = uploadResult.url;
-                        console.log(`Successfully converted ${miniatureName} to Imgur URL: ${miniatureArtworkUrl}`);
+                        console.log(`Successfully converted ${miniatureName} to ImgBB URL: ${miniatureArtworkUrl}`);
                       } catch (uploadError) {
-                        // Use the optimized base64 anyway as last resort
-                        miniatureArtworkUrl = optimizedBase64;
-                        console.log(`Using optimized base64 for ${miniatureName} despite size (${Math.round(optimizedBase64.length/1024)}KB)`);
+                        console.log(`ImgBB upload failed for ${miniatureName}: ${uploadError.message}`);
+                        // Try Imgur as fallback
+                        try {
+                          const { uploadToImgur } = await import('./steam');
+                          const uploadResult = await uploadToImgur(compressedBuffer);
+                          miniatureArtworkUrl = uploadResult.url;
+                          console.log(`Successfully converted ${miniatureName} to Imgur URL (fallback): ${miniatureArtworkUrl}`);
+                        } catch (imgurError) {
+                          // Use the optimized base64 anyway as last resort
+                          miniatureArtworkUrl = optimizedBase64;
+                          console.log(`Using optimized base64 for ${miniatureName} despite upload failures (${Math.round(optimizedBase64.length/1024)}KB)`);
+                        }
                       }
                     }
                   } catch (uploadError) {
@@ -1879,16 +1902,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
                     mapArtworkUrl = optimizedBase64;
                     console.log(`Successfully optimized ${mapName} base64 to ${Math.round(optimizedBase64.length/1024)}KB`);
                   } else {
-                    // If still too large, try external upload
+                    // Always try external upload first for better TTS compatibility
                     try {
-                      const { uploadToImgur } = await import('./steam');
-                      const uploadResult = await uploadToImgur(compressedBuffer);
+                      const { uploadToImgBB, uploadToImgur } = await import('./steam');
+                      // Try ImgBB first (better rate limits)
+                      const uploadResult = await uploadToImgBB(compressedBuffer);
                       mapArtworkUrl = uploadResult.url;
-                      console.log(`Successfully converted ${mapName} to Imgur URL: ${mapArtworkUrl}`);
+                      console.log(`Successfully converted ${mapName} to ImgBB URL: ${mapArtworkUrl}`);
                     } catch (uploadError) {
-                      // Use the optimized base64 anyway as last resort
-                      mapArtworkUrl = optimizedBase64;
-                      console.log(`Using optimized base64 for ${mapName} despite size (${Math.round(optimizedBase64.length/1024)}KB)`);
+                      console.log(`ImgBB upload failed for ${mapName}: ${uploadError.message}`);
+                      // Try Imgur as fallback
+                      try {
+                        const { uploadToImgur } = await import('./steam');
+                        const uploadResult = await uploadToImgur(compressedBuffer);
+                        mapArtworkUrl = uploadResult.url;
+                        console.log(`Successfully converted ${mapName} to Imgur URL (fallback): ${mapArtworkUrl}`);
+                      } catch (imgurError) {
+                        // Use the optimized base64 anyway as last resort
+                        mapArtworkUrl = optimizedBase64;
+                        console.log(`Using optimized base64 for ${mapName} despite upload failures (${Math.round(optimizedBase64.length/1024)}KB)`);
+                      }
                     }
                   }
                 } catch (conversionError) {

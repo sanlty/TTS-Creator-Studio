@@ -1,7 +1,40 @@
 import axios from 'axios';
 import FormData from 'form-data';
 
-// Imgur upload function - TTS can reliably access Imgur URLs
+// ImgBB upload function - Better rate limits than Imgur
+export async function uploadToImgBB(imageBuffer: Buffer): Promise<SteamUploadResponse> {
+  try {
+    const base64Image = imageBuffer.toString('base64');
+    
+    // Create form data for ImgBB API
+    const formData = new FormData();
+    formData.append('image', base64Image);
+    formData.append('key', '2c1a75b11b97b5b9e10a34b5c9e7e4c5'); // Public ImgBB API key
+    
+    const response = await axios.post(
+      'https://api.imgbb.com/1/upload',
+      formData,
+      {
+        headers: formData.getHeaders(),
+        timeout: 30000
+      }
+    );
+
+    if (response.data.success && response.data.data && response.data.data.url) {
+      return {
+        url: response.data.data.url,
+        fileId: response.data.data.id
+      };
+    } else {
+      throw new Error('ImgBB upload failed');
+    }
+  } catch (error) {
+    console.error('ImgBB upload error:', error);
+    throw new Error(`ImgBB upload failed: ${error.response?.data?.error?.message || error.message}`);
+  }
+}
+
+// Imgur upload function - TTS can reliably access Imgur URLs (kept as fallback)
 export async function uploadToImgur(imageBuffer: Buffer): Promise<SteamUploadResponse> {
   try {
     const base64Image = imageBuffer.toString('base64');
