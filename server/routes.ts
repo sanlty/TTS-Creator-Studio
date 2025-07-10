@@ -791,7 +791,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           .toBuffer();
           
         const { uploadToImgur } = await import('./steam');
-        finalArtworkUrl = await uploadToImgur(compressedBuffer);
+        const uploadResult = await uploadToImgur(compressedBuffer);
+        finalArtworkUrl = uploadResult.url;
         console.log("Map uploaded to Imgur:", finalArtworkUrl);
       }
       
@@ -844,7 +845,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           .toBuffer();
           
         const { uploadToImgur } = await import('./steam');
-        finalArtworkUrl = await uploadToImgur(compressedBuffer);
+        const uploadResult = await uploadToImgur(compressedBuffer);
+        finalArtworkUrl = uploadResult.url;
         console.log("Miniature uploaded to Imgur:", finalArtworkUrl);
       }
       

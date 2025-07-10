@@ -30,10 +30,8 @@ export async function uploadToImgur(imageBuffer: Buffer): Promise<SteamUploadRes
     }
   } catch (error) {
     console.error('Imgur upload error:', error);
-    // Final fallback to a working Imgur URL
-    return {
-      url: 'https://i.imgur.com/EcbhVuh.jpg' // Generic card back
-    };
+    console.error('Imgur upload failed for image, error details:', error.response?.data || error.message);
+    throw new Error(`Imgur upload failed: ${error.response?.data?.data?.error || error.message}`);
   }
 }
 
