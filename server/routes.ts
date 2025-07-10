@@ -519,13 +519,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // If there's a frame, composite it with the artwork
       if (cardFrame) {
         console.log("Compositing card with frame for:", cardName);
+        console.log("Artwork URL:", cardArtwork);
+        console.log("Frame URL:", cardFrame);
         
-        // Download both images
-        const artworkResponse = await fetch(cardArtwork);
-        const artworkBuffer = Buffer.from(await artworkResponse.arrayBuffer());
+        // Download both images with better error handling
+        let artworkBuffer, frameBuffer;
         
-        const frameResponse = await fetch(cardFrame);
-        const frameBuffer = Buffer.from(await frameResponse.arrayBuffer());
+        try {
+          if (cardArtwork.startsWith('data:')) {
+            // Handle data URLs
+            const base64Data = cardArtwork.split(',')[1];
+            artworkBuffer = Buffer.from(base64Data, 'base64');
+          } else {
+            const artworkResponse = await fetch(cardArtwork);
+            if (!artworkResponse.ok) {
+              throw new Error(`Failed to fetch artwork: ${artworkResponse.status}`);
+            }
+            artworkBuffer = Buffer.from(await artworkResponse.arrayBuffer());
+          }
+        } catch (error) {
+          console.error("Error fetching artwork:", error);
+          throw new Error(`Failed to fetch card artwork: ${error.message}`);
+        }
+        
+        try {
+          if (cardFrame.startsWith('data:')) {
+            // Handle data URLs
+            const base64Data = cardFrame.split(',')[1];
+            frameBuffer = Buffer.from(base64Data, 'base64');
+          } else {
+            const frameResponse = await fetch(cardFrame);
+            if (!frameResponse.ok) {
+              throw new Error(`Failed to fetch frame: ${frameResponse.status}`);
+            }
+            frameBuffer = Buffer.from(await frameResponse.arrayBuffer());
+          }
+        } catch (error) {
+          console.error("Error fetching frame:", error);
+          throw new Error(`Failed to fetch card frame: ${error.message}`);
+        }
         
         // Composite the images using Sharp
         const sharp = (await import('sharp')).default;
@@ -600,8 +632,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log("Composited card uploaded to Imgur:", finalArtworkUrl);
       } else {
         // No frame, but still add text overlays to the base artwork
-        const artworkResponse = await fetch(cardArtwork);
-        const artworkBuffer = Buffer.from(await artworkResponse.arrayBuffer());
+        console.log("Processing card without frame for:", cardName);
+        console.log("Artwork URL:", cardArtwork);
+        
+        let artworkBuffer;
+        try {
+          if (cardArtwork.startsWith('data:')) {
+            // Handle data URLs
+            const base64Data = cardArtwork.split(',')[1];
+            artworkBuffer = Buffer.from(base64Data, 'base64');
+          } else {
+            const artworkResponse = await fetch(cardArtwork);
+            if (!artworkResponse.ok) {
+              throw new Error(`Failed to fetch artwork: ${artworkResponse.status}`);
+            }
+            artworkBuffer = Buffer.from(await artworkResponse.arrayBuffer());
+          }
+        } catch (error) {
+          console.error("Error fetching artwork:", error);
+          throw new Error(`Failed to fetch card artwork: ${error.message}`);
+        }
         
         const sharp = (await import('sharp')).default;
         
