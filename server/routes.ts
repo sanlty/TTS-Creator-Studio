@@ -1435,7 +1435,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const originalArtwork = cardArtwork[cardName];
             
             console.log(`Card ${cardName} finalized data:`, JSON.stringify(finalizedCard, null, 2));
-            console.log(`Card ${cardName} original artwork:`, originalArtwork);
+            console.log(`Card ${cardName} original artwork:`, originalArtwork ? originalArtwork.substring(0, 100) + '...' : 'undefined');
+            console.log(`Card ${cardName} artwork check: finalizedCard=${!!finalizedCard}, originalArtwork=${!!originalArtwork}, typeof=${typeof originalArtwork}`);
             
             // Extract URL from finalized card object or use original artwork
             let cardArtworkUrl = undefined; // Start with undefined
@@ -1454,7 +1455,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
             
             // Convert base64 to TTS-compatible URL if needed
+            console.log(`Card ${cardName} conversion check: !cardArtworkUrl=${!cardArtworkUrl}, originalArtwork exists=${!!originalArtwork}, is string=${typeof originalArtwork === 'string'}`);
             if (!cardArtworkUrl && originalArtwork && typeof originalArtwork === 'string') {
+              console.log(`Card ${cardName} entering conversion logic...`);
               try {
                 if (originalArtwork.startsWith('https://steamuserimages') || originalArtwork.startsWith('https://i.imgur.com')) {
                   // Already a valid URL
@@ -1462,15 +1465,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 } else if (originalArtwork.startsWith('data:image/')) {
                   console.log(`Converting ${cardName} from base64 to TTS-compatible URL...`);
                   
-                  // Convert base64 to buffer and upload to Imgur
+                  // Convert base64 to buffer and optimize
                   try {
                     const base64Data = originalArtwork.split(',')[1];
                     const imageBuffer = Buffer.from(base64Data, 'base64');
                     
-                    // Compress with Sharp for better TTS performance
+                    // Compress with Sharp for better TTS performance (higher quality, smaller size)
                     const compressedBuffer = await sharp(imageBuffer)
-                      .jpeg({ quality: 30 })
-                      .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
+                      .jpeg({ quality: 60 })
+                      .resize(256, 256, { fit: 'inside', withoutEnlargement: true })
                       .toBuffer();
                     
                     // Create optimized base64 that works with TTS file size limits
