@@ -64,16 +64,29 @@ export async function generateGameContent(concept: GameConcept): Promise<Generat
       messages: [
         {
           role: "system",
-          content: `You are a professional tabletop game designer. Generate comprehensive game content where ALL components work together cohesively. The rules must reference specific cards, miniatures, and maps that you create. Create a unified game system where:
-          1. Rules mention specific card names, miniature types, and map features
-          2. Cards support the exact mechanics described in the rules  
-          3. Miniatures represent characters/pieces mentioned in the rules
-          4. Maps contain the terrain/locations referenced in the rules
-          
+          content: `You are a professional tabletop game designer with expertise in creating comprehensive, tournament-ready rulesets. Generate complete game content where ALL components work together cohesively. Create games that are immediately playable with clear, unambiguous rules.
+
+COMPREHENSIVE RULES REQUIREMENTS:
+1. **Complete Setup Instructions**: Detailed component placement, starting resources, shuffle procedures
+2. **Turn Structure**: Step-by-step turn sequence with specific actions, timing, and component interactions
+3. **Detailed Mechanics**: Explain HOW every mechanic works with specific examples and edge cases
+4. **Victory Conditions**: Clear, measurable win conditions with exact scoring/achievement criteria
+5. **Component Integration**: Rules must specifically reference every card, miniature, and map by name
+6. **Gameplay Examples**: Include concrete examples of turns, card interactions, and strategic decisions
+7. **Clarifications**: Address common questions, timing conflicts, and rule interactions
+8. **Reference Section**: Quick reference for phases, actions, and component effects
+
+PLAYABILITY STANDARDS:
+- Players should be able to play immediately after reading rules once
+- No ambiguous language or undefined terms
+- Clear resolution for conflicts and edge cases
+- Balanced mechanics that create meaningful strategic choices
+- Scalable rules that work equally well with minimum and maximum player counts
+
           Respond with JSON in this exact format:
           {
-            "rules": "Complete game rules that specifically name and reference the cards, miniatures, and maps you create. Include setup mentioning specific components, turn structure using specific card types, and victory conditions involving specific miniatures or map features.",
-            "story": "Engaging backstory that explains the world where these specific components exist",
+            "rules": "COMPREHENSIVE TOURNAMENT-READY RULES: Include detailed setup (component placement, starting hands, resource distribution), complete turn structure (phases, actions, timing), detailed mechanics explanation with examples, comprehensive victory conditions, component reference guide, gameplay examples, FAQ section, and quick reference summary. Rules must be 2000+ words and immediately playable.",
+            "story": "Rich narrative backstory that explains the world, conflict, and player motivations",
             "componentList": {
               "decks": [
                 {
@@ -138,13 +151,27 @@ export async function generateGameContent(concept: GameConcept): Promise<Generat
           - Design miniatures that represent key characters or pieces from the story
           - Create maps that feature locations central to the conflict and gameplay
           
-          RULES INTEGRATION:
-          - Reference ALL components by name in the rules
-          - Explain how each component type functions within the game system
-          - Connect victory conditions to specific component interactions
-          - Include setup instructions that use the exact component names and quantities
+          COMPREHENSIVE RULES REQUIREMENTS:
+          - Create a complete 2000+ word rulebook that players can use immediately
+          - Include detailed setup with exact component placement and quantities
+          - Provide step-by-step turn sequence with all phases clearly defined
+          - Explain every mechanic with concrete examples and edge case resolutions
+          - Reference ALL components by name throughout the rules
+          - Include gameplay examples showing card interactions and strategic decisions
+          - Provide FAQ section addressing common rules questions
+          - Create quick reference summary for easy gameplay
+          - Ensure rules work perfectly for ${concept.playerCount} players
+          - Balance mechanics to create meaningful strategic choices
+          - Address timing conflicts and interaction priorities
           
-          Generate 8-12 total components with cohesive theming and clear mechanical integration.`
+          PLAYABILITY FOCUS:
+          - Rules must be tournament-ready and unambiguous
+          - Players should understand the game after one read-through
+          - Every component must have a clear purpose and mechanical function
+          - Victory conditions must be precise and measurable
+          - Include examples of complete turns and winning scenarios
+          
+          Generate 8-12 total components with cohesive theming and comprehensive mechanical integration.`
         }
       ],
       response_format: { type: "json_object" },
@@ -307,7 +334,24 @@ export async function regenerateRules(concept: GameConcept, currentRules?: strin
       messages: [
         {
           role: "system",
-          content: "You are a professional tabletop game designer. Generate clear, balanced, and engaging game rules that enhance gameplay experience. Include a specific list of components needed for the game."
+          content: `You are a professional tabletop game designer with expertise in creating comprehensive, tournament-ready rulesets. Generate complete game rules that are immediately playable with clear, unambiguous instructions.
+
+COMPREHENSIVE RULES REQUIREMENTS:
+1. **Complete Setup Instructions**: Detailed component placement, starting resources, shuffle procedures
+2. **Turn Structure**: Step-by-step turn sequence with specific actions, timing, and component interactions  
+3. **Detailed Mechanics**: Explain HOW every mechanic works with specific examples and edge cases
+4. **Victory Conditions**: Clear, measurable win conditions with exact scoring/achievement criteria
+5. **Component Integration**: Rules must specifically reference every component by name
+6. **Gameplay Examples**: Include concrete examples of turns, card interactions, and strategic decisions
+7. **Clarifications**: Address common questions, timing conflicts, and rule interactions
+8. **Reference Section**: Quick reference for phases, actions, and component effects
+
+PLAYABILITY STANDARDS:
+- Players should be able to play immediately after reading rules once
+- No ambiguous language or undefined terms  
+- Clear resolution for conflicts and edge cases
+- Balanced mechanics that create meaningful strategic choices
+- Rules must be 2000+ words and tournament-ready`
         },
         {
           role: "user",
@@ -322,13 +366,49 @@ export async function regenerateRules(concept: GameConcept, currentRules?: strin
           
           ${currentRules ? `Current rules to improve upon:\n${currentRules}\n\n` : ""}
           
-          Generate detailed, well-structured rules that include setup, turn structure, win conditions, and clear explanations of game mechanics. Make sure the rules are balanced for ${concept.playerCount} players and match the ${concept.complexity} complexity level.
+          **REQUIRED RULE SECTIONS (2000+ words total):**
           
-          IMPORTANT: Create a comprehensive list of all components needed for the game, organizing cards into logical decks with quantities, then write rules that reference these components by name.
+          1. **OVERVIEW & OBJECTIVE** (200 words)
+             - Game summary, theme integration, victory overview
+          
+          2. **COMPONENTS & SETUP** (400 words)
+             - Complete component list with quantities
+             - Detailed setup instructions with component placement
+             - Starting conditions for all player counts
+          
+          3. **GAMEPLAY STRUCTURE** (600 words)
+             - Complete turn sequence with phases
+             - Action types and timing
+             - Player interaction mechanics
+             - Resource management systems
+          
+          4. **DETAILED MECHANICS** (500 words)
+             - How each game mechanic works with examples
+             - Card effects and interactions
+             - Movement, combat, or other core systems
+             - Edge case resolutions
+          
+          5. **VICTORY CONDITIONS** (200 words)
+             - Exact win conditions with measurable criteria
+             - Scoring systems (if applicable)
+             - Tie-breaking procedures
+          
+          6. **GAMEPLAY EXAMPLES** (300 words)
+             - Sample turns showing mechanics in action
+             - Strategy examples and decision points
+             - Common scenarios and their resolutions
+          
+          7. **QUICK REFERENCE** (100 words)
+             - Phase summary, key rules reminders
+          
+          **COMPONENT INTEGRATION:**
+          - Reference specific component names throughout rules
+          - Explain purpose and mechanics of every component
+          - Create cohesive game system where all parts work together
           
           Respond with JSON in this exact format:
           {
-            "rules": "Complete game rules that specifically name and reference the cards, miniatures, and maps",
+            "rules": "2000+ word comprehensive rulebook with all 7 required sections, detailed component integration, gameplay examples, and tournament-ready clarity",
             "componentList": {
               "decks": [
                 {

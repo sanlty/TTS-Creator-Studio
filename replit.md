@@ -297,6 +297,14 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Added initialization logic to set default colors for new cards while preserving existing user-chosen colors
   - Fixed issue where cards without saved colors would revert to purple instead of maintaining user selections
   - Card frame colors now persist correctly across project save/load cycles with proper state management
+- **January 2025**: Enhanced rules generation system for comprehensive, tournament-ready gameplay
+  - Upgraded AI prompts to generate 2000+ word detailed rulesets with structured sections
+  - Added comprehensive requirements: complete setup instructions, detailed turn structure, mechanics explanations with examples
+  - Implemented victory conditions with exact criteria, gameplay examples, FAQ sections, and quick reference guides
+  - Enhanced regenerateRules function to create immediately playable games without ambiguity
+  - Rules now include component integration, edge case resolutions, timing clarifications, and strategic decision examples
+  - Tournament-ready standards ensure players can play immediately after reading rules once
+  - Structured 7-section format: Overview, Setup, Gameplay Structure, Mechanics, Victory Conditions, Examples, Reference
 - **January 2025**: Implemented comprehensive card finalization with automatic text overlay compositing
   - Card finalization now composites artwork + frame + card name + card description into single Imgur images
   - Added SVG-based text rendering with semi-transparent backgrounds for optimal readability in TTS
