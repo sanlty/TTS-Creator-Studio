@@ -2121,6 +2121,19 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     { title: "Finalize Game", icon: CheckCircle }
   ];
 
+  // Data validation guard - ensure generatedContent has proper array structure
+  const safeGeneratedContent = generatedContent ? {
+    ...generatedContent,
+    componentList: {
+      decks: Array.isArray(generatedContent.componentList?.decks) ? generatedContent.componentList.decks : [],
+      miniatures: Array.isArray(generatedContent.componentList?.miniatures) ? generatedContent.componentList.miniatures : [],
+      maps: Array.isArray(generatedContent.componentList?.maps) ? generatedContent.componentList.maps : []
+    },
+    cardIdeas: Array.isArray(generatedContent.cardIdeas) ? generatedContent.cardIdeas : [],
+    miniatureIdeas: Array.isArray(generatedContent.miniatureIdeas) ? generatedContent.miniatureIdeas : [],
+    mapIdeas: Array.isArray(generatedContent.mapIdeas) ? generatedContent.mapIdeas : []
+  } : null;
+
   return (
     <div className="max-w-6xl mx-auto space-y-8">
       {/* Progress Header */}
@@ -2146,8 +2159,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                   onClick={() => {
                     // Allow navigation to any step that has content or is the next logical step
                     if (index === 0 || // Always allow going to concept
-                        (index === 1 && generatedContent) || // Content step if content exists
-                        (index === 2 && generatedContent) || // Artwork step if content exists
+                        (index === 1 && safeGeneratedContent) || // Content step if content exists
+                        (index === 2 && safeGeneratedContent) || // Artwork step if content exists
                         (index === 3 && (selectedMiniatures.length > 0 || selectedMaps.length > 0)) || // 3D step if items selected
                         (index === 4 && (generatedScript || editableScript))) { // Scripts step if script exists
                       setCurrentStep(index);
@@ -2155,8 +2168,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                   }}
                   disabled={!(
                     index === 0 || // Always allow going to concept
-                    (index === 1 && generatedContent) || // Content step if content exists
-                    (index === 2 && generatedContent) || // Artwork step if content exists
+                    (index === 1 && safeGeneratedContent) || // Content step if content exists
+                    (index === 2 && safeGeneratedContent) || // Artwork step if content exists
                     (index === 3 && (selectedMiniatures.length > 0 || selectedMaps.length > 0)) || // 3D step if items selected
                     (index === 4 && (generatedScript || editableScript)) // Scripts step if script exists
                   )}
@@ -2167,8 +2180,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                         ? 'bg-accent-teal/70 text-navy-dark hover:bg-accent-teal hover:scale-105 cursor-pointer' 
                         : !(
                             index === 0 || 
-                            (index === 1 && generatedContent) || 
-                            (index === 2 && generatedContent) || 
+                            (index === 1 && safeGeneratedContent) || 
+                            (index === 2 && safeGeneratedContent) || 
                             (index === 3 && (selectedMiniatures.length > 0 || selectedMaps.length > 0)) || 
                             (index === 4 && (generatedScript || editableScript))
                           )
@@ -2178,8 +2191,8 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                   title={`${step.title}${
                     !(
                       index === 0 || 
-                      (index === 1 && generatedContent) || 
-                      (index === 2 && generatedContent) || 
+                      (index === 1 && safeGeneratedContent) || 
+                      (index === 2 && safeGeneratedContent) || 
                       (index === 3 && (selectedMiniatures.length > 0 || selectedMaps.length > 0)) || 
                       (index === 4 && (generatedScript || editableScript))
                     ) ? ' (Complete previous steps first)' : ''
@@ -2475,9 +2488,9 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                 <TabsList className="grid w-full grid-cols-5">
                   <TabsTrigger value="story">Story</TabsTrigger>
                   <TabsTrigger value="rules">Rules</TabsTrigger>
-                  <TabsTrigger value="cards">Cards ({generatedContent.cardIdeas?.length || 0})</TabsTrigger>
-                  <TabsTrigger value="miniatures">Miniatures ({generatedContent.miniatureIdeas?.length || 0})</TabsTrigger>
-                  <TabsTrigger value="maps">Maps ({generatedContent.mapIdeas?.length || 0})</TabsTrigger>
+                  <TabsTrigger value="cards">Cards ({safeGeneratedContent?.cardIdeas?.length || 0})</TabsTrigger>
+                  <TabsTrigger value="miniatures">Miniatures ({safeGeneratedContent?.miniatureIdeas?.length || 0})</TabsTrigger>
+                  <TabsTrigger value="maps">Maps ({safeGeneratedContent?.mapIdeas?.length || 0})</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="story" className="mt-6">
@@ -2676,15 +2689,15 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                         </div>
                         
                         {/* Component List Display */}
-                        {generatedContent?.componentList && (
+                        {safeGeneratedContent?.componentList && (
                           <div className="bg-navy-light p-4 rounded-lg border border-gray-600">
                             <h4 className="font-semibold mb-3 text-foreground">Required Components:</h4>
                             <div className="grid grid-cols-1 gap-4">
-                              {generatedContent.componentList.decks && Array.isArray(generatedContent.componentList.decks) && generatedContent.componentList.decks.length > 0 && (
+                              {safeGeneratedContent.componentList.decks && Array.isArray(safeGeneratedContent.componentList.decks) && safeGeneratedContent.componentList.decks.length > 0 && (
                                 <div>
                                   <h5 className="font-medium text-sm text-muted-foreground mb-2">Card Decks</h5>
                                   <div className="space-y-3">
-                                    {(generatedContent.componentList.decks || []).map((deck, deckIndex) => (
+                                    {(safeGeneratedContent.componentList.decks || []).map((deck, deckIndex) => (
                                       <div key={deckIndex} className="bg-navy-medium p-3 rounded border border-gray-600">
                                         <h6 className="font-medium text-accent-teal mb-2">{deck.deckName}</h6>
                                         <ul className="text-sm text-foreground space-y-1">
@@ -2706,11 +2719,11 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                               
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                               
-                              {generatedContent.componentList.miniatures && Array.isArray(generatedContent.componentList.miniatures) && generatedContent.componentList.miniatures.length > 0 && (
+                              {safeGeneratedContent.componentList.miniatures && Array.isArray(safeGeneratedContent.componentList.miniatures) && safeGeneratedContent.componentList.miniatures.length > 0 && (
                                 <div>
-                                  <h5 className="font-medium text-sm text-muted-foreground mb-2">Miniatures ({generatedContent.componentList.miniatures.length})</h5>
+                                  <h5 className="font-medium text-sm text-muted-foreground mb-2">Miniatures ({safeGeneratedContent.componentList.miniatures.length})</h5>
                                   <ul className="text-sm text-foreground space-y-1">
-                                    {(generatedContent.componentList.miniatures || []).map((miniature, index) => (
+                                    {(safeGeneratedContent.componentList.miniatures || []).map((miniature, index) => (
                                       <li key={index} className="flex items-center space-x-2">
                                         <span className="w-1 h-1 bg-green-500 rounded-full"></span>
                                         <span>{miniature}</span>
@@ -2720,11 +2733,11 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                 </div>
                               )}
                               
-                              {generatedContent.componentList.maps && Array.isArray(generatedContent.componentList.maps) && generatedContent.componentList.maps.length > 0 && (
+                              {safeGeneratedContent.componentList.maps && Array.isArray(safeGeneratedContent.componentList.maps) && safeGeneratedContent.componentList.maps.length > 0 && (
                                 <div>
-                                  <h5 className="font-medium text-sm text-muted-foreground mb-2">Maps ({generatedContent.componentList.maps.length})</h5>
+                                  <h5 className="font-medium text-sm text-muted-foreground mb-2">Maps ({safeGeneratedContent.componentList.maps.length})</h5>
                                   <ul className="text-sm text-foreground space-y-1">
-                                    {(generatedContent.componentList.maps || []).map((map, index) => (
+                                    {(safeGeneratedContent.componentList.maps || []).map((map, index) => (
                                       <li key={index} className="flex items-center space-x-2">
                                         <span className="w-1 h-1 bg-purple-500 rounded-full"></span>
                                         <span>{map}</span>
@@ -2744,7 +2757,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
 
                 <TabsContent value="cards" className="mt-6">
                   <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {(generatedContent.cardIdeas || []).map((card, index) => (
+                    {(safeGeneratedContent?.cardIdeas || []).map((card, index) => (
                       <Card key={index} className={`navy-card border cursor-pointer transition-all ${
                         selectedCards.includes(card.name) ? 'border-accent-teal' : ''
                       }`} onClick={() => handleCardSelection(card.name)}>
@@ -2765,7 +2778,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
 
                 <TabsContent value="miniatures" className="mt-6">
                   <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {(generatedContent.miniatureIdeas || []).map((miniature, index) => (
+                    {(safeGeneratedContent?.miniatureIdeas || []).map((miniature, index) => (
                       <Card key={index} className={`navy-card border cursor-pointer transition-all ${
                         selectedMiniatures.includes(miniature.name) ? 'border-accent-teal' : ''
                       }`} onClick={() => handleMiniatureSelection(miniature.name)}>
@@ -2786,7 +2799,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
 
                 <TabsContent value="maps" className="mt-6">
                   <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {(generatedContent.mapIdeas || []).map((map, index) => (
+                    {(safeGeneratedContent?.mapIdeas || []).map((map, index) => (
                       <Card key={index} className={`navy-card border cursor-pointer transition-all ${
                         selectedMaps.includes(map.name) ? 'border-accent-teal' : ''
                       }`} onClick={() => handleMapSelection(map.name)}>
@@ -2837,9 +2850,9 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                   <Button 
                     onClick={() => {
                       // Auto-select all items for artwork generation
-                      setSelectedCards(generatedContent.cardIdeas?.map(card => card.name) || []);
-                      setSelectedMiniatures(generatedContent.miniatureIdeas?.map(miniature => miniature.name) || []);
-                      setSelectedMaps(generatedContent.mapIdeas?.map(map => map.name) || []);
+                      setSelectedCards(safeGeneratedContent?.cardIdeas?.map(card => card.name) || []);
+                      setSelectedMiniatures(safeGeneratedContent?.miniatureIdeas?.map(miniature => miniature.name) || []);
+                      setSelectedMaps(safeGeneratedContent?.mapIdeas?.map(map => map.name) || []);
                       setCurrentStep(2);
                     }}
                     className="btn-primary"
@@ -2853,7 +2866,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
         </div>
       )}
 
-      {currentStep === 2 && generatedContent && (
+      {currentStep === 2 && safeGeneratedContent && (
         <div className="space-y-6">
           <Card className="navy-card border rounded-xl">
             <CardHeader>
@@ -2870,14 +2883,14 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                 <TabsList className="grid w-full grid-cols-3">
                   <TabsTrigger value="cards">Cards ({selectedCards.length})</TabsTrigger>
                   <TabsTrigger value="miniatures">Miniatures ({selectedMiniatures.length})</TabsTrigger>
-                  <TabsTrigger value="maps">Maps ({generatedContent.mapIdeas?.length || 0})</TabsTrigger>
+                  <TabsTrigger value="maps">Maps ({safeGeneratedContent?.mapIdeas?.length || 0})</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="cards" className="mt-6">
                   <div className="space-y-6">
 
                     
-                    {(generatedContent.componentList?.decks || []).map((deck, deckIndex) => (
+                    {(safeGeneratedContent?.componentList?.decks || []).map((deck, deckIndex) => (
                       <div key={deckIndex} className="space-y-4">
                         <div className="bg-blue-50 p-3 rounded-lg border border-blue-200">
                           <h3 className="font-semibold text-blue-700 mb-2">{deck.deckName}</h3>
@@ -2888,7 +2901,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                         
                         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
                           {(deck.cards || []).map((deckCard, cardIndex) => {
-                            const cardIdea = generatedContent.cardIdeas?.find(c => c.name === deckCard.name);
+                            const cardIdea = safeGeneratedContent?.cardIdeas?.find(c => c.name === deckCard.name);
                             if (!cardIdea || !selectedCards.includes(deckCard.name)) return null;
                             
                             return (

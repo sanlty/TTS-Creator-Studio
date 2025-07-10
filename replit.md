@@ -328,6 +328,9 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Fixed frontend array validation in mutation success handlers to prevent ".map is not a function" errors
   - Added comprehensive array structure validation for all API response data before state updates
   - Protected generateGameMutation, syncAssetsMutation, and regenerateRulesMutation with safe data wrappers
+  - Implemented component-level data validation guard with safeGeneratedContent to prevent rendering with invalid arrays
+  - Replaced all JSX generatedContent references with safeGeneratedContent for guaranteed array structure protection
+  - Fixed all .map() calls in component rendering to use validated array data structures
 - **January 2025**: Implemented comprehensive card finalization with automatic text overlay compositing
   - Card finalization now composites artwork + frame + card name + card description into single Imgur images
   - Added SVG-based text rendering with semi-transparent backgrounds for optimal readability in TTS
