@@ -1262,6 +1262,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`Starting 3D model regeneration for ${type}: ${name}`);
       
+      // Import the function dynamically to avoid module resolution issues
+      const { generateImageTo3D } = await import('./meshy');
+      
       // Generate 3D model for this specific item
       const modelUrl = await generateImageTo3D(artworkUrl, 'miniature');
       console.log(`Generated 3D model URL for ${name}: ${modelUrl}`);
