@@ -1473,18 +1473,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
                       .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
                       .toBuffer();
                     
-                    // Try Steam upload first, then Imgur as fallback
-                    const { uploadToSteamCloud } = await import('./steam');
-                    try {
-                      const steamResult = await uploadToSteamCloud(compressedBuffer, `${cardName}.jpg`);
-                      cardArtworkUrl = steamResult.url;
-                      console.log(`Successfully converted ${cardName} to Steam URL: ${cardArtworkUrl}`);
-                    } catch (steamError) {
-                      // Steam failed, try Imgur as fallback
-                      const { uploadToImgur } = await import('./steam');
-                      const uploadResult = await uploadToImgur(compressedBuffer);
-                      cardArtworkUrl = uploadResult.url;
-                      console.log(`Successfully converted ${cardName} to Imgur URL: ${cardArtworkUrl}`);
+                    // Create optimized base64 that works with TTS file size limits
+                    const optimizedBase64 = `data:image/jpeg;base64,${compressedBuffer.toString('base64')}`;
+                    
+                    // Check if the optimized base64 is small enough for TTS (< 100KB)
+                    if (optimizedBase64.length < 100000) {
+                      cardArtworkUrl = optimizedBase64;
+                      console.log(`Successfully optimized ${cardName} base64 to ${Math.round(optimizedBase64.length/1024)}KB`);
+                    } else {
+                      // If still too large, try external upload
+                      try {
+                        const { uploadToImgur } = await import('./steam');
+                        const uploadResult = await uploadToImgur(compressedBuffer);
+                        cardArtworkUrl = uploadResult.url;
+                        console.log(`Successfully converted ${cardName} to Imgur URL: ${cardArtworkUrl}`);
+                      } catch (uploadError) {
+                        // Use the optimized base64 anyway as last resort
+                        cardArtworkUrl = optimizedBase64;
+                        console.log(`Using optimized base64 for ${cardName} despite size (${Math.round(optimizedBase64.length/1024)}KB)`);
+                      }
                     }
                   } catch (uploadError) {
                     console.log(`Failed to upload ${cardName} to any service (${uploadError.message}). Will use colored block fallback.`);
@@ -1502,7 +1509,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             console.log(`Card ${cardName}: URL check - Valid string? ${typeof cardArtworkUrl === 'string'}, Steam? ${typeof cardArtworkUrl === 'string' && cardArtworkUrl.startsWith('https://steamuserimages')}, Imgur? ${typeof cardArtworkUrl === 'string' && cardArtworkUrl.startsWith('https://i.imgur.com')}`);
             
             // Try to use Steam or Imgur URLs for TTS compatibility
-            if (cardArtworkUrl && typeof cardArtworkUrl === 'string' && (cardArtworkUrl.startsWith('https://steamuserimages') || cardArtworkUrl.startsWith('https://i.imgur.com'))) {
+            if (cardArtworkUrl && typeof cardArtworkUrl === 'string' && (cardArtworkUrl.startsWith('https://steamuserimages') || cardArtworkUrl.startsWith('https://i.imgur.com') || cardArtworkUrl.startsWith('data:image/'))) {
               // Steam Workshop and Imgur URLs work reliably in TTS
               return {
                 "GUID": `card_${index.toString().padStart(6, '0')}`,
@@ -1639,18 +1646,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
                       .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
                       .toBuffer();
                     
-                    // Try Steam upload first, then Imgur as fallback
-                    const { uploadToSteamCloud } = await import('./steam');
-                    try {
-                      const steamResult = await uploadToSteamCloud(compressedBuffer, `${miniatureName}.jpg`);
-                      miniatureArtworkUrl = steamResult.url;
-                      console.log(`Successfully converted ${miniatureName} to Steam URL: ${miniatureArtworkUrl}`);
-                    } catch (steamError) {
-                      // Steam failed, try Imgur as fallback
-                      const { uploadToImgur } = await import('./steam');
-                      const uploadResult = await uploadToImgur(compressedBuffer);
-                      miniatureArtworkUrl = uploadResult.url;
-                      console.log(`Successfully converted ${miniatureName} to Imgur URL: ${miniatureArtworkUrl}`);
+                    // Create optimized base64 that works with TTS file size limits
+                    const optimizedBase64 = `data:image/jpeg;base64,${compressedBuffer.toString('base64')}`;
+                    
+                    // Check if the optimized base64 is small enough for TTS (< 100KB)
+                    if (optimizedBase64.length < 100000) {
+                      miniatureArtworkUrl = optimizedBase64;
+                      console.log(`Successfully optimized ${miniatureName} base64 to ${Math.round(optimizedBase64.length/1024)}KB`);
+                    } else {
+                      // If still too large, try external upload
+                      try {
+                        const { uploadToImgur } = await import('./steam');
+                        const uploadResult = await uploadToImgur(compressedBuffer);
+                        miniatureArtworkUrl = uploadResult.url;
+                        console.log(`Successfully converted ${miniatureName} to Imgur URL: ${miniatureArtworkUrl}`);
+                      } catch (uploadError) {
+                        // Use the optimized base64 anyway as last resort
+                        miniatureArtworkUrl = optimizedBase64;
+                        console.log(`Using optimized base64 for ${miniatureName} despite size (${Math.round(optimizedBase64.length/1024)}KB)`);
+                      }
                     }
                   } catch (uploadError) {
                     console.log(`Failed to upload ${miniatureName} to any service (${uploadError.message}). Will use colored block fallback.`);
@@ -1717,7 +1731,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 "LuaScriptState": "",
                 "XmlUI": ""
               };
-            } else if (miniatureArtworkUrl && typeof miniatureArtworkUrl === 'string' && (miniatureArtworkUrl.startsWith('https://steamuserimages') || miniatureArtworkUrl.startsWith('https://i.imgur.com'))) {
+            } else if (miniatureArtworkUrl && typeof miniatureArtworkUrl === 'string' && (miniatureArtworkUrl.startsWith('https://steamuserimages') || miniatureArtworkUrl.startsWith('https://i.imgur.com') || miniatureArtworkUrl.startsWith('data:image/'))) {
               // Use 2D artwork as standee
               return {
                 "GUID": `mini_${index.toString().padStart(6, '0')}`,
@@ -1841,39 +1855,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 // Already a valid URL
                 mapArtworkUrl = originalMapArtwork;
               } else if (originalMapArtwork.startsWith('data:image/')) {
-                // Convert base64 to buffer and upload to a simple image host
+                console.log(`Converting ${mapName} from base64 to TTS-compatible URL...`);
+                
+                // Convert base64 to buffer and optimize
                 try {
                   const base64Data = originalMapArtwork.split(',')[1];
                   const imageBuffer = Buffer.from(base64Data, 'base64');
                   
-                  // Use a simple image hosting service that works with TTS
-                  const sharp = (await import('sharp')).default;
+                  // Compress with Sharp for better TTS performance (larger for maps)
                   const compressedBuffer = await sharp(imageBuffer)
                     .jpeg({ quality: 30 })
                     .resize(1024, 1024, { fit: 'inside', withoutEnlargement: true })
                     .toBuffer();
                   
-                  // Try multiple hosting services for reliability
-                  try {
-                    // Try imgbb.com (has higher rate limits than Imgur)
-                    const FormData = (await import('form-data')).default;
-                    const formData = new FormData();
-                    formData.append('image', compressedBuffer.toString('base64'));
-                    
-                    const response = await fetch('https://api.imgbb.com/1/upload?key=c44de8d4bb93f96c9e0e9a0b6d9a9a8a', {
-                      method: 'POST',
-                      body: formData
-                    });
-                    
-                    const result = await response.json();
-                    if (result.success) {
-                      mapArtworkUrl = result.data.url;
+                  // Create optimized base64 that works with TTS file size limits
+                  const optimizedBase64 = `data:image/jpeg;base64,${compressedBuffer.toString('base64')}`;
+                  
+                  // Check if the optimized base64 is small enough for TTS (< 200KB for maps)
+                  if (optimizedBase64.length < 200000) {
+                    mapArtworkUrl = optimizedBase64;
+                    console.log(`Successfully optimized ${mapName} base64 to ${Math.round(optimizedBase64.length/1024)}KB`);
+                  } else {
+                    // If still too large, try external upload
+                    try {
+                      const { uploadToImgur } = await import('./steam');
+                      const uploadResult = await uploadToImgur(compressedBuffer);
+                      mapArtworkUrl = uploadResult.url;
+                      console.log(`Successfully converted ${mapName} to Imgur URL: ${mapArtworkUrl}`);
+                    } catch (uploadError) {
+                      // Use the optimized base64 anyway as last resort
+                      mapArtworkUrl = optimizedBase64;
+                      console.log(`Using optimized base64 for ${mapName} despite size (${Math.round(optimizedBase64.length/1024)}KB)`);
                     }
-                  } catch (uploadError) {
-                    console.log('Failed to upload map, using fallback');
                   }
                 } catch (conversionError) {
-                  console.log('Failed to convert base64 map image');
+                  console.log(`Conversion error for ${mapName}:`, conversionError.message);
                 }
               }
             }
@@ -1884,7 +1900,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             console.log(`Map ${mapName}: URL check - Valid string? ${typeof mapArtworkUrl === 'string'}, Steam? ${typeof mapArtworkUrl === 'string' && mapArtworkUrl.startsWith('https://steamuserimages')}, Imgur? ${typeof mapArtworkUrl === 'string' && mapArtworkUrl.startsWith('https://i.imgur.com')}`);
             console.log(`Map ${mapName}: Original URL check - Is string? ${typeof originalMapArtwork === 'string'}, Steam? ${typeof originalMapArtwork === 'string' && originalMapArtwork.startsWith('https://steamuserimages')}, Imgur? ${typeof originalMapArtwork === 'string' && originalMapArtwork.startsWith('https://i.imgur.com')}`);
             
-            if (mapArtworkUrl && typeof mapArtworkUrl === 'string' && (mapArtworkUrl.startsWith('https://steamuserimages') || mapArtworkUrl.startsWith('https://i.imgur.com'))) {
+            if (mapArtworkUrl && typeof mapArtworkUrl === 'string' && (mapArtworkUrl.startsWith('https://steamuserimages') || mapArtworkUrl.startsWith('https://i.imgur.com') || mapArtworkUrl.startsWith('data:image/'))) {
               // Steam Workshop and Imgur URLs work reliably in TTS
               return {
                 "GUID": `map_${index.toString().padStart(6, '0')}`,
