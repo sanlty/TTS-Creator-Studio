@@ -564,9 +564,9 @@ export default function GameWizard({ initialData }: GameWizardProps) {
 
   // Initialize editable descriptions when content is generated
   useEffect(() => {
-    if (generatedContent?.cardIdeas) {
+    if (safeGeneratedContent?.cardIdeas) {
       const descriptions: Record<string, string> = {};
-      generatedContent.cardIdeas.forEach(card => {
+      safeGeneratedContent.cardIdeas.forEach(card => {
         descriptions[card.name] = card.description;
       });
       setEditableCardDescriptions(descriptions);
@@ -2125,13 +2125,13 @@ export default function GameWizard({ initialData }: GameWizardProps) {
   const safeGeneratedContent = generatedContent ? {
     ...generatedContent,
     componentList: {
-      decks: Array.isArray(generatedContent.componentList?.decks) ? generatedContent.componentList.decks : [],
-      miniatures: Array.isArray(generatedContent.componentList?.miniatures) ? generatedContent.componentList.miniatures : [],
-      maps: Array.isArray(generatedContent.componentList?.maps) ? generatedContent.componentList.maps : []
+      decks: Array.isArray(generatedContent?.componentList?.decks) ? generatedContent.componentList.decks : [],
+      miniatures: Array.isArray(generatedContent?.componentList?.miniatures) ? generatedContent.componentList.miniatures : [],
+      maps: Array.isArray(generatedContent?.componentList?.maps) ? generatedContent.componentList.maps : []
     },
-    cardIdeas: Array.isArray(generatedContent.cardIdeas) ? generatedContent.cardIdeas : [],
-    miniatureIdeas: Array.isArray(generatedContent.miniatureIdeas) ? generatedContent.miniatureIdeas : [],
-    mapIdeas: Array.isArray(generatedContent.mapIdeas) ? generatedContent.mapIdeas : []
+    cardIdeas: Array.isArray(generatedContent?.cardIdeas) ? generatedContent.cardIdeas : [],
+    miniatureIdeas: Array.isArray(generatedContent?.miniatureIdeas) ? generatedContent.miniatureIdeas : [],
+    mapIdeas: Array.isArray(generatedContent?.mapIdeas) ? generatedContent.mapIdeas : []
   } : null;
 
   return (
@@ -3332,7 +3332,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                 <TabsContent value="miniatures" className="mt-6">
                   <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {selectedMiniatures.map(miniatureName => {
-                      const miniature = (generatedContent.miniatureIdeas || []).find(m => m.name === miniatureName);
+                      const miniature = (safeGeneratedContent?.miniatureIdeas || []).find(m => m.name === miniatureName);
                       if (!miniature) return null;
                       
                       return (
@@ -3534,7 +3534,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
 
                 <TabsContent value="maps" className="mt-6">
                   <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {(generatedContent.mapIdeas || []).map((map, index) => (
+                    {(safeGeneratedContent?.mapIdeas || []).map((map, index) => (
                       <Card key={index} className="navy-card border">
                         <CardContent className="p-4">
                           <h4 className="font-semibold mb-2">{map.name}</h4>
