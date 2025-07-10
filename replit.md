@@ -371,6 +371,13 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Updated frontend to use cardIdeas from regenerateRules response instead of calling sync-assets
   - Eliminated generic "A game component from Action Cards" descriptions by providing immediate card details
   - Rules regeneration now creates complete card descriptions like "Deal 2 damage to target enemy" without sync step
+- **January 2025**: Extended regenerateRules to include complete miniatureIdeas and mapIdeas with descriptions
+  - Modified regenerateRules to return miniatureIdeas and mapIdeas alongside cardIdeas
+  - Added specific examples for miniature descriptions: "Heavily armored tank commander with tactical expertise"
+  - Added specific examples for map descriptions: "Urban combat zone with destroyed buildings and cover" 
+  - Updated frontend to use all asset ideas from regenerateRules response instead of sync-assets
+  - Eliminated missing names/descriptions for miniatures and maps after rules regeneration
+  - Complete asset generation now includes cards, miniatures, and maps with detailed descriptions
 - **January 2025**: Streamlined Game Wizard completion flow by removing export complexity
   - Removed "Workshop Upload Guide" and "Create Another Game" buttons from final step as requested
   - Eliminated entire "Export & Share" section to simplify the workflow

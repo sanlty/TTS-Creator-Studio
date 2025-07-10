@@ -761,25 +761,31 @@ export default function GameWizard({ initialData }: GameWizardProps) {
           maps: Array.isArray(data.componentList?.maps) ? data.componentList.maps : []
         };
         
-        // Also include cardIdeas from the response if available
+        // Also include asset ideas from the response if available
         const safeCardIdeas = Array.isArray(data.cardIdeas) ? data.cardIdeas : [];
+        const safeMiniatureIdeas = Array.isArray(data.miniatureIdeas) ? data.miniatureIdeas : [];
+        const safeMapIdeas = Array.isArray(data.mapIdeas) ? data.mapIdeas : [];
         
         setGeneratedContent({ 
           ...generatedContent, 
           rules: data.rules,
           componentList: safeComponentList,
-          cardIdeas: safeCardIdeas.length > 0 ? safeCardIdeas : generatedContent.cardIdeas
+          cardIdeas: safeCardIdeas.length > 0 ? safeCardIdeas : generatedContent.cardIdeas,
+          miniatureIdeas: safeMiniatureIdeas.length > 0 ? safeMiniatureIdeas : generatedContent.miniatureIdeas,
+          mapIdeas: safeMapIdeas.length > 0 ? safeMapIdeas : generatedContent.mapIdeas
         });
         
-        // Only sync assets if no cardIdeas were provided
-        if (safeCardIdeas.length === 0) {
+        // Only sync assets if no complete asset ideas were provided
+        if (safeCardIdeas.length === 0 || safeMiniatureIdeas.length === 0 || safeMapIdeas.length === 0) {
           syncAssetsWithComponentList(safeComponentList);
         }
       }
       
       toast({
         title: "Rules Regenerated!",
-        description: data.cardIdeas && data.cardIdeas.length > 0 ? "New rules and card descriptions generated!" : "New rules generated. Syncing assets...",
+        description: (data.cardIdeas && data.cardIdeas.length > 0) || (data.miniatureIdeas && data.miniatureIdeas.length > 0) || (data.mapIdeas && data.mapIdeas.length > 0) 
+          ? "New rules and component descriptions generated!" 
+          : "New rules generated. Syncing assets...",
       });
     },
     onError: () => {

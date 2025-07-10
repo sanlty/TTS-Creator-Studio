@@ -348,7 +348,7 @@ export async function regenerateStory(concept: GameConcept, currentStory?: strin
   }
 }
 
-export async function regenerateRules(concept: GameConcept, currentRules?: string): Promise<{rules: string, componentList: {decks: Array<{deckName: string, cards: Array<{name: string, quantity: number}>}>, miniatures: string[], maps: string[]}, cardIdeas: Array<{name: string, type: string, description: string, mechanics: string, deckName: string}>}> {
+export async function regenerateRules(concept: GameConcept, currentRules?: string): Promise<{rules: string, componentList: {decks: Array<{deckName: string, cards: Array<{name: string, quantity: number}>}>, miniatures: string[], maps: string[]}, cardIdeas: Array<{name: string, type: string, description: string, mechanics: string, deckName: string}>, miniatureIdeas: Array<{name: string, type: string, description: string, role: string}>, mapIdeas: Array<{name: string, type: string, description: string, features: string[]}>}> {
   try {
     const response = await openai.chat.completions.create({
       model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
@@ -458,10 +458,41 @@ PLAYABILITY STANDARDS:
                 "mechanics": "Damage reduction buff with turn duration",
                 "deckName": "Action Cards"
               }
+            ],
+            "miniatureIdeas": [
+              {
+                "name": "Miniature Name 1",
+                "type": "character",
+                "description": "Heavily armored tank commander with tactical expertise",
+                "role": "Leader unit with command abilities"
+              },
+              {
+                "name": "Miniature Name 2", 
+                "type": "vehicle",
+                "description": "Fast scout vehicle with reconnaissance capabilities",
+                "role": "Mobile unit for area control"
+              }
+            ],
+            "mapIdeas": [
+              {
+                "name": "Map Name 1",
+                "type": "battlefield",
+                "description": "Urban combat zone with destroyed buildings and cover",
+                "features": ["Rubble barriers", "Strategic chokepoints", "Elevated positions"]
+              },
+              {
+                "name": "Map Name 2",
+                "type": "terrain", 
+                "description": "Open desert battlefield with scattered rocky outcrops",
+                "features": ["Sand dunes", "Rock formations", "Clear firing lanes"]
+              }
             ]
           }
           
-          CRITICAL: Create a cardIdeas entry for EVERY card in componentList. If you have 9 cards total, create exactly 9 cardIdeas entries with specific mechanical descriptions.`
+          CRITICAL: Create entries for EVERY component in componentList:
+          - cardIdeas entry for EVERY card (if 9 cards total, create exactly 9 cardIdeas)
+          - miniatureIdeas entry for EVERY miniature listed
+          - mapIdeas entry for EVERY map listed`
         }
       ],
       response_format: { type: "json_object" },
@@ -472,7 +503,9 @@ PLAYABILITY STANDARDS:
     return {
       rules: result.rules || currentRules || "",
       componentList: result.componentList || { decks: [], miniatures: [], maps: [] },
-      cardIdeas: result.cardIdeas || []
+      cardIdeas: result.cardIdeas || [],
+      miniatureIdeas: result.miniatureIdeas || [],
+      mapIdeas: result.mapIdeas || []
     };
   } catch (error) {
     console.error("Failed to regenerate rules:", error);
