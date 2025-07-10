@@ -356,6 +356,10 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Fixed issue where AI would generate 9 cards in componentList but only 2 cardIdeas
   - Each card in componentList.decks[].cards now has corresponding entry in cardIdeas with matching name and deckName
   - Eliminated placeholder or duplicate cards to ensure each card is unique and meaningful
+  - Enhanced card descriptions to specify exact mechanical game effects with precise language
+  - Action cards now describe specific player actions and immediate consequences
+  - Event cards explain how events change game state or affect all players
+  - All card descriptions include specific mechanics like "Draw 2 cards", "Move 3 spaces", "Gain 1 victory point"
 - **January 2025**: Streamlined Game Wizard completion flow by removing export complexity
   - Removed "Workshop Upload Guide" and "Create Another Game" buttons from final step as requested
   - Eliminated entire "Export & Share" section to simplify the workflow

@@ -69,6 +69,9 @@ export async function generateGameContent(concept: GameConcept): Promise<Generat
 CRITICAL COMPONENT MATCHING REQUIREMENT:
 You MUST create an individual cardIdea entry for EVERY single card specified in the componentList. If you create 9 cards in the componentList across all decks, you must create exactly 9 matching entries in cardIdeas. Each card name must match exactly between componentList and cardIdeas.
 
+CARD DESCRIPTION REQUIREMENT:
+Each card description must specify the exact mechanical game effect. Use specific language like "Draw 2 cards and discard 1", "Move your miniature 3 spaces forward", "Gain 2 victory points", "All players lose 1 resource", "Skip opponent's next turn". Avoid vague descriptions - be precise about what happens when the card is played.
+
 COMPREHENSIVE RULES REQUIREMENTS:
 1. **Complete Setup Instructions**: Detailed component placement, starting resources, shuffle procedures
 2. **Turn Structure**: Step-by-step turn sequence with specific actions, timing, and component interactions
@@ -109,7 +112,7 @@ PLAYABILITY STANDARDS:
               "miniatures": ["Miniature Name 1", "Miniature Name 2"],
               "maps": ["Map Name 1", "Map Name 2"]
             },
-            "cardIdeas": [{"name": "Card Name", "type": "spell/action/character", "description": "What the card does in the context of the rules", "mechanics": "Specific game mechanics from the rules", "deckName": "Deck Name"}],
+            "cardIdeas": [{"name": "Card Name", "type": "action/event/resource/character", "description": "Specific mechanical effect like 'Draw 2 cards' or 'Move miniature 3 spaces' or 'Gain 1 victory point'", "mechanics": "Detailed rules interaction and timing", "deckName": "Deck Name"}],
             "miniatureIdeas": [{"name": "Miniature Name", "type": "character/monster/token", "description": "Visual description matching rules context", "role": "Specific role mentioned in the rules"}],
             "mapIdeas": [{"name": "Map Name", "type": "board/terrain", "description": "Map description with features mentioned in rules", "features": ["feature1", "feature2"]}]
           }`
@@ -159,6 +162,15 @@ PLAYABILITY STANDARDS:
           - If componentList has 9 cards total across all decks, cardIdeas must have exactly 9 entries
           - Each card in componentList.decks[].cards must have a corresponding entry in cardIdeas with matching name and deckName
           - Do not create placeholder or duplicate cards - each card must be unique and meaningful
+          
+          CARD DESCRIPTION REQUIREMENTS:
+          - Each card description must explain the specific mechanical effect on gameplay
+          - Action cards: Describe what action the player takes and its immediate consequences
+          - Event cards: Explain how the event changes the game state or affects all players
+          - Resource cards: Detail what resources are gained or how they're used
+          - Character cards: Specify abilities, stats, or special powers
+          - Include specific game mechanics like "Draw 2 cards", "Move 3 spaces", "Gain 1 victory point", "Skip opponent's turn"
+          - Descriptions should reference the rules and explain exactly what happens when the card is played
           
           COMPREHENSIVE RULES REQUIREMENTS:
           - Create a complete 2000+ word rulebook that players can use immediately
