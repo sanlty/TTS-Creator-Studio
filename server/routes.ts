@@ -1367,12 +1367,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const finalizedCard = finalizedCardUrls[cardName];
             const originalArtwork = cardArtwork[cardName];
             
+            console.log(`Card ${cardName} finalized data:`, JSON.stringify(finalizedCard, null, 2));
+            console.log(`Card ${cardName} original artwork:`, originalArtwork);
+            
             // Extract URL from finalized card object or use original artwork
-            const cardArtworkUrl = finalizedCard?.artworkUrl || finalizedCard?.url || originalArtwork;
+            let cardArtworkUrl = originalArtwork; // Default to original
+            
+            if (finalizedCard) {
+              // Try different possible URL locations in the finalized card
+              if (typeof finalizedCard === 'string') {
+                cardArtworkUrl = finalizedCard;
+              } else if (finalizedCard.artworkUrl) {
+                cardArtworkUrl = finalizedCard.artworkUrl;
+              } else if (finalizedCard.url) {
+                cardArtworkUrl = finalizedCard.url;
+              } else if (finalizedCard.imgurUrl) {
+                cardArtworkUrl = finalizedCard.imgurUrl;
+              }
+            }
+            
             const cardId = 100 + index;
             const deckId = Math.floor(cardId / 100);
             
-            console.log(`Card ${cardName}: Using URL ${cardArtworkUrl} (finalized: ${!!finalizedCardUrls[cardName]})`);
+            console.log(`Card ${cardName}: Final URL = ${cardArtworkUrl} (type: ${typeof cardArtworkUrl})`);
             
             // Try to use Steam or Imgur URLs for TTS compatibility
             if (cardArtworkUrl && typeof cardArtworkUrl === 'string' && (cardArtworkUrl.startsWith('https://steamuserimages') || cardArtworkUrl.startsWith('https://i.imgur.com'))) {
