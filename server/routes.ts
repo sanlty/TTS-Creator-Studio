@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { insertProjectSchema, insertScriptTemplateSchema, insertDeckCardSchema, insertMiniatureSchema, insertGameSessionSchema } from "@shared/schema";
 import multer from "multer";
 import { generateGameContent, generateCardArtwork, generateMiniatureArtwork, generateMapArtwork, generateCardFrame, refineGameRules, regenerateStory, regenerateRules, syncAssetsWithRules, generateTTSScript, type GameConcept } from "./openai";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { setupMultiAuth, isAuthenticated } from "./multiAuth";
 import axios from "axios";
 import { uploadToSteamCloud, uploadGeneratedImageToSteam, uploadToSteamWorkshop, type WorkshopUploadParams } from "./steam";
 import { generateMultiple3DModels, generateMultiple3DModelsWithSaving, generateImageTo3D, type Generate3DModelsRequest } from "./meshy";
@@ -48,13 +48,25 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Setup authentication
-  await setupAuth(app);
+  // Multi-provider auth middleware
+  await setupMultiAuth(app);
 
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      let userId;
+      
+      // Handle different auth providers with fallback for legacy sessions
+      if (req.user.authProvider === "replit" || (!req.user.authProvider && req.user.claims)) {
+        userId = req.user.claims.sub;
+      } else if (req.user.authProvider === "steam") {
+        userId = `steam_${req.user.steamId}`;
+      } else if (req.user.authProvider === "local") {
+        userId = req.user.userId;
+      } else {
+        throw new Error("Unknown auth provider");
+      }
+      
       const user = await storage.getUser(userId);
       res.json(user);
     } catch (error) {
@@ -66,7 +78,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Projects (with user filtering)
   app.get("/api/projects", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      let userId;
+      
+      // Handle different auth providers with fallback for legacy sessions
+      if (req.user.authProvider === "replit" || (!req.user.authProvider && req.user.claims)) {
+        userId = req.user.claims.sub;
+      } else if (req.user.authProvider === "steam") {
+        userId = `steam_${req.user.steamId}`;
+      } else if (req.user.authProvider === "local") {
+        userId = req.user.userId;
+      }
+      
       const projects = await storage.getProjects(userId);
       res.json(projects);
     } catch (error) {
