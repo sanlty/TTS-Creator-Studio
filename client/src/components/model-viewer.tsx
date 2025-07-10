@@ -170,10 +170,19 @@ export default function ModelViewer({ modelUrl, modelName, isOpen, onClose }: Mo
     try {
       const loader = new GLTFLoader();
       
-      // First, validate the OBJ file by checking its content
-      const proxyUrl = `/api/proxy-model?url=${encodeURIComponent(modelUrl)}`;
+      // Check if modelUrl is a task ID instead of a full URL
+      const isTaskId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(modelUrl);
       
-      // Check if the file is a valid OBJ by examining its header
+      let proxyUrl;
+      if (isTaskId) {
+        // Use the 3D model proxy endpoint for task IDs
+        proxyUrl = `/api/3d-model-proxy/${modelUrl}`;
+      } else {
+        // Use the regular proxy for full URLs
+        proxyUrl = `/api/proxy-model?url=${encodeURIComponent(modelUrl)}`;
+      }
+      
+      // Check if the file is a valid GLB by examining its header
       const response = await fetch(proxyUrl);
       if (!response.ok) {
         throw new Error(`Failed to fetch model: ${response.status}`);

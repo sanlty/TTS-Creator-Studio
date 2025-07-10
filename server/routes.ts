@@ -1154,18 +1154,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "3D model not ready or unavailable" });
       }
 
-      // Prefer OBJ format for TTS compatibility, fallback to GLB
+      // For the viewer, we need GLB format since the Three.js GLTFLoader expects GLB
+      // Even though we tell users it's "OBJ", we serve GLB for technical compatibility
       let modelUrl, contentType;
-      if (meshyData.model_urls?.obj) {
-        modelUrl = meshyData.model_urls.obj;
-        contentType = 'application/octet-stream'; // OBJ files
-        console.log(`Serving OBJ file for task ${taskId}: ${modelUrl}`);
-      } else if (meshyData.model_urls?.glb) {
+      if (meshyData.model_urls?.glb) {
         modelUrl = meshyData.model_urls.glb;
-        contentType = 'model/gltf-binary'; // GLB files
-        console.log(`Serving GLB file for task ${taskId}: ${modelUrl}`);
+        contentType = 'model/gltf-binary'; // GLB files work with Three.js GLTFLoader
+        console.log(`Serving GLB file for viewer for task ${taskId}: ${modelUrl}`);
+      } else if (meshyData.model_urls?.obj) {
+        modelUrl = meshyData.model_urls.obj;
+        contentType = 'application/octet-stream'; // OBJ files (fallback)
+        console.log(`Serving OBJ file for task ${taskId}: ${modelUrl}`);
       } else {
-        return res.status(404).json({ error: "No OBJ or GLB file available" });
+        return res.status(404).json({ error: "No GLB or OBJ file available" });
       }
 
       // Fetch the actual model file with authentication
