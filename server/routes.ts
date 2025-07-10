@@ -553,6 +553,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
             // Handle data URLs
             const base64Data = cardFrame.split(',')[1];
             frameBuffer = Buffer.from(base64Data, 'base64');
+          } else if (cardFrame.startsWith('css-frame:')) {
+            // Handle CSS-based frames - generate a simple colored border
+            const frameData = JSON.parse(cardFrame.replace('css-frame:', ''));
+            const color = frameData.color || '#8B5CF6';
+            
+            // Create a simple frame as SVG
+            const frameSvg = `
+              <svg width="350" height="490" xmlns="http://www.w3.org/2000/svg">
+                <rect width="350" height="490" fill="transparent" stroke="${color}" stroke-width="8" rx="12"/>
+                <rect x="8" y="8" width="334" height="474" fill="transparent" stroke="${color}" stroke-width="4" rx="8"/>
+              </svg>
+            `;
+            frameBuffer = Buffer.from(frameSvg);
           } else {
             const frameResponse = await fetch(cardFrame);
             if (!frameResponse.ok) {
