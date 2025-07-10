@@ -128,14 +128,14 @@ PLAYABILITY STANDARDS:
           - Target Audience: ${concept.targetAudience || "General board game enthusiasts"}
           
           **Game Parameters**:
-          - Mechanics: ${concept.mechanics.join(", ") || "Design appropriate mechanics"}
-          - Victory Conditions: ${concept.victoryConditions.join(", ") || "Determine optimal win conditions"}
+          - Mechanics: ${(concept.mechanics || []).join(", ") || "Design appropriate mechanics"}
+          - Victory Conditions: ${(concept.victoryConditions || []).join(", ") || "Determine optimal win conditions"}
           - Players: ${concept.playerCount}
           - Duration: ${concept.duration}  
           - Complexity: ${concept.complexity}
           
           **Component Guidance**:
-          - Expected Component Types: ${concept.componentTypes.join(", ") || "Design comprehensive components"}
+          - Expected Component Types: ${(concept.componentTypes || []).join(", ") || "Design comprehensive components"}
           - Key Features to Include: ${concept.keyFeatures || "Focus on innovation and engagement"}
           
           DESIGN REQUIREMENTS:
@@ -146,7 +146,7 @@ PLAYABILITY STANDARDS:
           5. **Audience Appropriateness**: Design complexity and themes suitable for the target audience
           
           COMPONENT SPECIFICATION:
-          - Create ${concept.componentTypes.length > 0 ? concept.componentTypes.join(", ") : "a comprehensive set of game components"}
+          - Create ${(concept.componentTypes || []).length > 0 ? (concept.componentTypes || []).join(", ") : "a comprehensive set of game components"}
           - Organize cards into logical decks with meaningful quantities
           - Design miniatures that represent key characters or pieces from the story
           - Create maps that feature locations central to the conflict and gameplay
@@ -307,7 +307,7 @@ export async function regenerateStory(concept: GameConcept, currentStory?: strin
           content: `Create an engaging story for a ${concept.genre} tabletop game with ${concept.theme} theme.
           
           Game Details:
-          - Mechanics: ${concept.mechanics.join(", ")}
+          - Mechanics: ${(concept.mechanics || []).join(", ")}
           - Players: ${concept.playerCount}
           - Duration: ${concept.duration}
           - Complexity: ${concept.complexity}
@@ -358,7 +358,7 @@ PLAYABILITY STANDARDS:
           content: `Create comprehensive game rules for a ${concept.genre} tabletop game with ${concept.theme} theme.
           
           Game Details:
-          - Mechanics: ${concept.mechanics.join(", ")}
+          - Mechanics: ${(concept.mechanics || []).join(", ")}
           - Players: ${concept.playerCount}
           - Duration: ${concept.duration}
           - Complexity: ${concept.complexity}
@@ -464,16 +464,16 @@ EXACT MATCHING RULES:
           content: `Current Game Rules:\n${currentRules}
 
 Component List from Rules:
-Decks: ${currentAssets.componentList?.decks?.map(deck => 
-  `${deck.deckName}: ${deck.cards.map(card => `${card.name} (x${card.quantity})`).join(', ')}`
+Decks: ${(currentAssets.componentList?.decks || []).map(deck => 
+  `${deck.deckName}: ${(deck.cards || []).map(card => `${card.name} (x${card.quantity})`).join(', ')}`
 ).join('; ') || 'Extract from rules'}
-Miniatures: ${currentAssets.componentList?.miniatures?.join(', ') || 'Extract from rules'}
-Maps: ${currentAssets.componentList?.maps?.join(', ') || 'Extract from rules'}
+Miniatures: ${(currentAssets.componentList?.miniatures || []).join(', ') || 'Extract from rules'}
+Maps: ${(currentAssets.componentList?.maps || []).join(', ') || 'Extract from rules'}
 
 Current Assets:
-Cards: ${currentAssets.cardIdeas?.map(c => `${c.name} (${c.type}): ${c.description}`).join(', ') || 'None'}
-Miniatures: ${currentAssets.miniatureIdeas?.map(m => `${m.name} (${m.type}): ${m.description}`).join(', ') || 'None'}
-Maps: ${currentAssets.mapIdeas?.map(m => `${m.name} (${m.type}): ${m.description}`).join(', ') || 'None'}
+Cards: ${(currentAssets.cardIdeas || []).map(c => `${c.name} (${c.type}): ${c.description}`).join(', ') || 'None'}
+Miniatures: ${(currentAssets.miniatureIdeas || []).map(m => `${m.name} (${m.type}): ${m.description}`).join(', ') || 'None'}
+Maps: ${(currentAssets.mapIdeas || []).map(m => `${m.name} (${m.type}): ${m.description}`).join(', ') || 'None'}
 
 **CRITICAL TASK: Create assets for EXACTLY the components listed below. Do not add, remove, or rename any components.**
 
@@ -556,11 +556,11 @@ Game Rules:
 ${gameRules}
 
 Components:
-Decks: ${components.componentList?.decks?.map(deck => 
-  `${deck.deckName}: ${deck.cards.map(card => `${card.name} (x${card.quantity})`).join(', ')}`
+Decks: ${(components.componentList?.decks || []).map(deck => 
+  `${deck.deckName}: ${(deck.cards || []).map(card => `${card.name} (x${card.quantity})`).join(', ')}`
 ).join('; ') || 'None'}
-Miniatures: ${components.miniatureIdeas?.map(m => m.name).join(', ') || 'None'}
-Maps: ${components.mapIdeas?.map(m => m.name).join(', ') || 'None'}
+Miniatures: ${(components.miniatureIdeas || []).map(m => m.name).join(', ') || 'None'}
+Maps: ${(components.mapIdeas || []).map(m => m.name).join(', ') || 'None'}
 
 Generate a comprehensive TTS Lua script that automates the game mechanics described in the rules. Include:
 
