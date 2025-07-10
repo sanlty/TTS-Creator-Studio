@@ -510,8 +510,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/finalize-card", isAuthenticated, async (req, res) => {
     try {
       const { cardName, cardArtwork, cardFrame, cardDescription, cardType, theme } = req.body;
+      console.log("=== CARD FINALIZATION START ===");
       console.log("Card finalization request:", { cardName, cardType, theme });
-      console.log("Card description:", cardDescription);
+      console.log("Raw request body keys:", Object.keys(req.body));
+      console.log("cardArtwork:", cardArtwork);
+      console.log("cardFrame:", cardFrame);
+      console.log("cardDescription:", cardDescription);
       console.log("Has frame:", !!cardFrame);
       
       let finalArtworkUrl;
@@ -521,6 +525,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log("Compositing card with frame for:", cardName);
         console.log("Artwork URL:", cardArtwork);
         console.log("Frame URL:", cardFrame);
+        console.log("Frame URL type:", typeof cardFrame);
+        console.log("Frame URL starts with data:", cardFrame?.startsWith?.('data:'));
         
         // Download both images with better error handling
         let artworkBuffer, frameBuffer;
