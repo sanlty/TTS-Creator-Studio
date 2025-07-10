@@ -2768,7 +2768,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                           </div>
                           <p className="text-sm text-text-secondary mb-2">{map.description}</p>
                           <div className="flex flex-wrap gap-1 mt-2">
-                            {map.features.map((feature, idx) => (
+                            {(map.features || []).map((feature, idx) => (
                               <span key={idx} className="text-xs bg-navy-light text-text-secondary px-2 py-1 rounded">
                                 {feature}
                               </span>
