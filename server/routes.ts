@@ -1454,49 +1454,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
             
             // Convert base64 to TTS-compatible URL if needed
-            console.log(`Card ${cardName}: Checking conversion - cardArtworkUrl=${cardArtworkUrl}, originalArtwork type=${typeof originalArtwork}, starts with data=${originalArtwork && originalArtwork.startsWith('data:image/')}`);
             if (!cardArtworkUrl && originalArtwork && typeof originalArtwork === 'string') {
-              if (originalArtwork.startsWith('https://steamuserimages') || originalArtwork.startsWith('https://i.imgur.com')) {
-                // Already a valid URL
-                cardArtworkUrl = originalArtwork;
-                console.log(`Card ${cardName}: Using existing URL`);
-              } else if (originalArtwork.startsWith('data:image/')) {
-                console.log(`Card ${cardName}: Converting base64 to public URL...`);
-                // Convert base64 to buffer and upload to a simple image host
-                try {
-                  const base64Data = originalArtwork.split(',')[1];
-                  const imageBuffer = Buffer.from(base64Data, 'base64');
+              try {
+                if (originalArtwork.startsWith('https://steamuserimages') || originalArtwork.startsWith('https://i.imgur.com')) {
+                  // Already a valid URL
+                  cardArtworkUrl = originalArtwork;
+                } else if (originalArtwork.startsWith('data:image/')) {
+                  console.log(`Converting ${cardName} from base64 to TTS-compatible URL...`);
                   
-                  // Use a simple image hosting service that works with TTS
-                  const sharp = (await import('sharp')).default;
-                  const compressedBuffer = await sharp(imageBuffer)
-                    .jpeg({ quality: 30 })
-                    .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
-                    .toBuffer();
-                  
-                  // Try multiple hosting services for reliability
+                  // Convert base64 to buffer and upload to Imgur
                   try {
-                    // Try imgbb.com (has higher rate limits than Imgur)
-                    const FormData = (await import('form-data')).default;
-                    const formData = new FormData();
-                    formData.append('image', compressedBuffer.toString('base64'));
+                    const base64Data = originalArtwork.split(',')[1];
+                    const imageBuffer = Buffer.from(base64Data, 'base64');
                     
-                    const response = await fetch('https://api.imgbb.com/1/upload?key=c44de8d4bb93f96c9e0e9a0b6d9a9a8a', {
-                      method: 'POST',
-                      body: formData
-                    });
+                    // Compress with Sharp for better TTS performance
+                    const compressedBuffer = await sharp(imageBuffer)
+                      .jpeg({ quality: 30 })
+                      .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
+                      .toBuffer();
                     
-                    const result = await response.json();
-                    if (result.success) {
-                      cardArtworkUrl = result.data.url;
-                      console.log(`Converted card ${cardName} base64 to ImgBB: ${cardArtworkUrl}`);
-                    }
+                    // Upload to Imgur using existing function
+                    const { uploadToImgur } = await import('./steam');
+                    const uploadResult = await uploadToImgur(compressedBuffer);
+                    cardArtworkUrl = uploadResult.url;
+                    console.log(`Successfully converted ${cardName} to Imgur URL: ${cardArtworkUrl}`);
                   } catch (uploadError) {
-                    console.log('Failed to upload card, using fallback');
+                    console.log(`Failed to upload ${cardName} to Imgur (${uploadError.message}). Will use colored block fallback.`);
                   }
-                } catch (error) {
-                  console.log('Failed to process card base64:', error);
                 }
+              } catch (conversionError) {
+                console.log(`Conversion error for ${cardName}:`, conversionError.message);
               }
             }
             
