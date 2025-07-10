@@ -10,6 +10,28 @@ import { uploadToSteamCloud, uploadGeneratedImageToSteam, uploadToSteamWorkshop,
 import { generateMultiple3DModels, generateMultiple3DModelsWithSaving, type Generate3DModelsRequest } from "./meshy";
 import sharp from "sharp";
 
+// Compress base64 images to reduce TTS file size
+async function compressBase64Image(base64String: string, quality: number = 0.3): Promise<string> {
+  try {
+    // Extract the base64 data
+    const base64Data = base64String.split(',')[1];
+    const buffer = Buffer.from(base64Data, 'base64');
+    
+    // Compress using sharp
+    const compressedBuffer = await sharp(buffer)
+      .jpeg({ quality: Math.round(quality * 100), progressive: true })
+      .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
+      .toBuffer();
+    
+    // Convert back to base64
+    const compressedBase64 = compressedBuffer.toString('base64');
+    return `data:image/jpeg;base64,${compressedBase64}`;
+  } catch (error) {
+    console.error('Error compressing image:', error);
+    return base64String; // Return original if compression fails
+  }
+}
+
 // Configure multer for file uploads
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -1060,13 +1082,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         "XmlUI": "",
         "ObjectStates": [
           // Create card objects with artwork
-          ...selectedCards.map((cardName: string, index: number) => {
+          ...(await Promise.all(selectedCards.map(async (cardName: string, index: number) => {
             const cardArtworkUrl = cardArtwork[cardName];
             const cardId = 100 + index;
             const deckId = Math.floor(cardId / 100);
             
             if (cardArtworkUrl && cardArtworkUrl.startsWith('data:image/')) {
-              // Use base64 embedded image data for reliable TTS compatibility
+              // Compress base64 image to reduce file size for TTS compatibility
+              const compressedImageUrl = await compressBase64Image(cardArtworkUrl, 0.3); // 30% quality
               return {
                 "GUID": `card_${index.toString().padStart(6, '0')}`,
                 "Name": "Card",
@@ -1103,7 +1126,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 "CardID": cardId,
                 "CustomDeck": {
                   [deckId]: {
-                    "FaceURL": cardArtworkUrl,
+                    "FaceURL": compressedImageUrl,
                     "BackURL": "https://i.imgur.com/EcbhVuh.jpg",
                     "NumWidth": 1,
                     "NumHeight": 1,
@@ -1156,7 +1179,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 "XmlUI": ""
               };
             }
-          }),
+          }))),
 
           // Create miniature objects with 3D models or artwork
           ...selectedMiniatures.map((miniatureName: string, index: number) => {
@@ -1209,10 +1232,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }),
 
           // Create map objects with artwork
-          ...selectedMaps.map((mapName: string, index: number) => {
+          ...(await Promise.all(selectedMaps.map(async (mapName: string, index: number) => {
             const mapArtworkUrl = mapArtwork[mapName];
             
             if (mapArtworkUrl && mapArtworkUrl.startsWith('data:image/')) {
+              // Compress base64 image to reduce file size for TTS compatibility
+              const compressedMapUrl = await compressBase64Image(mapArtworkUrl, 0.3); // 30% quality
               return {
                 "GUID": `map_${index.toString().padStart(6, '0')}`,
                 "Name": "Custom_Tile",
@@ -1247,7 +1272,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 "HideWhenFaceDown": false,
                 "Hands": false,
                 "CustomImage": {
-                  "ImageURL": mapArtworkUrl,
+                  "ImageURL": compressedMapUrl,
                   "ImageSecondaryURL": "",
                   "ImageScalar": 1.0,
                   "WidthScale": 0.0,
@@ -1302,7 +1327,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 "XmlUI": ""
               };
             }
-          })
+          })))
         ]
       };
 

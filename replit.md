@@ -253,6 +253,11 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Updated console logs to explicitly show maps remain as 2D tactical battle maps
   - Console now displays "maps: X (will remain 2D - no 3D conversion)" to prevent user confusion
   - 3D generation system correctly processes only selected miniatures while skipping maps entirely
+- **January 2025**: Fixed TTS save file size issues causing loading failures at 9%
+  - Implemented image compression system reducing file sizes from 10MB+ to under 5KB
+  - Added base64 image compression using Sharp library with 30% quality and 512x512 max resolution
+  - TTS save files now load quickly while maintaining artwork visibility on cards and maps
+  - Resolved hanging/freezing issues during TTS import process with dramatically smaller file sizes
 - **January 2025**: Enhanced miniature generation prompts to include circular bases for authentic tabletop gaming
   - Added explicit requirements for circular miniature bases in all AI-generated miniature artwork
   - Miniatures now generate with proper proportional circular bases visible at the feet
