@@ -736,8 +736,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
           .jpeg({ quality: 30 })
           .toBuffer();
           
-        const { uploadToImgur } = await import('./steam');
-        finalArtworkUrl = await uploadToImgur(compressedBuffer);
+        // Try ImgBB first, then Imgur as fallback
+        try {
+          const { uploadToImgBB } = await import('./steam');
+          const uploadResult = await uploadToImgBB(compressedBuffer);
+          finalArtworkUrl = uploadResult.url;
+          console.log("Card uploaded to ImgBB:", finalArtworkUrl);
+        } catch (imgbbError) {
+          console.log("ImgBB upload failed, trying Imgur fallback:", imgbbError.message);
+          const { uploadToImgur } = await import('./steam');
+          const uploadResult = await uploadToImgur(compressedBuffer);
+          finalArtworkUrl = uploadResult.url;
+          console.log("Card uploaded to Imgur (fallback):", finalArtworkUrl);
+        }
       }
       
       // Create finalized card data
@@ -790,10 +801,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
           .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
           .toBuffer();
           
-        const { uploadToImgur } = await import('./steam');
-        const uploadResult = await uploadToImgur(compressedBuffer);
-        finalArtworkUrl = uploadResult.url;
-        console.log("Map uploaded to Imgur:", finalArtworkUrl);
+        // Try ImgBB first, then Imgur as fallback
+        try {
+          const { uploadToImgBB } = await import('./steam');
+          const uploadResult = await uploadToImgBB(compressedBuffer);
+          finalArtworkUrl = uploadResult.url;
+          console.log("Map uploaded to ImgBB:", finalArtworkUrl);
+        } catch (imgbbError) {
+          console.log("ImgBB upload failed, trying Imgur fallback:", imgbbError.message);
+          const { uploadToImgur } = await import('./steam');
+          const uploadResult = await uploadToImgur(compressedBuffer);
+          finalArtworkUrl = uploadResult.url;
+          console.log("Map uploaded to Imgur (fallback):", finalArtworkUrl);
+        }
       }
       
       // Create finalized map data
@@ -844,10 +864,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
           .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
           .toBuffer();
           
-        const { uploadToImgur } = await import('./steam');
-        const uploadResult = await uploadToImgur(compressedBuffer);
-        finalArtworkUrl = uploadResult.url;
-        console.log("Miniature uploaded to Imgur:", finalArtworkUrl);
+        // Try ImgBB first, then Imgur as fallback
+        try {
+          const { uploadToImgBB } = await import('./steam');
+          const uploadResult = await uploadToImgBB(compressedBuffer);
+          finalArtworkUrl = uploadResult.url;
+          console.log("Miniature uploaded to ImgBB:", finalArtworkUrl);
+        } catch (imgbbError) {
+          console.log("ImgBB upload failed, trying Imgur fallback:", imgbbError.message);
+          const { uploadToImgur } = await import('./steam');
+          const uploadResult = await uploadToImgur(compressedBuffer);
+          finalArtworkUrl = uploadResult.url;
+          console.log("Miniature uploaded to Imgur (fallback):", finalArtworkUrl);
+        }
       }
       
       // Create finalized miniature data
