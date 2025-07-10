@@ -311,6 +311,7 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Implemented comprehensive matching rules for cards, miniatures, and maps to prevent asset misalignment
   - Sync assets now creates one-to-one correspondence between component list and generated asset descriptions
   - Fixed issue where sync would generate extra or differently named assets beyond the component specification
+  - Fixed runtime error "can't access property toLowerCase, card.name is undefined" by adding null/undefined checks
 - **January 2025**: Implemented comprehensive card finalization with automatic text overlay compositing
   - Card finalization now composites artwork + frame + card name + card description into single Imgur images
   - Added SVG-based text rendering with semi-transparent backgrounds for optimal readability in TTS

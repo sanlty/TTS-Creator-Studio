@@ -2027,18 +2027,18 @@ export default function GameWizard({ initialData }: GameWizardProps) {
     const lowercaseRules = currentRules.toLowerCase();
     
     const cardMatches = generatedContent?.cardIdeas?.filter(card => 
-      lowercaseRules.includes(card.name.toLowerCase()) || 
-      lowercaseRules.includes(card.type.toLowerCase())
+      (card?.name && lowercaseRules.includes(card.name.toLowerCase())) || 
+      (card?.type && lowercaseRules.includes(card.type.toLowerCase()))
     ) || [];
     
     const miniatureMatches = generatedContent?.miniatureIdeas?.filter(mini => 
-      lowercaseRules.includes(mini.name.toLowerCase()) || 
-      lowercaseRules.includes(mini.type.toLowerCase())
+      (mini?.name && lowercaseRules.includes(mini.name.toLowerCase())) || 
+      (mini?.type && lowercaseRules.includes(mini.type.toLowerCase()))
     ) || [];
     
     const mapMatches = generatedContent?.mapIdeas?.filter(map => 
-      lowercaseRules.includes(map.name.toLowerCase()) || 
-      lowercaseRules.includes(map.type.toLowerCase())
+      (map?.name && lowercaseRules.includes(map.name.toLowerCase())) || 
+      (map?.type && lowercaseRules.includes(map.type.toLowerCase()))
     ) || [];
     
     return {
