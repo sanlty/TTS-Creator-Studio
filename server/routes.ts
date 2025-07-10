@@ -1364,14 +1364,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Create card objects with artwork
           ...(await Promise.all(selectedCards.map(async (cardName: string, index: number) => {
             // Prioritize finalized Imgur URLs over original artwork URLs
-            const cardArtworkUrl = finalizedCardUrls[cardName] || cardArtwork[cardName];
+            const finalizedCard = finalizedCardUrls[cardName];
+            const originalArtwork = cardArtwork[cardName];
+            
+            // Extract URL from finalized card object or use original artwork
+            const cardArtworkUrl = finalizedCard?.artworkUrl || finalizedCard?.url || originalArtwork;
             const cardId = 100 + index;
             const deckId = Math.floor(cardId / 100);
             
             console.log(`Card ${cardName}: Using URL ${cardArtworkUrl} (finalized: ${!!finalizedCardUrls[cardName]})`);
             
             // Try to use Steam or Imgur URLs for TTS compatibility
-            if (cardArtworkUrl && (cardArtworkUrl.startsWith('https://steamuserimages') || cardArtworkUrl.startsWith('https://i.imgur.com'))) {
+            if (cardArtworkUrl && typeof cardArtworkUrl === 'string' && (cardArtworkUrl.startsWith('https://steamuserimages') || cardArtworkUrl.startsWith('https://i.imgur.com'))) {
               // Steam Workshop and Imgur URLs work reliably in TTS
               return {
                 "GUID": `card_${index.toString().padStart(6, '0')}`,
