@@ -447,7 +447,17 @@ export async function syncAssetsWithRules(currentRules: string, currentAssets: G
       messages: [
         {
           role: "system",
-          content: "You are a professional tabletop game designer. Analyze the provided game rules and create assets (cards, miniatures, maps) that match exactly what is described or referenced in the rules. Use the component list to ensure perfect alignment between rules and components."
+          content: `You are a professional tabletop game designer. Your task is to create assets that EXACTLY match the component list from the rules. 
+
+CRITICAL REQUIREMENT: Follow the component list precisely - do not add, remove, or rename any components. Create assets for ONLY the exact components listed.
+
+EXACT MATCHING RULES:
+1. Card assets must match the exact card names and quantities from each deck
+2. Miniature assets must use the exact miniature names from the list
+3. Map assets must use the exact map names from the list
+4. Do not create additional assets beyond what's listed
+5. Do not modify component names or quantities
+6. Ensure every listed component gets a corresponding asset description`
         },
         {
           role: "user",
@@ -465,28 +475,34 @@ Cards: ${currentAssets.cardIdeas?.map(c => `${c.name} (${c.type}): ${c.descripti
 Miniatures: ${currentAssets.miniatureIdeas?.map(m => `${m.name} (${m.type}): ${m.description}`).join(', ') || 'None'}
 Maps: ${currentAssets.mapIdeas?.map(m => `${m.name} (${m.type}): ${m.description}`).join(', ') || 'None'}
 
-Please create new assets that perfectly match the component list and rules. Create detailed descriptions for each component mentioned in the rules.
+**CRITICAL TASK: Create assets for EXACTLY the components listed below. Do not add, remove, or rename any components.**
+
+**REQUIRED EXACT MATCHES:**
+- For each card in the component list decks, create a cardIdeas entry with the EXACT same name
+- For each miniature in the component list, create a miniatureIdeas entry with the EXACT same name  
+- For each map in the component list, create a mapIdeas entry with the EXACT same name
+- Preserve all deck names and card quantities exactly as specified
+- Do not create any additional assets beyond what's listed
+
+**VERIFICATION CHECKLIST:**
+1. Every card name in componentList.decks appears in cardIdeas with matching deckName
+2. Every miniature name in componentList.miniatures appears in miniatureIdeas
+3. Every map name in componentList.maps appears in mapIdeas
+4. No extra assets are created beyond the component list
+5. All names match exactly (case-sensitive)
 
 Respond with JSON in this exact format:
 {
   "rules": "${currentRules}",
   "story": "${currentAssets.story || ''}",
   "componentList": {
-    "decks": [
-      {
-        "deckName": "Action Cards",
-        "cards": [
-          {"name": "Attack", "quantity": 4},
-          {"name": "Defend", "quantity": 3}
-        ]
-      }
-    ],
-    "miniatures": ["Miniature Name 1", "Miniature Name 2"],
-    "maps": ["Map Name 1", "Map Name 2"]
+    "decks": [COPY EXACTLY FROM PROVIDED COMPONENT LIST - DO NOT MODIFY],
+    "miniatures": [COPY EXACTLY FROM PROVIDED COMPONENT LIST - DO NOT MODIFY],
+    "maps": [COPY EXACTLY FROM PROVIDED COMPONENT LIST - DO NOT MODIFY]
   },
-  "cardIdeas": [{"name": "Card Name", "type": "spell/action/character", "description": "What the card does", "mechanics": "Game mechanics", "deckName": "Deck Name"}],
-  "miniatureIdeas": [{"name": "Miniature Name", "type": "character/monster/token", "description": "Visual description", "role": "Role in game"}],
-  "mapIdeas": [{"name": "Map Name", "type": "board/terrain", "description": "Map description", "features": ["feature1", "feature2"]}]
+  "cardIdeas": [CREATE ONE ENTRY FOR EACH CARD IN COMPONENT LIST WITH EXACT NAME MATCH],
+  "miniatureIdeas": [CREATE ONE ENTRY FOR EACH MINIATURE IN COMPONENT LIST WITH EXACT NAME MATCH],
+  "mapIdeas": [CREATE ONE ENTRY FOR EACH MAP IN COMPONENT LIST WITH EXACT NAME MATCH]
 }`
         }
       ],

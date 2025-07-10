@@ -305,6 +305,12 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Rules now include component integration, edge case resolutions, timing clarifications, and strategic decision examples
   - Tournament-ready standards ensure players can play immediately after reading rules once
   - Structured 7-section format: Overview, Setup, Gameplay Structure, Mechanics, Victory Conditions, Examples, Reference
+- **January 2025**: Fixed sync assets to follow components list exactly with strict matching requirements
+  - Enhanced sync assets function to create assets for ONLY the exact components listed in the component list
+  - Added strict verification requirements: exact name matching, no additions/removals, preserve deck quantities
+  - Implemented comprehensive matching rules for cards, miniatures, and maps to prevent asset misalignment
+  - Sync assets now creates one-to-one correspondence between component list and generated asset descriptions
+  - Fixed issue where sync would generate extra or differently named assets beyond the component specification
 - **January 2025**: Implemented comprehensive card finalization with automatic text overlay compositing
   - Card finalization now composites artwork + frame + card name + card description into single Imgur images
   - Added SVG-based text rendering with semi-transparent backgrounds for optimal readability in TTS
