@@ -9,7 +9,7 @@ export async function uploadToImgBB(imageBuffer: Buffer): Promise<SteamUploadRes
     // Create form data for ImgBB API
     const formData = new FormData();
     formData.append('image', base64Image);
-    formData.append('key', '2c1a75b11b97b5b9e10a34b5c9e7e4c5'); // Public ImgBB API key
+    formData.append('key', process.env.IMGBB_API_KEY); // Use configured ImgBB API key
     
     const response = await axios.post(
       'https://api.imgbb.com/1/upload',
