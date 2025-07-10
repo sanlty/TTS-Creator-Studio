@@ -1294,6 +1294,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } = req.body;
 
       console.log("Exporting TTS Plugin for:", concept.genre, concept.theme);
+      
+      // Debug original artwork URLs
+      console.log("=== DEBUG: Original Artwork URLs ===");
+      selectedMiniatures.forEach(name => {
+        console.log(`Miniature ${name}: ${miniatureArtwork[name]} (type: ${typeof miniatureArtwork[name]})`);
+      });
+      selectedMaps.forEach(name => {
+        console.log(`Map ${name}: ${mapArtwork[name]} (type: ${typeof mapArtwork[name]})`);
+      });
 
       // Create plugin package with all game data
       const pluginData = {
