@@ -278,7 +278,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Image crop endpoint - Using CORS proxy for Imgur URLs
+  // Image crop endpoint - Enhanced with ImgBB-focused approach
   app.post('/api/crop-image', async (req, res) => {
     try {
       const { imageUrl, x, y, width, height } = req.body;
@@ -286,35 +286,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       let imageBuffer;
       
-      // Check if this is an Imgur URL that might be rate limited
+      // Smart Imgur URL detection with alternative fetch methods
       if (imageUrl.includes('imgur.com') || imageUrl.includes('i.imgur.com')) {
-        console.log('Detected Imgur URL, using CORS proxy directly...');
+        console.log('Detected Imgur URL, trying alternative fetch methods...');
         
-        // Use CORS proxy immediately for Imgur URLs to bypass rate limits
-        const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(imageUrl)}`;
-        console.log('Fetching via CORS proxy:', proxyUrl);
+        let fetchSuccess = false;
         
-        const proxyResponse = await axios.get(proxyUrl, { 
-          responseType: 'arraybuffer',
-          timeout: 20000,
-          headers: {
-            'User-Agent': 'Mozilla/5.0 (compatible; ImageProcessor/1.0)',
-            'Accept': 'image/*'
-          }
-        });
-        imageBuffer = Buffer.from(proxyResponse.data);
-        console.log('Successfully fetched Imgur image via CORS proxy');
-        
-        // Validate the image buffer and convert to standard format
+        // Method 1: Try direct fetch with minimal headers
         try {
-          // Test if Sharp can process this buffer and convert to JPEG if needed
-          imageBuffer = await sharp(imageBuffer)
-            .jpeg({ quality: 95 }) // Convert to JPEG to ensure compatibility
-            .toBuffer();
-          console.log('Image buffer validated and converted to JPEG format');
-        } catch (sharpError) {
-          console.error('Sharp validation failed:', sharpError);
-          throw new Error('Invalid image format received from proxy');
+          const response = await axios.get(imageUrl, { 
+            responseType: 'arraybuffer',
+            timeout: 8000,
+            headers: {
+              'User-Agent': 'curl/7.68.0',
+              'Accept': '*/*'
+            }
+          });
+          imageBuffer = Buffer.from(response.data);
+          console.log('Direct fetch successful');
+          fetchSuccess = true;
+        } catch (directError: any) {
+          console.log('Direct fetch failed:', directError.response?.status || directError.code);
+        }
+        
+        // Method 2: Use CORS proxy if direct failed
+        if (!fetchSuccess) {
+          try {
+            const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(imageUrl)}`;
+            console.log('Trying CORS proxy...');
+            
+            const proxyResponse = await axios.get(proxyUrl, { 
+              responseType: 'arraybuffer',
+              timeout: 15000,
+              headers: {
+                'User-Agent': 'Mozilla/5.0 (compatible; ImageProcessor/1.0)',
+                'Accept': 'image/*'
+              }
+            });
+            
+            imageBuffer = Buffer.from(proxyResponse.data);
+            
+            // Check if proxy returned HTML instead of image data
+            const bufferStart = imageBuffer.subarray(0, 100).toString();
+            if (bufferStart.includes('<html>') || bufferStart.includes('<!DOCTYPE')) {
+              throw new Error('Proxy returned HTML instead of image data');
+            }
+            
+            console.log('CORS proxy fetch successful');
+            fetchSuccess = true;
+          } catch (proxyError) {
+            console.log('CORS proxy failed:', proxyError);
+          }
+        }
+        
+        if (!fetchSuccess) {
+          throw new Error('All fetch methods failed for Imgur URL');
         }
       } else {
         // For non-Imgur URLs, use standard fetch
@@ -348,7 +374,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         errorMessage = 'Image service is temporarily unavailable due to rate limits. Please try again in a few minutes.';
       } else if (error.code === 'ENOTFOUND') {
         errorMessage = 'Could not connect to image service. Please check your internet connection.';
-      } else if (error.message.includes('proxy failed')) {
+      } else if (error.message.includes('All fetch methods failed')) {
         errorMessage = 'Unable to access the image due to hosting restrictions. Please try uploading a new image.';
       }
       
