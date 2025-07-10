@@ -66,6 +66,9 @@ export async function generateGameContent(concept: GameConcept): Promise<Generat
           role: "system",
           content: `You are a professional tabletop game designer with expertise in creating comprehensive, tournament-ready rulesets. Generate complete game content where ALL components work together cohesively. Create games that are immediately playable with clear, unambiguous rules.
 
+CRITICAL COMPONENT MATCHING REQUIREMENT:
+You MUST create an individual cardIdea entry for EVERY single card specified in the componentList. If you create 9 cards in the componentList across all decks, you must create exactly 9 matching entries in cardIdeas. Each card name must match exactly between componentList and cardIdeas.
+
 COMPREHENSIVE RULES REQUIREMENTS:
 1. **Complete Setup Instructions**: Detailed component placement, starting resources, shuffle procedures
 2. **Turn Structure**: Step-by-step turn sequence with specific actions, timing, and component interactions
@@ -150,6 +153,12 @@ PLAYABILITY STANDARDS:
           - Organize cards into logical decks with meaningful quantities
           - Design miniatures that represent key characters or pieces from the story
           - Create maps that feature locations central to the conflict and gameplay
+          
+          CRITICAL CARD REQUIREMENT:
+          - You MUST create an individual cardIdea entry for EVERY SINGLE card listed in the componentList
+          - If componentList has 9 cards total across all decks, cardIdeas must have exactly 9 entries
+          - Each card in componentList.decks[].cards must have a corresponding entry in cardIdeas with matching name and deckName
+          - Do not create placeholder or duplicate cards - each card must be unique and meaningful
           
           COMPREHENSIVE RULES REQUIREMENTS:
           - Create a complete 2000+ word rulebook that players can use immediately

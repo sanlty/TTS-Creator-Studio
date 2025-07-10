@@ -350,6 +350,12 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Victory conditions, atmosphere, and story elements now directly influence generated content for better thematic consistency
   - Component type specifications help AI create more targeted and appropriate game pieces and rules
   - Enhanced prompt engineering creates stronger connections between user vision and generated game systems
+- **January 2025**: Fixed AI component generation mismatch between componentList and cardIdeas
+  - Enhanced AI prompts to require individual cardIdea entries for every single card in componentList
+  - Added critical validation requirement ensuring cardIdeas count matches total cards across all decks
+  - Fixed issue where AI would generate 9 cards in componentList but only 2 cardIdeas
+  - Each card in componentList.decks[].cards now has corresponding entry in cardIdeas with matching name and deckName
+  - Eliminated placeholder or duplicate cards to ensure each card is unique and meaningful
 - **January 2025**: Streamlined Game Wizard completion flow by removing export complexity
   - Removed "Workshop Upload Guide" and "Create Another Game" buttons from final step as requested
   - Eliminated entire "Export & Share" section to simplify the workflow
