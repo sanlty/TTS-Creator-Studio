@@ -307,3 +307,9 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Updated all image conversion logic (cards, miniatures, maps) to use ImgBB first
   - Enhanced upload error handling with dual-service approach for better TTS compatibility
   - ImgBB provides better rate limits and reliability for AI-generated artwork uploads
+- **January 2025**: Fixed artwork finalization Error 500 issues with complete ImgBB integration
+  - Updated all finalization endpoints (/api/finalize-card, /api/finalize-map, /api/finalize-miniature) to use ImgBB
+  - Implemented dual-service upload strategy: ImgBB first, then Imgur fallback for maximum success rate
+  - Resolved all artwork finalization failures that were preventing image processing
+  - All artwork now displays correctly in Tabletop Simulator with reliable image hosting
+  - Complete end-to-end image processing pipeline working: generation → finalization → TTS export
