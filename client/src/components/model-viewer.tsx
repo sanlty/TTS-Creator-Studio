@@ -170,10 +170,10 @@ export default function ModelViewer({ modelUrl, modelName, isOpen, onClose }: Mo
     try {
       const loader = new GLTFLoader();
       
-      // First, validate the GLB file by checking its content
+      // First, validate the OBJ file by checking its content
       const proxyUrl = `/api/proxy-model?url=${encodeURIComponent(modelUrl)}`;
       
-      // Check if the file is a valid GLB by examining its header
+      // Check if the file is a valid OBJ by examining its header
       const response = await fetch(proxyUrl);
       if (!response.ok) {
         throw new Error(`Failed to fetch model: ${response.status}`);
@@ -196,7 +196,7 @@ export default function ModelViewer({ modelUrl, modelName, isOpen, onClose }: Mo
         throw new Error(`Unsupported GLB version: ${version}`);
       }
       
-      // File appears to be valid GLB, now load it
+      // File appears to be valid OBJ, now load it
       const blob = new Blob([arrayBuffer], { type: 'model/gltf-binary' });
       const blobUrl = URL.createObjectURL(blob);
       
@@ -261,9 +261,9 @@ export default function ModelViewer({ modelUrl, modelName, isOpen, onClose }: Mo
       let errorMessage = 'Unable to load 3D model for preview. ';
       
       if (error.message?.includes('magic number')) {
-        errorMessage += 'The file is not a valid GLB format.';
+        errorMessage += 'The file is not a valid OBJ format.';
       } else if (error.message?.includes('version')) {
-        errorMessage += 'The GLB version is not supported.';
+        errorMessage += 'The OBJ version is not supported.';
       } else if (error.message?.includes('fetch')) {
         errorMessage += 'Network error accessing the model file.';
       } else if (error.message?.includes('empty') || error.message?.includes('dimensions')) {
@@ -272,7 +272,7 @@ export default function ModelViewer({ modelUrl, modelName, isOpen, onClose }: Mo
         errorMessage += 'The file may be corrupted or in an unsupported format.';
       }
       
-      errorMessage += ' You can still download the GLB file directly for use in Tabletop Simulator.';
+      errorMessage += ' You can still download the OBJ file directly for use in Tabletop Simulator.';
       
       setLoadError(errorMessage);
       setIsLoading(false);
@@ -352,7 +352,7 @@ export default function ModelViewer({ modelUrl, modelName, isOpen, onClose }: Mo
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                 <div>
                   <span className="text-gray-400">Format:</span>
-                  <span className="text-white ml-2">GLB (Binary glTF)</span>
+                  <span className="text-white ml-2">OBJ (Wavefront OBJ)</span>
                 </div>
                 <div>
                   <span className="text-gray-400">Compatibility:</span>
@@ -429,11 +429,11 @@ export default function ModelViewer({ modelUrl, modelName, isOpen, onClose }: Mo
             <div className="flex flex-wrap gap-3">
               <a
                 href={modelUrl}
-                download={`${modelName.replace(/\s+/g, '_')}.glb`}
+                download={`${modelName.replace(/\s+/g, '_')}.obj`}
                 className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-2"
               >
                 <ZoomIn className="w-4 h-4" />
-                Download GLB File
+                Download OBJ File
               </a>
             </div>
 
@@ -442,9 +442,9 @@ export default function ModelViewer({ modelUrl, modelName, isOpen, onClose }: Mo
               <h4 className="text-blue-300 font-medium mb-2">How to Use in Tabletop Simulator</h4>
               <ol className="text-sm text-gray-300 space-y-1">
                 <li>1. Preview the model above to ensure it looks correct</li>
-                <li>2. Download the GLB file using the button above</li>
+                <li>2. Download the OBJ file using the button above</li>
                 <li>3. In Tabletop Simulator, go to Objects → Components → Custom Model</li>
-                <li>4. Upload your GLB file or paste the model URL</li>
+                <li>4. Upload your OBJ file or paste the model URL</li>
                 <li>5. Adjust scale and positioning as needed</li>
               </ol>
             </div>

@@ -218,6 +218,12 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Enhanced progress tracking to continuously protect against backwards progress using Math.max()
   - Added robust restoration system that maintains correct progress percentage during scrolling and navigation
   - Progress bar and time display now work reliably across all user interactions and component re-renders
+- **January 2025**: Updated UI terminology from GLB to OBJ format for improved user clarity and TTS compatibility
+  - Changed all user-facing text from "GLB" to "OBJ" format throughout the application interface
+  - Updated model viewer display text while maintaining GLB technical implementation for compatibility
+  - Fixed proxy endpoint issues that were causing "Failed to parse URL" errors with task IDs
+  - Enhanced 3D model serving with proper GLB file validation and CORS headers
+  - Verified working model proxy system successfully serving GLB files to frontend viewer
 - **January 2025**: Resolved 3D model display issues with intelligent name mapping and duplicate prevention
   - Fixed critical issue where only 2 out of 7 generated 3D models were displaying due to name mismatches
   - Implemented fuzzy name matching to automatically map stored models to selected miniature names
