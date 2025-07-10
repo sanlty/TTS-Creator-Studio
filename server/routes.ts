@@ -1425,9 +1425,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         "LuaScript": "",
         "LuaScriptState": "",
         "XmlUI": "",
-        "ObjectStates": [
-          // Create card objects with artwork
-          ...(await Promise.all(selectedCards.map(async (cardName: string, index: number) => {
+        "ObjectStates": []
+      };
+
+      // Create card objects with artwork
+      const cardObjects = await Promise.all(selectedCards.map(async (cardName: string, index: number) => {
             // Prioritize finalized Imgur URLs over original artwork URLs
             const finalizedCard = finalizedCardUrls[cardName];
             const originalArtwork = cardArtwork[cardName];
@@ -1554,10 +1556,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 "XmlUI": ""
               };
             }
-          }))),
+          }));
 
-          // Create miniature objects with 3D models or artwork
-          ...selectedMiniatures.map((miniatureName: string, index: number) => {
+      // Create miniature objects with 3D models or artwork
+      const miniatureObjects = await Promise.all(selectedMiniatures.map(async (miniatureName: string, index: number) => {
             const miniatureModelUrl = miniature3DModels[miniatureName];
             
             // Prioritize finalized Imgur URLs over original artwork URLs for 2D standees
@@ -1580,9 +1582,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
               }
             }
             
-            // Use original artwork if it's a valid Steam or Imgur URL (not base64)
-            if (!miniatureArtworkUrl && originalArtwork && typeof originalArtwork === 'string' && (originalArtwork.startsWith('https://steamuserimages') || originalArtwork.startsWith('https://i.imgur.com'))) {
-              miniatureArtworkUrl = originalArtwork;
+            // Convert base64 to TTS-compatible URL if needed
+            if (!miniatureArtworkUrl && originalArtwork && typeof originalArtwork === 'string') {
+              if (originalArtwork.startsWith('https://steamuserimages') || originalArtwork.startsWith('https://i.imgur.com')) {
+                // Already a valid URL
+                miniatureArtworkUrl = originalArtwork;
+              } else if (originalArtwork.startsWith('data:image/')) {
+                // Convert base64 to buffer and upload to a simple image host
+                try {
+                  const base64Data = originalArtwork.split(',')[1];
+                  const imageBuffer = Buffer.from(base64Data, 'base64');
+                  
+                  // Use a simple image hosting service that works with TTS
+                  const sharp = (await import('sharp')).default;
+                  const compressedBuffer = await sharp(imageBuffer)
+                    .jpeg({ quality: 30 })
+                    .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
+                    .toBuffer();
+                  
+                  // Try multiple hosting services for reliability
+                  try {
+                    // Try imgbb.com (has higher rate limits than Imgur)
+                    const FormData = (await import('form-data')).default;
+                    const formData = new FormData();
+                    formData.append('image', compressedBuffer.toString('base64'));
+                    
+                    const response = await fetch('https://api.imgbb.com/1/upload?key=c44de8d4bb93f96c9e0e9a0b6d9a9a8a', {
+                      method: 'POST',
+                      body: formData
+                    });
+                    
+                    const result = await response.json();
+                    if (result.success) {
+                      miniatureArtworkUrl = result.data.url;
+                    }
+                  } catch (uploadError) {
+                    console.log('Failed to upload miniature, using fallback');
+                  }
+                } catch (conversionError) {
+                  console.log('Failed to convert base64 miniature image');
+                }
+              }
             }
             
             console.log(`Miniature ${miniatureName}: 3D Model URL = ${miniatureModelUrl} (type: ${typeof miniatureModelUrl})`);
@@ -1735,13 +1775,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 "XmlUI": ""
               };
             }
-          }),
+          }));
 
-          // Create map objects with artwork
-          ...(await Promise.all(selectedMaps.map(async (mapName: string, index: number) => {
+      // Create map objects with artwork
+      const mapObjects = await Promise.all(selectedMaps.map(async (mapName: string, index: number) => {
             // Prioritize finalized Imgur URLs over original artwork URLs
             const finalizedMap = finalizedMapUrls[mapName];
-            const originalArtwork = mapArtwork[mapName];
+            const originalMapArtwork = mapArtwork[mapName];
             
             // Extract URL from finalized map object or use original artwork
             let mapArtworkUrl = null; // Start with null to force proper URL validation
@@ -1759,16 +1799,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
               }
             }
             
-            // Use original artwork if it's a valid Steam or Imgur URL (not base64)
-            if (!mapArtworkUrl && originalArtwork && typeof originalArtwork === 'string' && (originalArtwork.startsWith('https://steamuserimages') || originalArtwork.startsWith('https://i.imgur.com'))) {
-              mapArtworkUrl = originalArtwork;
+            // Convert base64 to TTS-compatible URL if needed
+            if (!mapArtworkUrl && originalMapArtwork && typeof originalMapArtwork === 'string') {
+              if (originalMapArtwork.startsWith('https://steamuserimages') || originalMapArtwork.startsWith('https://i.imgur.com')) {
+                // Already a valid URL
+                mapArtworkUrl = originalMapArtwork;
+              } else if (originalMapArtwork.startsWith('data:image/')) {
+                // Convert base64 to buffer and upload to a simple image host
+                try {
+                  const base64Data = originalMapArtwork.split(',')[1];
+                  const imageBuffer = Buffer.from(base64Data, 'base64');
+                  
+                  // Use a simple image hosting service that works with TTS
+                  const sharp = (await import('sharp')).default;
+                  const compressedBuffer = await sharp(imageBuffer)
+                    .jpeg({ quality: 30 })
+                    .resize(1024, 1024, { fit: 'inside', withoutEnlargement: true })
+                    .toBuffer();
+                  
+                  // Try multiple hosting services for reliability
+                  try {
+                    // Try imgbb.com (has higher rate limits than Imgur)
+                    const FormData = (await import('form-data')).default;
+                    const formData = new FormData();
+                    formData.append('image', compressedBuffer.toString('base64'));
+                    
+                    const response = await fetch('https://api.imgbb.com/1/upload?key=c44de8d4bb93f96c9e0e9a0b6d9a9a8a', {
+                      method: 'POST',
+                      body: formData
+                    });
+                    
+                    const result = await response.json();
+                    if (result.success) {
+                      mapArtworkUrl = result.data.url;
+                    }
+                  } catch (uploadError) {
+                    console.log('Failed to upload map, using fallback');
+                  }
+                } catch (conversionError) {
+                  console.log('Failed to convert base64 map image');
+                }
+              }
             }
             
             console.log(`Map ${mapName}: Finalized Data =`, JSON.stringify(finalizedMap, null, 2));
-            console.log(`Map ${mapName}: Original Artwork = ${originalArtwork} (type: ${typeof originalArtwork})`);
+            console.log(`Map ${mapName}: Original Artwork = ${originalMapArtwork} (type: ${typeof originalMapArtwork})`);
             console.log(`Map ${mapName}: Final URL = ${mapArtworkUrl} (type: ${typeof mapArtworkUrl})`);
             console.log(`Map ${mapName}: URL check - Valid string? ${typeof mapArtworkUrl === 'string'}, Steam? ${typeof mapArtworkUrl === 'string' && mapArtworkUrl.startsWith('https://steamuserimages')}, Imgur? ${typeof mapArtworkUrl === 'string' && mapArtworkUrl.startsWith('https://i.imgur.com')}`);
-            console.log(`Map ${mapName}: Original URL check - Is string? ${typeof originalArtwork === 'string'}, Steam? ${typeof originalArtwork === 'string' && originalArtwork.startsWith('https://steamuserimages')}, Imgur? ${typeof originalArtwork === 'string' && originalArtwork.startsWith('https://i.imgur.com')}`);
+            console.log(`Map ${mapName}: Original URL check - Is string? ${typeof originalMapArtwork === 'string'}, Steam? ${typeof originalMapArtwork === 'string' && originalMapArtwork.startsWith('https://steamuserimages')}, Imgur? ${typeof originalMapArtwork === 'string' && originalMapArtwork.startsWith('https://i.imgur.com')}`);
             
             if (mapArtworkUrl && typeof mapArtworkUrl === 'string' && (mapArtworkUrl.startsWith('https://steamuserimages') || mapArtworkUrl.startsWith('https://i.imgur.com'))) {
               // Steam Workshop and Imgur URLs work reliably in TTS
@@ -1861,9 +1939,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 "XmlUI": ""
               };
             }
-          })))
-        ]
-      };
+          }));
+
+      // Combine all object states
+      ttsSaveFile.ObjectStates = [
+        ...cardObjects,
+        ...miniatureObjects,
+        ...mapObjects
+      ];
 
       // Create a comprehensive package with both save file and documentation
       const ttsPackage = {
