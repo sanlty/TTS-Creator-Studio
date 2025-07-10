@@ -491,7 +491,17 @@ EXACT MATCHING RULES:
 3. Map assets must use the exact map names from the list
 4. Do not create additional assets beyond what's listed
 5. Do not modify component names or quantities
-6. Ensure every listed component gets a corresponding asset description`
+6. Ensure every listed component gets a corresponding asset description
+
+CARD DESCRIPTION REQUIREMENTS:
+- Each card description must explain the specific mechanical effect on gameplay
+- Action cards: Describe what action the player takes and its immediate consequences
+- Event cards: Explain how the event changes the game state or affects all players
+- Resource cards: Detail what resources are gained or how they're used
+- Character cards: Specify abilities, stats, or special powers
+- Include specific game mechanics like "Draw 2 cards", "Move 3 spaces", "Gain 1 victory point", "Skip opponent's turn"
+- Descriptions should reference the rules and explain exactly what happens when the card is played
+- Avoid vague descriptions like "A game component" - be precise about mechanical effects`
         },
         {
           role: "user",
@@ -517,6 +527,15 @@ Maps: ${safeCurrentAssets.mapIdeas.map(m => `${m.name} (${m.type}): ${m.descript
 - For each map in the component list, create a mapIdeas entry with the EXACT same name
 - Preserve all deck names and card quantities exactly as specified
 - Do not create any additional assets beyond what's listed
+
+**CARD DESCRIPTION EXAMPLES:**
+- "Draw 2 cards from your deck and discard 1 card"
+- "Move your miniature up to 3 spaces in any direction"
+- "Gain 2 victory points immediately"
+- "All other players lose 1 resource of their choice"
+- "Skip your opponent's next turn"
+- "Destroy target enemy miniature within 2 spaces"
+- "Heal 3 damage from any friendly miniature"
 
 **VERIFICATION CHECKLIST:**
 1. Every card name in componentList.decks appears in cardIdeas with matching deckName

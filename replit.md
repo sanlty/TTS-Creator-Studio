@@ -360,6 +360,11 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Action cards now describe specific player actions and immediate consequences
   - Event cards explain how events change game state or affect all players
   - All card descriptions include specific mechanics like "Draw 2 cards", "Move 3 spaces", "Gain 1 victory point"
+- **January 2025**: Fixed syncAssetsWithRules generating generic card descriptions instead of specific effects
+  - Enhanced syncAssetsWithRules function to include detailed card description requirements
+  - Added specific examples: "Draw 2 cards and discard 1", "Move miniature 3 spaces", "Gain 2 victory points"
+  - Fixed issue where sync would generate "A game component from Action Cards" instead of mechanical effects
+  - Both initial generation and asset synchronization now create precise card descriptions
 - **January 2025**: Streamlined Game Wizard completion flow by removing export complexity
   - Removed "Workshop Upload Guide" and "Create Another Game" buttons from final step as requested
   - Eliminated entire "Export & Share" section to simplify the workflow
