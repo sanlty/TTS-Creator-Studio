@@ -3869,7 +3869,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                 <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                                   <div className="text-center text-white">
                                     <Crown className="w-8 h-8 mx-auto mb-2" />
-                                    <div className="text-sm font-medium">Download GLB File</div>
+                                    <div className="text-sm font-medium">Download OBJ File</div>
                                     <div className="text-xs opacity-75">Click to access model</div>
                                   </div>
                                 </div>
@@ -3951,7 +3951,7 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                                 <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                                   <div className="text-center text-white">
                                     <Crown className="w-8 h-8 mx-auto mb-2" />
-                                    <div className="text-sm font-medium">Download GLB File</div>
+                                    <div className="text-sm font-medium">Download OBJ File</div>
                                     <div className="text-xs opacity-75">Click to access model</div>
                                   </div>
                                 </div>
@@ -3974,9 +3974,9 @@ export default function GameWizard({ initialData }: GameWizardProps) {
                   <div className="mt-6 bg-green-900/10 border border-green-500/20 rounded-lg p-4">
                     <h6 className="text-green-400 font-medium mb-2">How to Use Your 3D Models:</h6>
                     <ul className="text-green-300/80 text-sm space-y-1">
-                      <li>• Click any model preview to download the GLB file</li>
+                      <li>• Click any model preview to download the OBJ file</li>
                       <li>• Copy URLs for direct use in Tabletop Simulator</li>
-                      <li>• Models are in GLB format for optimal TTS compatibility</li>
+                      <li>• Models are in OBJ format for optimal TTS compatibility</li>
                       <li>• 3D models will be included in your TTS export package</li>
                     </ul>
                   </div>

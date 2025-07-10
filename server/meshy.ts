@@ -166,7 +166,7 @@ async function remeshToOBJ(originalTaskId: string): Promise<string> {
         if (remeshResult.status === 'SUCCEEDED') {
           if (remeshResult.model_urls?.obj) {
             console.log(`Remesh to OBJ completed: ${remeshResult.model_urls.obj}`);
-            return remeshTaskId;
+            return remeshResult.model_urls.obj; // Return the actual OBJ URL, not task ID
           } else {
             throw new Error('Remesh completed but no OBJ file available');
           }
