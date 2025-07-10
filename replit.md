@@ -386,11 +386,11 @@ The application follows a monorepo structure with shared TypeScript types and sc
   - Initial game generation now produces rich stories comparable to regenerated stories
 - **January 2025**: Switched image cropping system to ImgBB-focused approach for reliable processing
   - Implemented smart Imgur URL detection with alternative fetch methods using minimal headers
-  - Added CORS proxy fallback (allorigins.win) for rate-limited Imgur URLs
+  - Added CORS proxy fallback (allorigins.win) for rate-limited Imgur URLs - experiencing 500 errors
   - Switched all crop/resize output to ImgBB hosting for consistent, reliable image serving
   - Enhanced error handling with specific messages for different failure scenarios
-  - Eliminated persistent Imgur rate limit issues by using proxy services and ImgBB hosting
-  - Image processing now works reliably regardless of source URL hosting restrictions
+  - Working on eliminating Imgur rate limit issues - CORS proxy unreliable, investigating direct ImgBB approach
+  - Image processing pipeline being optimized for reliability regardless of source URL hosting restrictions
 - **January 2025**: Streamlined Game Wizard completion flow by removing export complexity
   - Removed "Workshop Upload Guide" and "Create Another Game" buttons from final step as requested
   - Eliminated entire "Export & Share" section to simplify the workflow
