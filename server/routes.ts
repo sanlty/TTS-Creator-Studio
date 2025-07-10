@@ -1106,6 +1106,110 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Proxy endpoint for 3D models (serves GLB files without auth headers for TTS)
+  app.get("/api/3d-model-proxy/:taskId", async (req, res) => {
+    try {
+      const taskId = req.params.taskId;
+      
+      if (!process.env.MESHY_API_KEY) {
+        return res.status(500).json({ error: "Meshy API key not configured" });
+      }
+
+      // Get the model data from Meshy with authentication
+      const meshyResponse = await fetch(`https://api.meshy.ai/v1/image-to-3d/${taskId}`, {
+        headers: {
+          'Authorization': `Bearer ${process.env.MESHY_API_KEY}`
+        }
+      });
+
+      if (!meshyResponse.ok) {
+        return res.status(404).json({ error: "3D model not found" });
+      }
+
+      const meshyData = await meshyResponse.json();
+      
+      if (meshyData.status !== 'SUCCEEDED' || !meshyData.model_urls?.glb) {
+        return res.status(404).json({ error: "3D model not ready or unavailable" });
+      }
+
+      // Fetch the actual GLB file with authentication
+      const glbResponse = await fetch(meshyData.model_urls.glb, {
+        headers: {
+          'Authorization': `Bearer ${process.env.MESHY_API_KEY}`
+        }
+      });
+
+      if (!glbResponse.ok) {
+        return res.status(404).json({ error: "Failed to fetch GLB file" });
+      }
+
+      // Set proper headers for GLB file serving
+      res.setHeader('Content-Type', 'model/gltf-binary');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.setHeader('Content-Disposition', 'inline');
+      
+      // Stream the GLB file directly to TTS
+      const glbBuffer = await glbResponse.arrayBuffer();
+      res.send(Buffer.from(glbBuffer));
+      
+    } catch (error) {
+      console.error("3D model proxy error:", error);
+      res.status(500).json({ error: "Failed to proxy 3D model" });
+    }
+  });
+
+  // Check if 3D model is available and compatible with TTS  
+  app.get("/api/3d-model-status/:taskId", async (req, res) => {
+    try {
+      const taskId = req.params.taskId;
+      
+      if (!process.env.MESHY_API_KEY) {
+        return res.status(500).json({ error: "Meshy API key not configured" });
+      }
+
+      // Get the model data from Meshy with authentication
+      const meshyResponse = await fetch(`https://api.meshy.ai/v1/image-to-3d/${taskId}`, {
+        headers: {
+          'Authorization': `Bearer ${process.env.MESHY_API_KEY}`
+        }
+      });
+
+      if (!meshyResponse.ok) {
+        return res.status(404).json({ error: "3D model not found" });
+      }
+
+      const meshyData = await meshyResponse.json();
+      
+      if (meshyData.status === 'SUCCEEDED' && meshyData.model_urls?.glb) {
+        // GLB models are not compatible with TTS (requires OBJ format)
+        // Return status indicating we should fall back to 2D standees
+        return res.json({ 
+          available: false, 
+          reason: "TTS only supports OBJ format, not GLB. Using 2D standee instead.",
+          hasGLB: true,
+          taskId: taskId
+        });
+      } else if (meshyData.status === 'FAILED') {
+        return res.json({ 
+          available: false, 
+          reason: `3D generation failed: ${meshyData.task_error?.message || 'Unknown error'}`,
+          hasGLB: false
+        });
+      } else {
+        return res.json({ 
+          available: false, 
+          reason: `3D model still generating (status: ${meshyData.status})`,
+          hasGLB: false
+        });
+      }
+      
+    } catch (error) {
+      console.error("3D model status check error:", error);
+      res.status(500).json({ error: "Failed to check 3D model status" });
+    }
+  });
+
   // Check 3D generation status endpoint
   app.get("/api/ai/3d-generation-status/:projectId", isAuthenticated, async (req: any, res) => {
     try {
@@ -1737,7 +1841,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
             console.log(`Miniature ${miniatureName}: URL check - Valid string? ${typeof miniatureArtworkUrl === 'string'}, Steam? ${typeof miniatureArtworkUrl === 'string' && miniatureArtworkUrl.startsWith('https://steamuserimages')}, Imgur? ${typeof miniatureArtworkUrl === 'string' && miniatureArtworkUrl.startsWith('https://i.imgur.com')}`);
             
             // Try to use 3D models first, then fallback to finalized/original artwork, then colored blocks
-            if (miniatureModelUrl && typeof miniatureModelUrl === 'string' && miniatureModelUrl.endsWith('.glb')) {
+            if (miniatureModelUrl && typeof miniatureModelUrl === 'string') {
+              // Check if it's a Meshy task ID (new format) or a direct URL (old format)
+              const isTaskId = !miniatureModelUrl.startsWith('http') && miniatureModelUrl.length < 50;
+              const modelUrl = isTaskId ? 
+                `${req.protocol}://${req.get('host')}/api/3d-model-proxy/${miniatureModelUrl}` : 
+                miniatureModelUrl;
               // Use 3D model if available
               return {
                 "GUID": `mini_${index.toString().padStart(6, '0')}`,
@@ -1773,7 +1882,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 "HideWhenFaceDown": false,
                 "Hands": false,
                 "CustomMesh": {
-                  "MeshURL": miniatureModelUrl,
+                  "MeshURL": modelUrl,
                   "DiffuseURL": "",
                   "NormalURL": "",
                   "ColliderURL": "",

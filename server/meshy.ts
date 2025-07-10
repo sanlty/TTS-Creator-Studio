@@ -90,13 +90,14 @@ async function pollForCompletion(taskId: string): Promise<string> {
       const result = response.data;
 
       if (result.status === 'SUCCEEDED') {
-        // Prioritize GLB format for better browser compatibility, fallback to OBJ
-        const modelUrl = result.model_urls?.glb || result.model_urls?.obj;
-        if (modelUrl) {
-          console.log(`3D model generation completed: ${modelUrl}`);
-          return modelUrl;
+        // For TTS compatibility, we need to return the task ID to create a proxy URL
+        // TTS requires OBJ format, but Meshy returns GLB with authentication
+        if (result.model_urls?.glb) {
+          console.log(`3D model generation completed, task ID: ${taskId}`);
+          // Return the task ID so we can create a proxy URL for TTS
+          return taskId;
         } else {
-          throw new Error('3D model generation completed but no model file available');
+          throw new Error('3D model generation completed but no GLB file available');
         }
       } else if (result.status === 'FAILED') {
         throw new Error(`3D model generation failed: ${result.task_error?.message || 'Unknown error'}`);
