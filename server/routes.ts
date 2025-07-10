@@ -1425,19 +1425,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
             console.log(`Card ${cardName} original artwork:`, originalArtwork);
             
             // Extract URL from finalized card object or use original artwork
-            let cardArtworkUrl = originalArtwork; // Default to original
+            let cardArtworkUrl = null; // Start with null to force proper URL validation
             
             if (finalizedCard) {
               // Try different possible URL locations in the finalized card
-              if (typeof finalizedCard === 'string') {
+              if (typeof finalizedCard === 'string' && finalizedCard.startsWith('https://i.imgur.com')) {
                 cardArtworkUrl = finalizedCard;
-              } else if (finalizedCard.artworkUrl) {
+              } else if (finalizedCard.artworkUrl && finalizedCard.artworkUrl.startsWith('https://i.imgur.com')) {
                 cardArtworkUrl = finalizedCard.artworkUrl;
-              } else if (finalizedCard.url) {
+              } else if (finalizedCard.url && finalizedCard.url.startsWith('https://i.imgur.com')) {
                 cardArtworkUrl = finalizedCard.url;
-              } else if (finalizedCard.imgurUrl) {
+              } else if (finalizedCard.imgurUrl && finalizedCard.imgurUrl.startsWith('https://i.imgur.com')) {
                 cardArtworkUrl = finalizedCard.imgurUrl;
               }
+            }
+            
+            // Only use original artwork if it's a valid Steam or Imgur URL (not base64)
+            if (!cardArtworkUrl && originalArtwork && typeof originalArtwork === 'string' && (originalArtwork.startsWith('https://steamuserimages') || originalArtwork.startsWith('https://i.imgur.com'))) {
+              cardArtworkUrl = originalArtwork;
             }
             
             const cardId = 100 + index;
@@ -1549,19 +1554,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const originalArtwork = miniatureArtwork[miniatureName];
             
             // Extract URL from finalized miniature object or use original artwork
-            let miniatureArtworkUrl = originalArtwork; // Default to original
+            let miniatureArtworkUrl = null; // Start with null to force proper URL validation
             
             if (finalizedMiniature) {
               // Try different possible URL locations in the finalized miniature
-              if (typeof finalizedMiniature === 'string') {
+              if (typeof finalizedMiniature === 'string' && finalizedMiniature.startsWith('https://i.imgur.com')) {
                 miniatureArtworkUrl = finalizedMiniature;
-              } else if (finalizedMiniature.artworkUrl) {
+              } else if (finalizedMiniature.artworkUrl && finalizedMiniature.artworkUrl.startsWith('https://i.imgur.com')) {
                 miniatureArtworkUrl = finalizedMiniature.artworkUrl;
-              } else if (finalizedMiniature.url) {
+              } else if (finalizedMiniature.url && finalizedMiniature.url.startsWith('https://i.imgur.com')) {
                 miniatureArtworkUrl = finalizedMiniature.url;
-              } else if (finalizedMiniature.imgurUrl) {
+              } else if (finalizedMiniature.imgurUrl && finalizedMiniature.imgurUrl.startsWith('https://i.imgur.com')) {
                 miniatureArtworkUrl = finalizedMiniature.imgurUrl;
               }
+            }
+            
+            // Only use original artwork if it's a valid Steam or Imgur URL (not base64)
+            if (!miniatureArtworkUrl && originalArtwork && typeof originalArtwork === 'string' && (originalArtwork.startsWith('https://steamuserimages') || originalArtwork.startsWith('https://i.imgur.com'))) {
+              miniatureArtworkUrl = originalArtwork;
             }
             
             console.log(`Miniature ${miniatureName}: 3D Model URL = ${miniatureModelUrl} (type: ${typeof miniatureModelUrl})`);
@@ -1721,19 +1731,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const originalArtwork = mapArtwork[mapName];
             
             // Extract URL from finalized map object or use original artwork
-            let mapArtworkUrl = originalArtwork; // Default to original
+            let mapArtworkUrl = null; // Start with null to force proper URL validation
             
             if (finalizedMap) {
               // Try different possible URL locations in the finalized map
-              if (typeof finalizedMap === 'string') {
+              if (typeof finalizedMap === 'string' && finalizedMap.startsWith('https://i.imgur.com')) {
                 mapArtworkUrl = finalizedMap;
-              } else if (finalizedMap.artworkUrl) {
+              } else if (finalizedMap.artworkUrl && finalizedMap.artworkUrl.startsWith('https://i.imgur.com')) {
                 mapArtworkUrl = finalizedMap.artworkUrl;
-              } else if (finalizedMap.url) {
+              } else if (finalizedMap.url && finalizedMap.url.startsWith('https://i.imgur.com')) {
                 mapArtworkUrl = finalizedMap.url;
-              } else if (finalizedMap.imgurUrl) {
+              } else if (finalizedMap.imgurUrl && finalizedMap.imgurUrl.startsWith('https://i.imgur.com')) {
                 mapArtworkUrl = finalizedMap.imgurUrl;
               }
+            }
+            
+            // Only use original artwork if it's a valid Steam or Imgur URL (not base64)
+            if (!mapArtworkUrl && originalArtwork && typeof originalArtwork === 'string' && (originalArtwork.startsWith('https://steamuserimages') || originalArtwork.startsWith('https://i.imgur.com'))) {
+              mapArtworkUrl = originalArtwork;
             }
             
             console.log(`Map ${mapName}: Final URL = ${mapArtworkUrl} (type: ${typeof mapArtworkUrl})`);
