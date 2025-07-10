@@ -1575,8 +1575,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
             
             console.log(`Miniature ${miniatureName}: 3D Model URL = ${miniatureModelUrl} (type: ${typeof miniatureModelUrl})`);
+            console.log(`Miniature ${miniatureName}: Finalized Data =`, JSON.stringify(finalizedMiniature, null, 2));
             console.log(`Miniature ${miniatureName}: Finalized URL = ${miniatureArtworkUrl} (type: ${typeof miniatureArtworkUrl})`);
             console.log(`Miniature ${miniatureName}: Original Artwork = ${originalArtwork} (type: ${typeof originalArtwork})`);
+            console.log(`Miniature ${miniatureName}: URL check - Valid string? ${typeof miniatureArtworkUrl === 'string'}, Steam? ${typeof miniatureArtworkUrl === 'string' && miniatureArtworkUrl.startsWith('https://steamuserimages')}, Imgur? ${typeof miniatureArtworkUrl === 'string' && miniatureArtworkUrl.startsWith('https://i.imgur.com')}`);
             
             // Try to use 3D models first, then fallback to finalized/original artwork, then colored blocks
             if (miniatureModelUrl && typeof miniatureModelUrl === 'string' && miniatureModelUrl.endsWith('.glb')) {
