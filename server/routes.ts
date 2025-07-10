@@ -308,8 +308,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .jpeg({ quality: 80 }) // Use JPEG with compression to reduce size
         .toBuffer();
       
-      // Upload to ImgBB for reliable hosting
+      // Upload to ImgBB
       const { uploadToImgBB } = await import('./steam');
+      console.log('Attempting ImgBB upload...');
       const uploadResult = await uploadToImgBB(croppedBuffer);
       
       res.json({ url: uploadResult.url });
@@ -359,8 +360,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .jpeg({ quality: 80 }) // Use JPEG with compression to reduce size
         .toBuffer();
       
-      // Upload to ImgBB for reliable hosting
+      // Upload to ImgBB
       const { uploadToImgBB } = await import('./steam');
+      console.log('Attempting ImgBB upload...');
       const uploadResult = await uploadToImgBB(resizedBuffer);
       
       res.json({ url: uploadResult.url });

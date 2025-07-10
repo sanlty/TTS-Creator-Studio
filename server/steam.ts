@@ -6,13 +6,17 @@ export async function uploadToImgBB(imageBuffer: Buffer): Promise<SteamUploadRes
   try {
     const base64Image = imageBuffer.toString('base64');
     
-    // Create form data for ImgBB API
+    const apiKey = process.env.IMGBB_API_KEY;
+    if (!apiKey) {
+      throw new Error('IMGBB_API_KEY environment variable not configured');
+    }
+    
+    // Create form data for ImgBB API - key goes in URL, not form data
     const formData = new FormData();
     formData.append('image', base64Image);
-    formData.append('key', process.env.IMGBB_API_KEY); // Use configured ImgBB API key
     
     const response = await axios.post(
-      'https://api.imgbb.com/1/upload',
+      `https://api.imgbb.com/1/upload?key=${apiKey}`,
       formData,
       {
         headers: formData.getHeaders(),
